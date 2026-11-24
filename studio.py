@@ -58,8 +58,8 @@ def main():
         telegram_agent = TelegramSenderAgent()
         telegram_agent.send_video(final_video, caption=caption)
     else:
-        print("⚠️ Pipeline selesai, gambar dan audio sudah di-generate.")
-        print("   (Pastikan FFmpeg terinstall di mesin jika ingin auto-render video final)")
+        print("❌ GAGAL: Video MP4 tidak berhasil diproduksi!")
+        sys.exit(1)
     print("=" * 60)
 
 if __name__ == "__main__":
