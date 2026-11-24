@@ -5,21 +5,26 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: 'Topik Cerita Animasi (Kosongkan jika ingin AI pilih acak)'
+        description: 'Topik Cerita Animasi (Kosongkan untuk cerita viral otomatis)'
         required: false
         default: ''
       style:
-        description: 'Style Visual (pixar-3d, anime-cinematic, cyberpunk-comic, claymation-dark)'
+        description: 'Style Visual (sabian-3d, pixar-3d, anime-cinematic, cyberpunk-comic)'
         required: false
-        default: 'pixar-3d'
+        default: 'sabian-3d'
+      voice:
+        description: 'Suara Dubbing (male_energetic, female_energetic)'
+        required: false
+        default: 'male_energetic'
 
-  # 2. Jadwal Otomatis: Jalan setiap hari (misal jam 02.00 UTC = 09.00 Pagi WIB)
+  # 2. Jadwal Otomatis: Jalan setiap hari (jam 02.00 UTC = 09.00 Pagi WIB)
   schedule:
     - cron: '0 2 * * *'
 
 jobs:
   produce-short-movie:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: 📥 Checkout Repository
@@ -30,10 +35,10 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: 🎬 Install FFmpeg
+      - name: 🎬 Install FFmpeg & Font Subtitle
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation
 
       - name: 📦 Install Dependencies
         run: |
@@ -43,13 +48,14 @@ jobs:
       - name: 🚀 Jalankan Tim Karyawan AI Studio
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || '9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0' }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '6690751848' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          python studio.py --topic "${{ github.event.inputs.topic }}" --style "${{ github.event.inputs.style || 'pixar-3d' }}"
+          python studio.py --topic "${{ github.event.inputs.topic }}" --style "${{ github.event.inputs.style || 'sabian-3d' }}" --voice "${{ github.event.inputs.voice || 'male_energetic' }}"
 
       - name: 📤 Simpan Hasil Video (GitHub Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: short-movie-${{ github.run_id }}
-          path: output/
+          path: output/short_movie.mp4
           retention-days: 14

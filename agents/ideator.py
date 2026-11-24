@@ -1,48 +1,57 @@
 import random
+import urllib.parse
+import requests
+import json
 
+# Koleksi cerita high-concept 1 menit bergaya Sabian Clips (POV Orang Pertama, Twist Epik)
 VIRAL_PRESET_STORIES = [
     {
-        "title": "Kucing Detektif & Misteri Ikan Hologram",
-        "niche": "Sci-Fi Komedi Animasi",
-        "logline": "Di kota futuristik Jakarta tahun 2099, seekor kucing cyborg menyelidiki hilangnya ikan asin paling langka di dunia.",
-        "style": "pixar-3d"
+        "id": "aura_kosong",
+        "title": "Semua Orang Punya Aura Kecuali Aku",
+        "niche": "Fantasi Sekolah / Plot Twist",
+        "logline": "Di dunia ini semua orang lahir dengan warna aura bersinar di kepalanya, tapi pas gue ngaca, kepala gue kosong melompong... sampai monster bayangan muncul!",
+        "style": "sabian-3d",
+        "character_sheet": "Raka, an Indonesian teenage boy with messy black hair, big expressive eyes, wearing a white oversized hoodie and dark pants"
     },
     {
-        "title": "Robot Tua yang Belajar Menanam Bunga",
-        "niche": "Emosional / Heartwarming",
-        "logline": "Sebuah robot pembersih sampah di planet terlantar menemukan satu-satunya bibit bunga mawar dan melindunginya dari badai pasir.",
-        "style": "pixar-3d"
+        "id": "angka_umur",
+        "title": "Semua Orang Punya Angka Keberuntungan Kecuali Aku",
+        "niche": "Misteri Sci-Fi / Sekolah",
+        "logline": "Setiap orang punya angka keberuntungan dari 1 sampai 99 di atas kepala mereka. Angka gue minus 999, bikin satu sekolah menjauh... tapi ternyata angka itu bukan kesialan!",
+        "style": "sabian-3d",
+        "character_sheet": "Bima, an Indonesian teenage boy with short spiky black hair, expressive eyebrows, wearing a dark blue jacket over a white t-shirt"
     },
     {
-        "title": "Bayangan yang Menolak Mengikuti Tuannya",
-        "niche": "Misteri Fantasi Unik",
-        "logline": "Suatu pagi, bayangan seorang anak laki-laki memutuskan untuk berhenti menirunya dan justru mengajaknya berpetualang ke dunia cermin.",
-        "style": "anime-cinematic"
-    },
-    {
-        "title": "Koki Cilik di Dunia Monster",
-        "niche": "Fantasi Komedi",
-        "logline": "Seorang anak manusia tersesat di restoran monster dan harus memasak hidangan terenak agar tidak dijadikan menu utama.",
-        "style": "pixar-3d"
+        "id": "dunia_bohong",
+        "title": "Setiap Gue Bohong, Dunia Berubah Nyata",
+        "niche": "Komedi Absurd / Plot Twist",
+        "logline": "Awalnya gue kira cuma halusinasi, tapi setiap kali gue ngasal bohong ke temen, kebohongan itu beneran kejadian detik itu juga!",
+        "style": "sabian-3d",
+        "character_sheet": "Doni, a cheerful Indonesian high school boy with neat black hair, round glasses, wearing a red varsity jacket and jeans"
     }
 ]
 
+
 class IdeatorAgent:
-    """Karyawan AI: Riset Ide & Konsep Viral"""
+    """Karyawan AI: Creative Director & Viral Story Researcher (Gaya Sabian Clips)"""
     def __init__(self):
         self.role = "Creative Director & Trend Researcher"
 
     def brainstorm(self, topic: str = None) -> dict:
-        print(f"🎬 [{self.role}]: Sedang meracik konsep cerita menarik...")
-        if topic:
+        print(f"🎬 [{self.role}]: Meracik konsep cerita animasi 1 menit bergaya viral Shorts...")
+        if topic and topic.strip():
+            clean_topic = topic.strip()
+            print(f"✨ Topik kustom diterima: '{clean_topic}'")
             return {
-                "title": f"Misteri: {topic}",
-                "niche": "Petualangan Animasi",
-                "logline": f"Kisah animasi pendek seru seputar {topic} dengan plot twist tak terduga.",
-                "style": "pixar-3d"
+                "id": "custom_topic",
+                "title": clean_topic,
+                "niche": "Storytelling Animasi 1 Menit",
+                "logline": f"Kisah POV orang pertama yang seru dan penuh plot twist tentang: {clean_topic}.",
+                "style": "sabian-3d",
+                "character_sheet": "an Indonesian teenage boy with messy black hair, big expressive eyes, wearing a casual white hoodie and dark pants",
+                "is_custom": True
             }
-        
-        # Pilihan acak dari preset cerita viral
+
         chosen = random.choice(VIRAL_PRESET_STORIES)
-        print(f"✨ Ide terpilih: '{chosen['title']}' ({chosen['niche']})")
+        print(f"✨ Ide viral terpilih: '{chosen['title']}' ({chosen['niche']})")
         return chosen

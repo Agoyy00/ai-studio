@@ -1,53 +1,26 @@
-# 🎬 AI Studio - Automated Short Movie Generator (100% Free)
+# 🎬 AI Studio - Automated 1-Minute Short Movie Generator (100% Free)
 
-AI Studio otomatis untuk memproduksi video animasi pendek (Shorts/TikTok/Reels 9:16) menggunakan tim "Karyawan AI" virtual tanpa biaya langganan.
+AI Studio otomatis untuk memproduksi film animasi pendek berdurasi ~1 menit (Shorts/TikTok/Reels 9:16) bergaya storytelling POV viral seperti **Sabian Clips**, menggunakan tim **7 Karyawan AI** tanpa biaya langganan.
 
 ---
 
 ## 👥 Tim Karyawan AI di Studio Anda
 
-1. **Creative Director (`agents/ideator.py`)**: Meriset ide viral, niche, dan hook 3 detik pertama.
-2. **Screenwriter (`agents/scriptwriter.py`)**: Menyusun naskah scene-by-scene & storyboard terstruktur.
-3. **Art Director (`agents/art_director.py`)**: Menyelaraskan konsistensi karakter & gaya visual (Pixar 3D, Anime, dll).
-4. **Voiceover Engineer (`agents/voiceover.py`)**: Merekam dubbing bahasa Indonesia alami menggunakan **Microsoft Edge-TTS** (Gratis & Unlimited).
-5. **Lead Animator (`agents/animator.py`)**: Me-render frame vertikal 9:16 berkualitas tinggi via **Flux AI (Pollinations)** (100% Gratis).
-6. **Video Editor (`agents/video_editor.py`)**: Menggabungkan adegan dengan efek animasi kamera *Ken Burns Pan & Zoom* dan sinkronisasi audio via **FFmpeg**.
+1. **Creative Director (`agents/ideator.py`)**: Meriset ide high-concept viral (seperti *"Semua Orang Punya Aura Kecuali Aku"*) & mengunci desain karakter utama.
+2. **Head Screenwriter (`agents/scriptwriter.py`)**: Menyusun naskah 10 adegan bersambung (~60 detik) dengan gaya bahasa POV orang pertama dan plot twist epik.
+3. **Art Director (`agents/art_director.py`)**: Mengunci konsistensi wajah, pakaian, dan gaya 3D karakter utama di seluruh adegan.
+4. **Voice Actor & Engineer (`agents/voiceover.py`)**: Merekam dubbing Bahasa Indonesia bertempo cepat ala Shorts (Edge-TTS Gratis Unlimited) & mengukur durasi presisi per kalimat.
+5. **Sound Designer (`agents/sound_designer.py`)**: Menyusun musik latar (BGM) atmosferik bebas hak cipta agar suasana cerita lebih hidup.
+6. **Lead Animator (`agents/animator.py`)**: Me-render frame vertikal 9:16 dengan sistem jeda kuota gratis otomatis + backup generator Stable Horde.
+7. **Post-Production Editor (`agents/video_editor.py`)**: Merakit 10 klip dengan 4 variasi gerak kamera mulus (Zoom In, Zoom Out, Pan Left, Pan Right), membakar subtitle pop dinamis ala TikTok, dan mencampur audio via **FFmpeg**.
+8. **Telegram Dispatcher (`agents/telegram_sender.py`)**: Mengirimkan video final `.mp4` langsung ke chat Telegram pribadi Anda untuk review.
 
 ---
 
 ## ☁️ Menjalankan di GitHub Actions (Laptop Mati / 24 Jam Nonstop)
 
-Untuk membuat studio ini berjalan otomatis di cloud tanpa perlu laptop Anda nyala:
-
-1. **Inisialisasi Git & Buat Repo Baru di GitHub:**
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit AI Studio"
-   git branch -M main
-   git remote add origin https://github.com/USERNAME_ANDA/NAMA_REPO_ANDA.git
-   git push -u origin main
-   ```
-
-2. **Jalankan Kapan Saja dari HP / Browser:**
-   - Buka tab **Actions** di repositori GitHub Anda.
-   - Klik workflow **AI Studio 24/7 Video Generator**.
-   - Klik tombol **Run workflow** (Anda bisa isi topik atau biarkan kosong agar AI memilih sendiri).
-   - Video selesai diproduksi di cloud dan bisa langsung diunduh dari menu **Artifacts**!
-
-3. **Jadwal Otomatis (Cron):**
-   - File `.github/workflows/ai_studio.yml` sudah diset otomatis jalan setiap jam 09.00 WIB setiap hari.
-
----
-
-## 💻 Menjalankan di Komputer Lokal
-
-1. **Install Requirements:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. **Jalankan Studio:**
-   ```bash
-   python studio.py --topic "Kucing detektif di masa depan" --style "pixar-3d"
-   ```
-   *File video hasil akhir akan tersimpan di folder `output/`.*
+1. Buka tab **Actions** di repositori GitHub Anda.
+2. Pilih **AI Studio 24/7 Video Generator** $\rightarrow$ klik **Run workflow**.
+3. Isi topik kustom (atau biarkan kosong untuk cerita viral otomatis) dan pilih style/suara.
+4. Tunggu ~8 menit di cloud (proses render 10 gambar gratis secara berurutan agar lolos batas kuota gratis tanpa error).
+5. Video `.mp4` berdurasi ~1 menit lengkap dengan subtitle pop & BGM akan langsung dikirim ke Telegram Anda!
