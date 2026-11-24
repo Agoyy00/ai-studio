@@ -1,0 +1,52 @@
+name: AI Studio 24/7 Video Generator
+
+on:
+  # 1. Bisa dijalankan manual lewat tombol di web GitHub atau aplikasi HP GitHub
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Topik Cerita Animasi (Kosongkan jika ingin AI pilih acak)'
+        required: false
+        default: ''
+      style:
+        description: 'Style Visual (pixar-3d, anime-cinematic, cyberpunk-comic, claymation-dark)'
+        required: false
+        default: 'pixar-3d'
+
+  # 2. Jadwal Otomatis: Jalan setiap hari (misal jam 02.00 UTC = 09.00 Pagi WIB)
+  schedule:
+    - cron: '0 2 * * *'
+
+jobs:
+  produce-short-movie:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 🎬 Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: 📦 Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 🚀 Jalankan Tim Karyawan AI Studio
+        run: |
+          python studio.py --topic "${{ github.event.inputs.topic }}" --style "${{ github.event.inputs.style || 'pixar-3d' }}"
+
+      - name: 📤 Simpan Hasil Video (GitHub Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-movie-${{ github.run_id }}
+          path: output/
+          retention-days: 14
