@@ -6,6 +6,7 @@ from agents.art_director import ArtDirectorAgent
 from agents.voiceover import VoiceoverAgent
 from agents.animator import AnimatorAgent
 from agents.video_editor import VideoEditorAgent
+from agents.telegram_sender import TelegramSenderAgent
 
 def main():
     parser = argparse.ArgumentParser(description="AI Animation Studio - Automated Production Pipeline")
@@ -46,6 +47,16 @@ def main():
     print("=" * 60)
     if final_video:
         print(f"🎉 PRODUKSI SELESAI! Video siap ditonton: {final_video}")
+        # Kirim ke Telegram untuk review pribadi
+        caption = (
+            f"🎬 *{idea.get('title', 'Short Movie')}*\n"
+            f"🏷️ *Niche:* {idea.get('niche', 'Animasi')}\n"
+            f"🎨 *Style:* {style}\n\n"
+            f"📝 *Konsep:*\n{idea.get('logline', '')}\n\n"
+            f"🤖 _Dihasilkan otomatis oleh AI Studio - Mode Review Pribadi_"
+        )
+        telegram_agent = TelegramSenderAgent()
+        telegram_agent.send_video(final_video, caption=caption)
     else:
         print("⚠️ Pipeline selesai, gambar dan audio sudah di-generate.")
         print("   (Pastikan FFmpeg terinstall di mesin jika ingin auto-render video final)")
