@@ -52,9 +52,9 @@ on:
           - '2'
           - '3'
 
-  # 2. Jadwal Otomatis: Jalan setiap hari (jam 02.00 UTC = 09.00 Pagi WIB)
-  schedule:
-    - cron: '0 2 * * *'
+  # 2. Jadwal Otomatis (Sementara dimatikan - hapus tanda # jika ingin aktifkan lagi tiap 09.00 WIB)
+  # schedule:
+  #   - cron: '0 2 * * *'
 
 permissions:
   contents: write
