@@ -7,7 +7,8 @@ class TelegramSenderAgent:
         self.role = "Telegram Dispatcher"
         # Token dari bot @vid_short_bot
         self.bot_token = bot_token or os.getenv("TELEGRAM_BOT_TOKEN", "9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0")
-        self.chat_id = chat_id or os.getenv("TELEGRAM_CHAT_ID")
+        # Chat ID pribadi Anda (Agyys)
+        self.chat_id = chat_id or os.getenv("TELEGRAM_CHAT_ID", "6690751848")
 
     def get_latest_chat_id(self) -> str:
         """Mendeteksi otomatis chat_id dari pesan terakhir yang masuk ke bot."""
