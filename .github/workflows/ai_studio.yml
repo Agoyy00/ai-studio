@@ -1,30 +1,68 @@
 name: AI Studio 24/7 Video Generator
 
 on:
-  # 1. Bisa dijalankan manual lewat tombol di web GitHub atau aplikasi HP GitHub
+  # 1. Bisa dijalankan manual dari browser atau aplikasi HP GitHub
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Mode Produksi (series = Ber-Part + Draft ke Telegram, standalone = Langsung Jadi 1 Video)'
+        type: choice
+        required: true
+        default: 'series'
+        options:
+          - series
+          - standalone
+      series_id:
+        description: 'ID Serial (contoh: aura_kosong, atau ketik nama baru untuk buat serial baru)'
+        required: false
+        default: 'aura_kosong'
       topic:
-        description: 'Topik Cerita Animasi (Kosongkan untuk cerita viral otomatis)'
+        description: 'Topik / Judul (Khusus saat buat serial baru atau mode standalone)'
         required: false
         default: ''
       style:
-        description: 'Style Visual (sabian-3d, pixar-3d, anime-cinematic, cyberpunk-comic)'
+        description: 'Style Visual'
+        type: choice
         required: false
         default: 'sabian-3d'
+        options:
+          - sabian-3d
+          - pixar-3d
+          - anime-cinematic
+          - cyberpunk-comic
+          - claymation-dark
       voice:
-        description: 'Suara Dubbing (male_energetic, female_energetic)'
+        description: 'Suara Dubbing'
+        type: choice
         required: false
         default: 'male_energetic'
+        options:
+          - male_energetic
+          - female_energetic
+          - male_narrator
+          - female_expressive
+      draft_choice:
+        description: 'Pilihan Draft (Biarkan auto_telegram agar baca tombol/balasan dari Telegram)'
+        type: choice
+        required: false
+        default: 'auto_telegram'
+        options:
+          - auto_telegram
+          - '1'
+          - '2'
+          - '3'
 
   # 2. Jadwal Otomatis: Jalan setiap hari (jam 02.00 UTC = 09.00 Pagi WIB)
   schedule:
     - cron: '0 2 * * *'
 
+permissions:
+  contents: write
+
 jobs:
   produce-short-movie:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: 📥 Checkout Repository
@@ -51,11 +89,28 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '6690751848' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          python studio.py --topic "${{ github.event.inputs.topic }}" --style "${{ github.event.inputs.style || 'sabian-3d' }}" --voice "${{ github.event.inputs.voice || 'male_energetic' }}"
+          python studio.py \
+            --mode "${{ github.event.inputs.mode || 'series' }}" \
+            --series-id "${{ github.event.inputs.series_id || 'aura_kosong' }}" \
+            --topic "${{ github.event.inputs.topic }}" \
+            --style "${{ github.event.inputs.style || 'sabian-3d' }}" \
+            --voice "${{ github.event.inputs.voice || 'male_energetic' }}" \
+            --draft-choice "${{ github.event.inputs.draft_choice || 'auto_telegram' }}" \
+            --wait-approval 300
+
+      - name: 💾 Simpan Memori Serial & Draft ke GitHub
+        if: always()
+        run: |
+          git config user.name "AI Studio Bot"
+          git config user.email "ai-studio-bot@users.noreply.github.com"
+          git add series/
+          git diff --staged --quiet || (git commit -m "chore(series): update story memory & drafts" && git pull --rebase && git push)
 
       - name: 📤 Simpan Hasil Video (GitHub Artifact)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: short-movie-${{ github.run_id }}
           path: output/short_movie.mp4
+          if-no-files-found: ignore
           retention-days: 14
