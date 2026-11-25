@@ -1,5 +1,15 @@
 {
-  "sent_ids": [],
-  "sent_titles": [],
-  "last_sent_wib": ""
+  "sent_ids": [
+    "harga_nama",
+    "pantulan_cermin",
+    "koin_30_detik",
+    "pesan_dari_besok"
+  ],
+  "sent_titles": [
+    "Nama Berharga",
+    "Pantulan Gue di Cermin Telat Mengikuti Gerakan",
+    "Koin Seribu Tergelincir",
+    "Jam 3 Pagi: Pesan Misteri"
+  ],
+  "last_sent_wib": "2026-11-25"
 }
