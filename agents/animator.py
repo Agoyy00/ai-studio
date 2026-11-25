@@ -207,7 +207,10 @@ class AnimatorAgent:
             extra_action = stage.get("extra_action", "idle")
             props = stage.get("props", [])
             creature = stage.get("creature", "")
+            creature_action = stage.get("creature_action", "")
             head_badge = stage.get("head_badge", "")
+            vfx = stage.get("vfx", "")
+            face_target = stage.get("face_target", "")
 
             frames_dir = os.path.join(SCENES_DIR, f"scene_{scene_id}_frames")
             shutil.rmtree(frames_dir, ignore_errors=True)
@@ -217,6 +220,7 @@ class AnimatorAgent:
             print(
                 f"   🎥 Render Adegan {scene_id}/{len(scenes)} [{engine.upper()}]: "
                 f"act={animation_action} | env={environment} | shot={camera_shot}"
+                + (f" | vfx={vfx}" if vfx else "")
                 + (f" | {creature}" if creature else ""),
                 flush=True,
             )
@@ -231,7 +235,10 @@ class AnimatorAgent:
                 "extra_action": extra_action,
                 "props": props,
                 "creature": creature,
+                "creature_action": creature_action,
                 "head_badge": head_badge,
+                "vfx": vfx,
+                "face_target": face_target,
             }
 
             sc_copy = dict(sc)

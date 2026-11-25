@@ -36,7 +36,7 @@ class ArtDirectorAgent:
         elif self._has_word(story_text, ["lab", "underground", "bawah tanah", "capsule", "kapsul", "holographic"]):
             env = "dark_lab"
         elif self._has_word(story_text, ["classroom", "kelas", "desk", "meja", "sebangku", "blackboard"]):
-            env = "classroom"
+            env = "classroom_storm" if self._has_word(story_text, ["hitam pekat", "pitch black", "lightning", "storm", "badai"]) else "classroom"
         elif self._has_word(story_text, ["hallway", "koridor", "locker", "loker", "scanner", "alarm", "gudang", "pintu"]):
             env = "school_hallway"
         elif self._has_word(story_text, ["monster", "storm", "lightning", "gelap", "black sky", "hitam pekat", "portal", "ledakan"]):
@@ -135,12 +135,41 @@ class ArtDirectorAgent:
 
         if self._has_word(story_text, ["laughing", "diketawain", "pointing", "mengejek", "ngetawain"]):
             extra_action = "laugh_point"
+        elif self._has_word(story_text, ["melongo", "awe", "terdiam", "terkejut"]):
+            extra_action = "awe_gasp"
+        elif self._has_word(story_text, ["tumbang", "fallen"]):
+            extra_action = "knocked_down"
         elif self._has_word(story_text, ["flee", "fleeing", "kabur", "berlarian", "terbirit"]):
             extra_action = "flee"
-        elif self._has_word(story_text, ["fallen", "tumbang", "cower", "terrified", "panik"]):
+        elif self._has_word(story_text, ["cower", "terrified", "panik"]):
             extra_action = "cower_fear"
         elif extra_actors:
             extra_action = "talking_gesture" if scene_id % 2 == 0 else "look_around"
+
+        vfx = ""
+        if self._has_word(story_text, ["menyedot", "draining", "hisap"]):
+            vfx = "aura_drain"
+        elif self._has_word(story_text, ["anti-materi", "shockwave", "ledakan", "shattering"]):
+            vfx = "antimatter_burst"
+        elif self._has_word(story_text, ["nyamuk", "dust cloud"]):
+            vfx = "mosquito_dust"
+        elif self._has_word(story_text, ["scan", "holographic"]):
+            vfx = "laser_scan"
+
+        creature_action = ""
+        if creature == "shadow_monster":
+            if self._has_word(story_text, ["mundur", "recoil", "takut"]):
+                creature_action = "recoil_fear"
+            elif self._has_word(story_text, ["menyedot", "draining"]):
+                creature_action = "roar_drain"
+            else:
+                creature_action = "advance"
+
+        face_target = ""
+        if env == "classroom_storm" and action == "peek_window":
+            face_target = "back_window"
+        elif "mirror" in props:
+            face_target = "mirror"
 
         # 6. Cinematic Camera Shot Selection
         if creature in ("giant_cat_vs_trex", "shadow_monster") or action in ("run_panic",) and len(extra_actors) >= 2:
@@ -172,7 +201,10 @@ class ArtDirectorAgent:
             "extra_action": extra_action,
             "props": props,
             "creature": creature,
+            "creature_action": creature_action,
             "head_badge": head_badge,
+            "vfx": vfx,
+            "face_target": face_target,
         }
 
     def compose_prompts(self, scenes: list, style_key: str = "blender-3d", character_sheet: str = None) -> list:
@@ -204,7 +236,10 @@ class ArtDirectorAgent:
                     "extra_action": explicit_stage.get("extra_action", "idle"),
                     "props": explicit_stage.get("props", []),
                     "creature": explicit_stage.get("creature", ""),
+                    "creature_action": explicit_stage.get("creature_action", ""),
                     "head_badge": explicit_stage.get("head_badge", ""),
+                    "vfx": explicit_stage.get("vfx", ""),
+                    "face_target": explicit_stage.get("face_target", ""),
                 }
             else:
                 merged_stage = self._infer_stage(sc_copy, prev_action=prev_action, prev_shot=prev_shot)

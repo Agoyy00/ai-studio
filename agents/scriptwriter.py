@@ -10,72 +10,72 @@ CURATED_SCRIPTS = {
         {
             "scene_id": 1,
             "voiceover": "Di dunia ini, setiap manusia lahir dengan aura bercahaya di atas kepalanya. Kecuali gue.",
-            "visual_prompt": "standing in front of a bedroom mirror looking shocked and confused at empty space above his head",
+            "visual_prompt": "facing a bedroom mirror looking confused at the empty space above his head",
             "camera_motion": "zoom_in",
-            "stage": {"environment": "bedroom", "action": "idle_confused", "camera_shot": "medium_front", "props": ["mirror"], "extra_actors": [], "head_badge": ""}
+            "stage": {"environment": "bedroom", "face_target": "mirror", "action": "idle_confused", "camera_shot": "over_shoulder", "props": ["mirror"], "extra_actors": [], "head_badge": ""}
         },
         {
             "scene_id": 2,
             "voiceover": "Temen sebangku gue dapet aura biru yang artinya jenius. Dan si ketua kelas punya aura emas super langka.",
-            "visual_prompt": "sitting inside a bright high school classroom looking sideways awkwardly at other students with glowing blue and golden neon auras",
+            "visual_prompt": "sitting inside a bright high school classroom alongside friends with glowing blue and golden auras",
             "camera_motion": "pan_right",
-            "stage": {"environment": "classroom", "action": "sit_desk", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Boti", "Kotak_Sari"], "extra_action": "talking_gesture", "head_badge": "others_aura"}
+            "stage": {"environment": "classroom", "action": "sit_desk", "camera_shot": "medium_front", "extra_actors": ["Kotak_Boti", "Kotak_Sari"], "extra_action": "talking_gesture", "head_badge": "others_aura"}
         },
         {
             "scene_id": 3,
             "voiceover": "Sementara kepala gue? Kosong melompong! Gak ada warna, gak ada cahaya, bahkan nyamuk aja males deket.",
-            "visual_prompt": "sitting alone on a school bench looking gloomy with empty space above his head",
+            "visual_prompt": "close up gloomy face in classroom with empty space, tiny dust cloud and mosquitoes flying away",
             "camera_motion": "zoom_out",
-            "stage": {"environment": "classroom", "action": "sit_gloomy", "camera_shot": "closeup_face", "extra_actors": [], "head_badge": ""}
+            "stage": {"environment": "classroom", "action": "sit_gloomy", "camera_shot": "closeup_face", "extra_actors": [], "vfx": "mosquito_dust"}
         },
         {
             "scene_id": 4,
             "voiceover": "Tiap hari gue selalu diketawain dan dibilang manusia gagal yang gak punya masa depan sama sekali.",
-            "visual_prompt": "surrounded by laughing school bullies pointing fingers at him while he looks down sadly",
+            "visual_prompt": "bullies pointing and laughing at him in school hallway while he looks down sadly",
             "camera_motion": "pan_left",
             "stage": {"environment": "school_hallway", "action": "bullied_sad", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Boti", "Kotak_PakJoko"], "extra_action": "laugh_point", "head_badge": "others_aura"}
         },
         {
             "scene_id": 5,
             "voiceover": "Tapi semuanya berubah pas hari Selasa siang, waktu langit di luar sekolah tiba-tiba berubah jadi hitam pekat!",
-            "visual_prompt": "looking out the window in terror as the sky outside turns pitch black with purple lightning",
+            "visual_prompt": "turning toward large classroom window as sky outside turns pitch black with purple lightning",
             "camera_motion": "zoom_in",
-            "stage": {"environment": "classroom", "action": "peek_window", "camera_shot": "over_shoulder", "extra_actors": ["Kotak_Sari"], "extra_action": "cower_fear"}
+            "stage": {"environment": "classroom_storm", "face_target": "back_window", "action": "peek_window", "camera_shot": "over_shoulder", "extra_actors": ["Kotak_Sari"], "extra_action": "cower_fear"}
         },
         {
             "scene_id": 6,
             "voiceover": "Seekor monster bayangan raksasa muncul dan mulai menyedot semua aura bercahaya milik murid-murid di sekolah!",
-            "visual_prompt": "giant shadow monster with glowing red eyes crashing into the school courtyard while students flee",
+            "visual_prompt": "giant shadow monster roaring and draining glowing blue and gold auras from fleeing students",
             "camera_motion": "zoom_out",
-            "stage": {"environment": "storm_sky", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "flee", "creature": "shadow_monster"}
+            "stage": {"environment": "storm_sky", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "flee", "creature": "shadow_monster", "creature_action": "roar_drain", "vfx": "aura_drain"}
         },
         {
             "scene_id": 7,
             "voiceover": "Si ketua kelas yang punya aura emas langsung tumbang dalam satu detik! Semua orang cuma bisa teriak panik.",
-            "visual_prompt": "terrified students cowering in the stormy school courtyard facing the shadow monster",
+            "visual_prompt": "class president knocked down on the ground with extinguished golden aura while monster advances",
             "camera_motion": "pan_right",
-            "stage": {"environment": "storm_sky", "action": "cower_fear", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Boti"], "extra_action": "cower_fear", "creature": "shadow_monster"}
+            "stage": {"environment": "storm_sky", "action": "cower_fear", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "knocked_down", "creature": "shadow_monster", "creature_action": "advance", "props": ["fallen_gold_aura"]}
         },
         {
             "scene_id": 8,
             "voiceover": "Pas monster itu maju mau nyerang gue, anehnya dia malah berhenti mendadak... dan mundur ketakutan!",
-            "visual_prompt": "stepping forward bravely facing the giant shadow monster in the dark courtyard",
+            "visual_prompt": "walking forward bravely as the giant shadow monster stops and recoils backwards in fear",
             "camera_motion": "zoom_in",
-            "stage": {"environment": "storm_sky", "action": "walk_confident", "camera_shot": "over_shoulder", "extra_actors": [], "creature": "shadow_monster"}
+            "stage": {"environment": "storm_sky", "action": "walk_confident", "camera_shot": "over_shoulder", "creature": "shadow_monster", "creature_action": "recoil_fear", "head_badge": "gold_aura"}
         },
         {
             "scene_id": 9,
             "voiceover": "Ternyata, alasan kepala gue kosong selama ini bukan karena gak punya aura. Tapi karena aura gue itu anti-materi penghancur monster!",
-            "visual_prompt": "floating off the ground as a massive black-and-gold shockwave shatters the shadow monster into sparks",
+            "visual_prompt": "floating powerfully as black-and-gold anti-matter shockwave erupts and shatters the shadow monster",
             "camera_motion": "zoom_out",
-            "stage": {"environment": "storm_sky", "action": "heroic_charge", "camera_shot": "dramatic_orbit", "creature": "shadow_monster_shatter", "props": ["explosion_sparks"], "head_badge": "black_gold_aura"}
+            "stage": {"environment": "storm_sky", "action": "heroic_charge", "camera_shot": "dramatic_orbit", "creature": "shadow_monster_shatter", "vfx": "antimatter_burst", "head_badge": "black_gold_aura"}
         },
         {
             "scene_id": 10,
             "voiceover": "Sekarang satu sekolah cuma bisa melongo diam. Menurut kalian, aura apa yang paling keren di dunia ini?",
-            "visual_prompt": "standing coolly in the sunlit school courtyard with a golden halo while amazed classmates watch",
+            "visual_prompt": "standing coolly with glowing golden halo while stunned classmates stare in awe",
             "camera_motion": "zoom_in",
-            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "idle_confused", "head_badge": "gold_aura"}
+            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "awe_gasp", "head_badge": "gold_aura"}
         }
     ],
     "angka_umur": [
@@ -140,14 +140,14 @@ CURATED_SCRIPTS = {
             "voiceover": "Tiba-tiba layar berubah hijau terang! Ternyata minus sembilan sembilan sembilan itu bukan angka sial, melainkan kode master administrator!",
             "visual_prompt": "bright green light unlocking the massive steel security doors with sparks",
             "camera_motion": "zoom_out",
-            "stage": {"environment": "school_hallway", "action": "heroic_charge", "camera_shot": "low_angle_epic", "props": ["security_door_open", "explosion_sparks"], "head_badge": "num_-999_green"}
+            "stage": {"environment": "school_hallway", "action": "heroic_charge", "camera_shot": "low_angle_epic", "props": ["security_door_open"], "vfx": "laser_scan", "head_badge": "num_-999_green"}
         },
         {
             "scene_id": 10,
             "voiceover": "Sejak hari itu, angka minus gue jadi buruan paling dicari di dunia. Kalian pilih angka sembilan puluh atau minus ini?",
             "visual_prompt": "walking out into sunlit school courtyard confidently while amazed classmates watch",
             "camera_motion": "zoom_in",
-            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "celebrate", "head_badge": "num_-999_green"}
+            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "awe_gasp", "head_badge": "num_-999_green"}
         }
     ],
     "dunia_bohong": [
@@ -205,7 +205,7 @@ CURATED_SCRIPTS = {
             "voiceover": "BOOM! Muncul kucing oren segede gedung tiga lantai yang langsung mengeong keras bikin si T-Rex kabur ngacir!",
             "visual_prompt": "colossal orange cat towering over the school yard as scared T-Rex runs away",
             "camera_motion": "zoom_out",
-            "stage": {"environment": "school_courtyard", "action": "celebrate", "camera_shot": "wide_establishing", "creature": "giant_cat_vs_trex", "props": ["explosion_sparks"]}
+            "stage": {"environment": "school_courtyard", "action": "celebrate", "camera_shot": "wide_establishing", "creature": "giant_cat_vs_trex", "vfx": "antimatter_burst"}
         },
         {
             "scene_id": 9,
