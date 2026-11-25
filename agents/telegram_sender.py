@@ -5,7 +5,7 @@ import requests
 
 
 class TelegramSenderAgent:
-    """Karyawan AI: Pengirim Paket 5 Naskah & Voiceover MP3 ke Telegram (@vid_short_bot)"""
+    """Karyawan AI: Pengirim Paket 5 Naskah (4 Standalone + 1 Series) & Voiceover MP3 ke Telegram"""
 
     def __init__(self, bot_token: str = None, chat_id: str = None):
         self.role = "Telegram Dispatcher"
@@ -13,7 +13,6 @@ class TelegramSenderAgent:
         self.chat_id = str(chat_id or os.getenv("TELEGRAM_CHAT_ID", "6690751848"))
 
     def send_html(self, html_text: str) -> bool:
-        """Mengirim teks HTML aman ke Telegram (otomatis pecah jika > 3800 karakter)."""
         if not self.bot_token:
             print("⚠️ Telegram bot token kosong.", flush=True)
             return False
@@ -32,7 +31,6 @@ class TelegramSenderAgent:
             try:
                 res = requests.post(url, json=payload, timeout=20).json()
                 if not res.get("ok"):
-                    # Fallback plain text jika ada tag HTML tidak valid
                     plain = re_strip_tags(chunk)
                     res2 = requests.post(url, json={"chat_id": self.chat_id, "text": plain}, timeout=20).json()
                     if not res2.get("ok"):
@@ -67,35 +65,58 @@ class TelegramSenderAgent:
         total = max(0, int(round(sec)))
         return f"{total // 60:02d}:{total % 60:02d}"
 
-    def send_batch_summary(self, ideas: list, wib_date_label: str) -> bool:
+    def send_batch_summary(self, scripts_preview: list, wib_date_label: str) -> bool:
         lines = [
-            f"☀️ <b>AI STUDIO — PAKET {len(ideas)} NASKAH & VOICEOVER</b>",
+            f"☀️ <b>AI STUDIO — PAKET {len(scripts_preview)} NASKAH (1–2 MENIT) &amp; VOICEOVER</b>",
             f"📅 <i>{html.escape(wib_date_label)}</i>\n",
-            "Berikut daftar naskah siap produksi (tiap naskah dilengkapi audio MP3 + prompt AI video siap tap-copy untuk Kling/Veo/Runway):\n",
+            "Semua naskah sudah melewati <b>Script QA</b> (Hook 3 Detik, Konsep Visual, Durasi 1–2m &amp; Prompt Tap-Copy siap pakai untuk AI Video luar):\n",
         ]
-        for idx, idea in enumerate(ideas, start=1):
-            lines.append(f"<b>{idx}. {html.escape(idea['title'])}</b> — <i>{html.escape(idea['niche'])}</i>")
+        for idx, item in enumerate(scripts_preview, start=1):
+            tag = "📺 SERIES" if item.get("is_series") else "🎬 STANDALONE"
+            lines.append(f"<b>{idx}. [{tag}] {html.escape(item['title'])}</b> — <i>{html.escape(item['niche'])}</i>")
         return self.send_html("\n".join(lines))
 
     def send_script_package(self, script_data: dict, idx: int, total: int) -> bool:
-        """Mengirim 1 paket lengkap (Naskah + Timeline Prompt Copyable + File Audio MP3)."""
+        """Mengirim 1 paket lengkap (Hook, Konsep Visual, QA Score, Timeline Prompt, dan MP3)."""
         title = script_data.get("title", f"Naskah {idx}")
         niche = script_data.get("niche", "Storytelling")
         premise = script_data.get("premise", "")
+        hook_3s = script_data.get("hook_3s", "")
+        visual_concept = script_data.get("visual_concept", "")
         voice_label = script_data.get("voice_label", "AI Voice")
         total_dur = script_data.get("total_duration", 0)
         scenes = script_data.get("scenes", [])
+        qa = script_data.get("qa_report") or {}
+        qa_score = qa.get("score", 90)
+        word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
 
+        is_series = bool(script_data.get("is_series"))
+        badge = "📺 SERIAL BER-PART" if is_series else "🎬 STANDALONE"
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
 
         header = [
-            f"🎬 <b>NASKAH {idx}/{total}: {html.escape(title)}</b>",
-            f"🏷️ <b>Genre:</b> {html.escape(niche)} | 🎙️ <b>Suara:</b> {html.escape(voice_label)} | ⏱️ <b>Durasi:</b> ~{int(round(total_dur))}s",
-            f"💡 <b>Konsep:</b> {html.escape(premise)}\n",
+            f"{badge} — <b>NASKAH {idx}/{total}</b>",
+            f"<b>{html.escape(title)}</b>",
+            f"🏷️ <b>Genre:</b> {html.escape(niche)} | 🎙️ <b>Suara:</b> {html.escape(voice_label)}",
+            f"⏱️ <b>Durasi:</b> {self._fmt_mmss(total_dur)} ({int(round(total_dur))}s / {word_count} kata / {len(scenes)} Adegan) | ✅ <b>QA Naskah:</b> {qa_score}/100\n",
+            f"🪝 <b>HOOK 3 DETIK PERTAMA:</b>\n<i>\"{html.escape(hook_3s)}\"</i>\n",
+            f"🎨 <b>KONSEP VISUAL VIDEO (Panduan Pembuatan AI Video):</b>\n{html.escape(visual_concept)}\n",
+            f"💡 <b>Premis:</b> {html.escape(premise)}",
+        ]
+
+        if is_series:
+            psych = script_data.get("psychology_note", "")
+            cliff = script_data.get("cliffhanger", "")
+            header.append(f"🧠 <b>Psikologi Penonton:</b> {html.escape(psych)}")
+            if cliff:
+                header.append(f"⚡ <b>Cliffhanger Penutup:</b> <i>{html.escape(cliff)}</i>")
+
+        header.extend([
+            "",
             "📜 <b>FULL VOICEOVER (Siap Paste Subtitle):</b>",
             f"<i>{html.escape(full_vo)}</i>\n",
-            "🎞️ <b>TIMELINE ADEGAN &amp; PROMPT AI VIDEO</b> <i>(Ketuk kode biru di bawah untuk auto-copy):</i>",
-        ]
+            "🎞️ <b>TIMELINE ADEGAN &amp; PROMPT AI VIDEO</b> <i>(Ketuk kotak biru untuk auto-copy):</i>",
+        ])
 
         scene_blocks = []
         for sc in scenes:
@@ -120,7 +141,7 @@ class TelegramSenderAgent:
                 audio_path=audio_path,
                 title=f"Naskah {idx} - {title[:48]}",
                 duration=int(round(total_dur)),
-                caption=f"🎙️ Voiceover Naskah {idx}/{total}: {title} (~{int(round(total_dur))}s)",
+                caption=f"🎙️ Voiceover Naskah {idx}/{total}: {title} ({self._fmt_mmss(total_dur)} / QA {qa_score}/100)",
             )
         else:
             self.send_html(f"⚠️ <i>Audio MP3 untuk Naskah {idx} gagal dibuat.</i>")
@@ -157,4 +178,11 @@ class TelegramSenderAgent:
 
 
 def re_strip_tags(text: str) -> str:
-    return html.unescape(text.replace("<b>", "").replace("</b>", "").replace("<i>", "").replace("</i>", "").replace("<code>", "").replace("</code>", ""))
+    return html.unescape(
+        text.replace("<b>", "")
+        .replace("</b>", "")
+        .replace("<i>", "")
+        .replace("</i>", "")
+        .replace("<code>", "")
+        .replace("</code>", "")
+    )

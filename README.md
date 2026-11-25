@@ -1,29 +1,31 @@
-# AI Script & Voice Studio
+# AI Script, QA & Voice Studio
 
-Studio otomatis untuk memproduksi **5 paket naskah cerita pendek viral (~1 menit)** lengkap beserta **audio voiceover MP3 jernih** dan **prompt visual AI video siap tap-copy** (untuk Kling, Veo, Runway, Sora, Meta AI, dll.), dikirim langsung ke **Telegram** secara terjadwal.
+Studio otomatis untuk memproduksi **5 paket naskah cerita pendek berdurasi 1–2 menit** (**4 Naskah Standalone + 1 Naskah Series ber-Part / Full Arc**) lengkap dengan **Script QA**, **Hook 3 Detik**, **Konsep Visual**, **Prompt AI Video siap tap-copy**, dan **Audio Voiceover MP3 jernih**, dikirim langsung ke **Telegram**.
 
 ## ✨ Fitur Utama
-- **5 Naskah Menarik per Batch**: Campuran genre (*Misteri Sci-Fi, Komedi Absurd, Thriller Sekolah, Fantasi Aksi, Drama Twist*) dengan memori anti-duplikat di `history/sent_topics.json`.
-- **Voiceover Indonesia Alami (`Edge-TTS`)**: Menggabungkan seluruh adegan tiap naskah menjadi 1 file `.mp3` utuh dengan jeda napas pas `0.25s`, langsung dikirim via `sendAudio` Telegram agar bisa diputar & diunduh di HP.
-- **Timeline + Prompt Copy-Paste**: Setiap adegan dilengkapi timestamp `[MM:SS–MM:SS]` dan prompt visual berbahasa Inggris dalam format `<code>` Telegram (sekali tap langsung tercopy).
-- **Jadwal Otomatis 2 Hari Sekali Jam 06:00 WIB**: Berjalan otomatis lewat GitHub Actions (`23:00 UTC` dengan gate tanggal anchor `2026-11-26` WIB).
+- **Paket 4 Standalone + 1 Series (Total 5 Naskah/Batch):**
+  - **4 Standalone** (~1–1.5 menit): *Misteri Sci-Fi, Komedi Absurd, Thriller Sekolah/Kantor, Drama Twist* anti-duplikat.
+  - **1 Naskah Series** (~1.3–2 menit): Bisa dikirim **ber-Part bersambung** setiap 2 hari (`Part 1 -> Part 2 -> ...`) memakai teknik psikologi *Zeigarnik Open Loop & Cliffhanger*, atau **panjang utuh sekaligus** (`full_arc`) lewat input manual workflow.
+- **Agent Script QA (`agents/script_qa.py`):** Menilai & memoles setiap naskah (Skor `0–100`) untuk menjamin Hook 3 detik tajam, durasi 1–2 menit (10–12 adegan, >= 160 kata), eskalasi ketegangan, cliffhanger psikologis pada Series, dan detail prompt AI video.
+- **Voiceover MP3 Utuh (`Edge-TTS`):** Menggabungkan seluruh adegan tiap naskah menjadi 1 file `.mp3` jernih dengan jeda `0.30s` & timestamp `[MM:SS–MM:SS]`, dikirim lewat `sendAudio` Telegram.
+- **Jadwal Otomatis Jam 06:00 WIB (2 Hari Sekali):** Berjalan otomatis lewat GitHub Actions (`23:00 UTC`) dengan gate tanggal anchor `2026-11-26` WIB dan auto-commit progres serial di `history/series_state.json`.
 
 ## 📁 Struktur Proyek
 ```
 AI Studio/
-├── .github/workflows/ai_studio.yml   # Jadwal 06:00 WIB (2 hari sekali) + Run workflow manual
+├── .github/workflows/ai_studio.yml   # Jadwal 06:00 WIB 2 hari sekali + Run workflow manual
 ├── agents/
-│   ├── ideator.py                    # Bank 15+ konsep & pemilih ide anti-duplikat
-│   ├── scriptwriter.py               # Penulis naskah AI + 15 cerita vault terkurasi
-│   ├── voiceover.py                  # Microsoft Edge-TTS + penggabung MP3 via FFmpeg
-│   ├── telegram_sender.py            # Pengirim HTML terformat + audio MP3 ke Telegram
-│   └── history_manager.py            # Memori naskah yang sudah pernah dikirim
-├── history/                          # Disimpan otomatis ke GitHub setelah pengiriman
-├── config.py                         # Konfigurasi jadwal & preset suara
-├── studio.py                         # Orkestrator utama
+│   ├── llm_client.py                 # Client LLM terpusat (Gemini / Pollinations + cooldown)
+│   ├── ideator.py                    # Bank konsep & pemilihan topik non-duplikat
+│   ├── scriptwriter.py               # Penulis naskah 1-2m + Series bersambung (AI + Vault)
+│   ├── script_qa.py                  # Agent QA & auto-polish kualitas naskah
+│   ├── voiceover.py                  # Microsoft Edge-TTS + penggabung MP3 FFmpeg
+│   ├── telegram_sender.py            # Format HTML + prompt tap-copy + sendAudio MP3
+│   └── history_manager.py            # Memori histori standalone & state Part Serial
+├── history/
+│   ├── sent_topics.json              # Histori judul yang pernah terkirim
+│   └── series_state.json             # Memori kelanjutan cerita Serial
+├── config.py
+├── studio.py
 └── requirements.txt
 ```
-
-## 🚀 Cara Pakai
-- **Otomatis:** Mulai **26 November 2026 jam 06:00 WIB**, bot mengirim 5 naskah + 5 audio MP3 setiap **2 hari sekali** ke Telegram. *(Catatan: jam trigger cron gratis GitHub Actions kadang bergeser 15–50 menit di jam sibuk).*
-- **Manual Kapan Saja:** Buka tab **Actions** → **AI Script & Voice Studio** → klik **Run workflow**.

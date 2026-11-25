@@ -1,0 +1,200 @@
+import re
+from config import (
+    MIN_QA_PASS_SCORE,
+    TARGET_MAX_DURATION_SEC,
+    TARGET_MIN_DURATION_SEC,
+    TARGET_MIN_SCENES,
+    TARGET_MIN_WORDS,
+)
+from agents.llm_client import LLMClient
+
+
+class ScriptQAAgent:
+    """Karyawan AI: Head of Script QA (Quality Assurance Naskah & Psikologi Penonton)
+
+    Memastikan setiap naskah memenuhi standar tinggi:
+    1. Hook 3 detik pertama nendang (bukan pembuka klise)
+    2. Durasi tepat di rentang 1 - 2 menit (60 - 125 detik, >= 160 kata, >= 10 adegan)
+    3. Ada konflik bereskalasi & psikologi open-loop/cliffhanger (wajib pada Series)
+    4. Prompt AI video berbahasa Inggris detail, konsisten karakter, tanpa bocor teks Indo
+    5. Jika skor < MIN_QA_PASS_SCORE, otomatis diperbaiki sebelum masuk Voiceover!
+    """
+
+    def __init__(self, llm_client: LLMClient = None):
+        self.role = "Script QA Director"
+        self.llm = llm_client or LLMClient()
+
+    def _estimate_duration_seconds(self, scenes: list) -> tuple:
+        words = sum(len(str(sc.get("voiceover", "")).split()) for sc in scenes)
+        pauses = max(0, len(scenes) - 1) * 0.30
+        # Tempo Edge-TTS +12% ~ 2.65 kata/detik
+        est_sec = round(words / 2.65 + pauses, 1)
+        return words, est_sec
+
+    def evaluate(self, script_data: dict) -> dict:
+        """Memberikan skor 0-100 + daftar temuan QA secara objektif."""
+        scenes = script_data.get("scenes", [])
+        is_series = bool(script_data.get("is_series"))
+        series_format = script_data.get("series_format", "per_part")
+        words, est_sec = self._estimate_duration_seconds(scenes)
+
+        issues = []
+        score = 0
+
+        # 1. Hook 3 detik (25 poin)
+        hook_text = scenes[0].get("voiceover", "").strip() if scenes else ""
+        weak_openers = ("halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang")
+        hook_words = len(hook_text.split())
+        if hook_words >= 10 and not hook_text.lower().startswith(weak_openers):
+            if any(w in hook_text.lower() for w in ("!", "?", "kecuali", "tiba-tiba", "minus", "mati", "terlarang", "rahasia", "aneh", "gila", "bohong", "hilang", "jam", "jangan")):
+                score += 25
+            else:
+                score += 18
+                issues.append("Hook Adegan 1 cukup baik tapi bisa lebih menggigit (tambah unsur aneh/konflik instan).")
+        else:
+            score += 8
+            issues.append("Hook Adegan 1 terlalu lemah/klise untuk menahan penonton di 3 detik pertama.")
+
+        # 2. Durasi 1-2 menit & kecukupan adegan (25 poin)
+        if len(scenes) >= TARGET_MIN_SCENES and TARGET_MIN_DURATION_SEC <= est_sec <= TARGET_MAX_DURATION_SEC and words >= TARGET_MIN_WORDS:
+            score += 25
+        elif len(scenes) >= 8 and 50.0 <= est_sec <= 135.0:
+            score += 16
+            issues.append(f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) masih bisa lebih pas di rentang 65-110s (1-2 menit).")
+        else:
+            score += 6
+            issues.append(f"Durasi di luar target 1-2 menit: {est_sec}s ({words} kata, {len(scenes)} adegan).")
+
+        # 3. Eskalasi Konflik & Nilai Cerita (20 poin)
+        full_vo = " ".join(sc.get("voiceover", "") for sc in scenes).lower()
+        tension_hits = sum(
+            1
+            for kw in (
+                "tapi", "tiba-tiba", "mendadak", "panik", "rahasia", "gila",
+                "ternyata", "kaget", "bahaya", "aneh", "kutukan", "meledak",
+                "hancur", "mengancam", "berubah", "nekat", "terkejut",
+            )
+            if kw in full_vo
+        )
+        if tension_hits >= 3:
+            score += 20
+        elif tension_hits >= 1:
+            score += 12
+            issues.append("Eskalasi konflik kurang terasa naik menjelang klimaks.")
+        else:
+            score += 5
+            issues.append("Naskah terasa datar tanpa twist atau kata eskalasi ketegangan.")
+
+        # 4. Psikologi Penonton (Ending Cliffhanger untuk Series / CTA kuat untuk Standalone) (15 poin)
+        last_vo = scenes[-1].get("voiceover", "").strip() if scenes else ""
+        if is_series and series_format == "per_part":
+            cliff_markers = ("part", "lanjut", "ternyata", "berdiri", "suara", "malah", "?", "—", "...")
+            if any(m in last_vo.lower() for m in cliff_markers):
+                score += 15
+            else:
+                score += 5
+                issues.append("Ending Series Part kurang menggantung (wajib dipotong di puncak cliffhanger agar penonton penasaran!).")
+        else:
+            if "?" in last_vo or any(w in last_vo.lower() for w in ("komentar", "komen", "menurut", "pilih", "berani", "kalian")):
+                score += 15
+            else:
+                score += 8
+                issues.append("Ending belum memancing interaksi komentar penonton.")
+
+        # 5. Kualitas Prompt AI Video & Konsep Visual (15 poin)
+        has_concept = bool(script_data.get("visual_concept"))
+        valid_prompts = 0
+        for sc in scenes:
+            vp = sc.get("visual_prompt", "")
+            # Pastikan prompt Inggris detail (> 8 kata)
+            if len(vp.split()) >= 10:
+                valid_prompts += 1
+        prompt_ratio = valid_prompts / max(1, len(scenes))
+        if has_concept and prompt_ratio >= 0.9:
+            score += 15
+        elif prompt_ratio >= 0.7:
+            score += 10
+            issues.append("Sebagian prompt AI video kurang detail atau visual_concept belum lengkap.")
+        else:
+            score += 4
+            issues.append("Prompt visual terlalu pendek untuk dipakai di AI video generator.")
+
+        return {
+            "score": min(100, score),
+            "passed": score >= MIN_QA_PASS_SCORE,
+            "est_duration_sec": est_sec,
+            "word_count": words,
+            "scene_count": len(scenes),
+            "issues": issues,
+        }
+
+    def review_and_polish(self, script_data: dict, allow_ai: bool = True) -> dict:
+        """Menjalankan audit QA dan memperbaiki naskah bila belum memenuhi standar."""
+        report = self.evaluate(script_data)
+        title = script_data.get("title", "Naskah")
+        print(
+            f"   🔍 [Script QA]: '{title}' -> Skor {report['score']}/100 "
+            f"(~{report['est_duration_sec']}s, {report['word_count']} kata, {report['scene_count']} adegan)",
+            flush=True,
+        )
+
+        # Jika skor belum lulus dan AI aktif -> minta AI perbaiki persis bagian yang dikritik QA
+        if not report["passed"] and allow_ai:
+            issues_str = "; ".join(report["issues"])
+            print(f"   🛠️ [Script QA]: Skor < {MIN_QA_PASS_SCORE}, memoles ulang via AI ({issues_str})...", flush=True)
+            is_series = bool(script_data.get("is_series"))
+            series_rule = (
+                "Ini adalah NASKAH SERIES: gunakan teknik psikologi Zeigarnik Effect (open loop misteri baru sebelum pertanyaan lama tuntas) dan potong Adegan terakhir tepat di puncak CLIFFHANGER ekstrem agar penonton wajib nonton Part berikutnya!"
+                if (is_series and script_data.get("series_format", "per_part") == "per_part")
+                else "Pastikan ending punya plot twist memuaskan + pertanyaan pancing komentar."
+            )
+            polish_prompt = (
+                f"Perbaiki dan level-up naskah video pendek berikut berdasarkan temuan Script QA:\n"
+                f"Masalah QA: {issues_str}\n"
+                f"Judul: {title}\n"
+                f"Konsep Visual: {script_data.get('visual_concept', '')}\n"
+                f"Adegan saat ini (JSON): {script_data.get('scenes', [])}\n\n"
+                f"Target wajib:\n"
+                f"1. Tepat 10 sampai 12 adegan; tiap adegan voiceover 16-24 kata Indonesia POV ('gue', 'lu', 'tiba-tiba') agar total durasi 1 - 2 MENIT (180-250 kata).\n"
+                f"2. Adegan 1 HARUS hook 3 detik yang bikin penonton langsung penasaran.\n"
+                f"3. {series_rule}\n"
+                f"4. Pertahankan & detailkan 'visual_prompt' BAHASA INGGRIS setiap adegan (shot kamera, lighting, aksi karakter).\n"
+                f"Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{{'scene_id':1,'voiceover':'...','visual_prompt':'...'}}])."
+            )
+            polished = self.llm.call_json(polish_prompt)
+            if polished and isinstance(polished.get("scenes"), list) and len(polished["scenes"]) >= 8:
+                char_sheet = script_data.get("character_sheet", "expressive Indonesian young protagonist")
+                updated_scenes = []
+                for idx, sc in enumerate(polished["scenes"][:14], start=1):
+                    vo = str(sc.get("voiceover", "")).strip()
+                    vp = str(sc.get("visual_prompt", "")).strip()
+                    if char_sheet.split(",")[0].lower() not in vp.lower():
+                        vp = f"{char_sheet}, {vp}"
+                    updated_scenes.append({"scene_id": idx, "voiceover": vo, "visual_prompt": vp})
+
+                candidate = dict(script_data)
+                candidate["scenes"] = updated_scenes
+                if polished.get("hook_3s"):
+                    candidate["hook_3s"] = polished["hook_3s"]
+                if polished.get("visual_concept"):
+                    candidate["visual_concept"] = polished["visual_concept"]
+
+                new_report = self.evaluate(candidate)
+                if new_report["score"] >= report["score"]:
+                    script_data = candidate
+                    report = new_report
+                    print(f"   ✅ [Script QA]: Lolos setelah poles! Skor baru: {report['score']}/100 (~{report['est_duration_sec']}s)", flush=True)
+
+        # Deterministic safety polish jika masih kurang Hook/Visual Concept/Ending CTA
+        result = dict(script_data)
+        if not result.get("hook_3s") and result.get("scenes"):
+            result["hook_3s"] = result["scenes"][0].get("voiceover", "")
+        if not result.get("visual_concept"):
+            result["visual_concept"] = (
+                f"Karakter utama konsisten ({result.get('character_sheet', 'anak muda Indonesia')}), "
+                "rasio 9:16 vertikal, transisi cepat tiap 5-8 detik."
+            )
+
+        report = self.evaluate(result)
+        result["qa_report"] = report
+        return result

@@ -1,15 +1,23 @@
-name: AI Script & Voice Studio
+name: AI Script, QA & Voice Studio
 
 on:
   # 1. Manual run kapan saja lewat tombol "Run workflow" di GitHub Actions
   workflow_dispatch:
     inputs:
       count:
-        description: 'Jumlah naskah + voice yang dibuat & dikirim ke Telegram'
+        description: 'Jumlah naskah + voice yang dibuat (default: 5 = 4 Standalone + 1 Series)'
         required: false
         default: '5'
+      series_format:
+        description: 'Format Naskah Series (per_part = bersambung tiap 2 hari, full_arc = cerita series panjang utuh sekaligus)'
+        type: choice
+        required: false
+        default: 'per_part'
+        options:
+          - per_part
+          - full_arc
       topic:
-        description: 'Topik khusus opsional (kosongkan agar AI memilih 5 cerita menarik beragam genre)'
+        description: 'Topik khusus opsional untuk naskah standalone (kosongkan untuk otomatis)'
         required: false
         default: ''
       voice:
@@ -25,7 +33,7 @@ on:
           - female_expressive
 
   # 2. Jadwal otomatis jam 06:00 WIB (= 23:00 UTC)
-  # Cron berjalan harian jam 23:00 UTC lalu studio.py mengecek aturan 2 hari sekali mulai 2026-11-26 WIB
+  # Cron berjalan harian jam 23:00 UTC lalu studio.py mengecek interval 2 hari sekali mulai 2026-11-26 WIB
   schedule:
     - cron: '0 23 * * *'
 
@@ -35,7 +43,7 @@ permissions:
 jobs:
   produce-scripts-and-voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: 📥 Checkout Repository
@@ -57,7 +65,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 🚀 Produksi 5 Naskah & Voiceover -> Telegram
+      - name: 🚀 Produksi 5 Naskah (QA Checked) & Voiceover -> Telegram
         env:
           PYTHONUNBUFFERED: "1"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || '9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0' }}
@@ -70,17 +78,18 @@ jobs:
           fi
           python -u studio.py \
             --count "${{ github.event.inputs.count || '5' }}" \
+            --series-format "${{ github.event.inputs.series_format || 'per_part' }}" \
             --topic "${{ github.event.inputs.topic }}" \
             --voice "${{ github.event.inputs.voice || 'auto' }}" \
             $SCHEDULE_FLAG
 
-      - name: 💾 Simpan Histori Naskah Terkirim ke GitHub
+      - name: 💾 Simpan Histori & Progres Serial ke GitHub
         if: always()
         run: |
           git config user.name "AI Studio Bot"
           git config user.email "ai-studio-bot@users.noreply.github.com"
           git add history/
-          git diff --staged --quiet || (git commit -m "chore(history): record sent scripts & voiceovers" && git pull --rebase && git push)
+          git diff --staged --quiet || (git commit -m "chore(history): update sent scripts & series state" && git pull --rebase && git push)
 
       - name: 📤 Simpan Backup File Audio MP3 (Artifact)
         if: always()
