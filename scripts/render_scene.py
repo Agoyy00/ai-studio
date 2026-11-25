@@ -552,16 +552,31 @@ elif environment in ("school_hallway", "night_city"):
 # 8. Engine-Specific Performance Settings
 # ============================================================
 if scene.render.engine == "CYCLES":
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 6
-    scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.06
-    scene.cycles.max_bounces = 2
-    scene.cycles.diffuse_bounces = 1
-    scene.cycles.glossy_bounces = 1
-    scene.cycles.transmission_bounces = 0
-    scene.cycles.transparent_max_bounces = 2
-    scene.cycles.use_denoising = False
+    if not hasattr(scene, "cycles"):
+        import addon_utils
+        addon_utils.enable("cycles", default_set=True)
+    cycles_cfg = getattr(scene, "cycles", None)
+    if cycles_cfg:
+        if hasattr(cycles_cfg, "device"):
+            cycles_cfg.device = "CPU"
+        if hasattr(cycles_cfg, "samples"):
+            cycles_cfg.samples = 6
+        if hasattr(cycles_cfg, "use_adaptive_sampling"):
+            cycles_cfg.use_adaptive_sampling = True
+        if hasattr(cycles_cfg, "adaptive_threshold"):
+            cycles_cfg.adaptive_threshold = 0.06
+        if hasattr(cycles_cfg, "max_bounces"):
+            cycles_cfg.max_bounces = 2
+        if hasattr(cycles_cfg, "diffuse_bounces"):
+            cycles_cfg.diffuse_bounces = 1
+        if hasattr(cycles_cfg, "glossy_bounces"):
+            cycles_cfg.glossy_bounces = 1
+        if hasattr(cycles_cfg, "transmission_bounces"):
+            cycles_cfg.transmission_bounces = 0
+        if hasattr(cycles_cfg, "transparent_max_bounces"):
+            cycles_cfg.transparent_max_bounces = 2
+        if hasattr(cycles_cfg, "use_denoising"):
+            cycles_cfg.use_denoising = False
 else:
     eevee = getattr(scene, "eevee", None)
     if eevee:
