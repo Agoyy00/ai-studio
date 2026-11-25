@@ -1,133 +1,92 @@
-name: AI Studio 24/7 Video Generator
+name: AI Script & Voice Studio
 
 on:
-  # 1. Bisa dijalankan manual dari browser atau aplikasi HP GitHub
+  # 1. Manual run kapan saja lewat tombol "Run workflow" di GitHub Actions
   workflow_dispatch:
     inputs:
-      mode:
-        description: 'Mode Produksi (series = Ber-Part + Draft ke Telegram, standalone = Langsung Jadi 1 Video)'
-        type: choice
-        required: true
-        default: 'series'
-        options:
-          - series
-          - standalone
-      series_id:
-        description: 'ID Serial (contoh: aura_kosong, atau ketik nama baru untuk buat serial baru)'
+      count:
+        description: 'Jumlah naskah + voice yang dibuat & dikirim ke Telegram'
         required: false
-        default: 'aura_kosong'
+        default: '5'
       topic:
-        description: 'Topik / Judul (Khusus saat buat serial baru atau mode standalone)'
+        description: 'Topik khusus opsional (kosongkan agar AI memilih 5 cerita menarik beragam genre)'
         required: false
         default: ''
-      style:
-        description: 'Style Visual'
-        type: choice
-        required: false
-        default: 'blender-3d'
-        options:
-          - blender-3d
-          - sabian-3d
-          - pixar-3d
-          - anime-cinematic
-          - cyberpunk-comic
-          - claymation-dark
       voice:
-        description: 'Suara Dubbing'
+        description: 'Preset Suara Voiceover (auto = menyesuaikan tiap cerita)'
         type: choice
         required: false
-        default: 'male_energetic'
+        default: 'auto'
         options:
+          - auto
           - male_energetic
           - female_energetic
           - male_narrator
           - female_expressive
-      draft_choice:
-        description: 'Pilihan Draft (Biarkan auto_telegram agar baca tombol/balasan dari Telegram)'
-        type: choice
-        required: false
-        default: 'auto_telegram'
-        options:
-          - auto_telegram
-          - '1'
-          - '2'
-          - '3'
 
-  # 2. Jadwal Otomatis (Sementara dimatikan)
-  # schedule:
-  #   - cron: '0 2 * * *'
+  # 2. Jadwal otomatis jam 06:00 WIB (= 23:00 UTC)
+  # Cron berjalan harian jam 23:00 UTC lalu studio.py mengecek aturan 2 hari sekali mulai 2026-11-26 WIB
+  schedule:
+    - cron: '0 23 * * *'
 
 permissions:
   contents: write
 
 jobs:
-  produce-short-movie:
+  produce-scripts-and-voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
 
     steps:
       - name: 📥 Checkout Repository
         uses: actions/checkout@v4
-        with:
-          lfs: true
 
       - name: 🐍 Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
-      - name: 🎨 Install Official Blender 4.2.23 LTS & Xvfb (3D + OpenImageDenoise)
+      - name: 🎙️ Install FFmpeg (Penggabung Audio MP3)
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth libgl1 libgl1-mesa-dri libglu1-mesa libdbus-1-3 libxi6 libxrender1 libxkbcommon0 libxfixes3 libsm6 libxxf86vm1 mesa-utils fonts-dejavu-core fonts-liberation
-          curl -L --fail --retry 3 -o /tmp/blender.tar.xz "https://download.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz"
-          sudo rm -rf /opt/blender && sudo mkdir -p /opt/blender
-          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
-          rm -f /tmp/blender.tar.xz
-          sudo ln -sf /opt/blender/blender /usr/local/bin/blender
-          export PATH="/usr/local/bin:$PATH"
-          blender --version
-          blender --background --python-exit-code 1 --python-expr "import numpy, bpy; bpy.ops.import_scene.gltf(filepath='assets/characters/Kotak_Bimo.glb'); print('✅ Official Blender 4.2 LTS + OIDN + numpy OK')"
-
-      - name: 🎬 Install FFmpeg
-        run: |
           sudo apt-get install -y ffmpeg
           ffmpeg -version | head -1
 
-      - name: 📦 Install Python Dependencies
+      - name: 📦 Install Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 🚀 Jalankan Tim Karyawan AI Studio (3D Animation Pipeline)
+      - name: 🚀 Produksi 5 Naskah & Voiceover -> Telegram
         env:
           PYTHONUNBUFFERED: "1"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || '9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0' }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '6690751848' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
+          SCHEDULE_FLAG=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            SCHEDULE_FLAG="--scheduled"
+          fi
           python -u studio.py \
-            --mode "${{ github.event.inputs.mode || 'series' }}" \
-            --series-id "${{ github.event.inputs.series_id || 'aura_kosong' }}" \
+            --count "${{ github.event.inputs.count || '5' }}" \
             --topic "${{ github.event.inputs.topic }}" \
-            --style "${{ github.event.inputs.style || 'blender-3d' }}" \
-            --voice "${{ github.event.inputs.voice || 'male_energetic' }}" \
-            --draft-choice "${{ github.event.inputs.draft_choice || 'auto_telegram' }}" \
-            --wait-approval 300
+            --voice "${{ github.event.inputs.voice || 'auto' }}" \
+            $SCHEDULE_FLAG
 
-      - name: 💾 Simpan Memori Serial & Draft ke GitHub
+      - name: 💾 Simpan Histori Naskah Terkirim ke GitHub
         if: always()
         run: |
           git config user.name "AI Studio Bot"
           git config user.email "ai-studio-bot@users.noreply.github.com"
-          git add series/
-          git diff --staged --quiet || (git commit -m "chore(series): update story memory & drafts" && git pull --rebase && git push)
+          git add history/
+          git diff --staged --quiet || (git commit -m "chore(history): record sent scripts & voiceovers" && git pull --rebase && git push)
 
-      - name: 📤 Simpan Hasil Video (GitHub Artifact)
+      - name: 📤 Simpan Backup File Audio MP3 (Artifact)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: short-movie-${{ github.run_id }}
-          path: output/short_movie.mp4
+          name: voiceovers-${{ github.run_id }}
+          path: output/audio/*.mp3
           if-no-files-found: ignore
           retention-days: 14

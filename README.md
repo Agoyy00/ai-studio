@@ -1,111 +1,29 @@
-# AI Animation Studio - 3D Blender Pipeline
+# AI Script & Voice Studio
 
-Automated 3D animated short movie generator (~1 minute) using **Blender headless rendering** with blocky cubic characters (dikotaku style).
+Studio otomatis untuk memproduksi **5 paket naskah cerita pendek viral (~1 menit)** lengkap beserta **audio voiceover MP3 jernih** dan **prompt visual AI video siap tap-copy** (untuk Kling, Veo, Runway, Sora, Meta AI, dll.), dikirim langsung ke **Telegram** secara terjadwal.
 
-## 🏗️ Architecture
+## ✨ Fitur Utama
+- **5 Naskah Menarik per Batch**: Campuran genre (*Misteri Sci-Fi, Komedi Absurd, Thriller Sekolah, Fantasi Aksi, Drama Twist*) dengan memori anti-duplikat di `history/sent_topics.json`.
+- **Voiceover Indonesia Alami (`Edge-TTS`)**: Menggabungkan seluruh adegan tiap naskah menjadi 1 file `.mp3` utuh dengan jeda napas pas `0.25s`, langsung dikirim via `sendAudio` Telegram agar bisa diputar & diunduh di HP.
+- **Timeline + Prompt Copy-Paste**: Setiap adegan dilengkapi timestamp `[MM:SS–MM:SS]` dan prompt visual berbahasa Inggris dalam format `<code>` Telegram (sekali tap langsung tercopy).
+- **Jadwal Otomatis 2 Hari Sekali Jam 06:00 WIB**: Berjalan otomatis lewat GitHub Actions (`23:00 UTC` dengan gate tanggal anchor `2026-11-26` WIB).
 
-```
-GitHub Actions (Ubuntu)
-├── Blender 3.x (headless via xvfb-run)
-│   ├── Import GLB character models
-│   ├── Setup 3D environment (walls, ground, lighting)
-│   ├── Procedural character animation (walk, talk, shocked, etc.)
-│   ├── Camera animation (zoom, pan, orbit)
-│   └── Render to MP4 clip per scene (EEVEE engine)
-├── Edge-TTS (Indonesian voiceover)
-├── Procedural BGM generator (WAV)
-├── FFmpeg (subtitle burn, audio mix, concat)
-└── Telegram Bot (deliver video + draft approval)
-```
-
-## 🎮 Characters (GLB Models)
-
-| Character | Description |
-|-----------|-------------|
-| Kotak_Bimo | Main male character (blocky boy) |
-| Kotak_Boti | Robot sidekick |
-| Kotak_Oyen | Orange cat (comic relief) |
-| Kotak_PakJoko | Teacher / adult figure |
-| Kotak_Sari | Female character (blocky girl) |
-
-## 🎬 How It Works
-
-1. **Scriptwriter** generates 10-scene story (AI or curated)
-2. **Art Director** locks visual consistency
-3. **Voiceover** generates Indonesian narration (Edge-TTS)
-4. **3D Animator** renders each scene in Blender:
-   - Auto-detects animation action from visual prompt
-   - Auto-detects environment from scene description
-   - Auto-selects characters based on context
-   - Renders 5-7 second 3D video clip per scene
-5. **Sound Designer** creates procedural BGM
-6. **Video Editor** burns subtitles, mixes audio, concatenates
-7. **Telegram Sender** delivers final video
-
-## 🚀 Usage
-
-### Run Workflow (GitHub Actions)
-
-1. Go to **Actions** tab → **AI Studio 24/7 Video Generator**
-2. Click **Run workflow**
-3. Choose mode:
-   - `series` → Multi-part with draft approval via Telegram
-   - `standalone` → Single video, auto-generated
-4. Select style `blender-3d` for 3D animation
-5. Wait ~10-15 minutes for rendering
-
-### Series Mode (Ber-Part)
-
-- Bot sends 3 draft script options to Telegram
-- User picks one via inline buttons
-- Video is produced and sent back to Telegram
-- Story memory is saved for continuity
-
-## 📁 Project Structure
-
+## 📁 Struktur Proyek
 ```
 AI Studio/
-├── .github/workflows/ai_studio.yml    # GitHub Actions workflow
-├── scripts/
-│   └── render_scene.py                # Blender headless 3D render script
-├── assets/
-│   └── characters/                    # GLB 3D models
-│       ├── Kotak_Bimo.glb
-│       ├── Kotak_Boti.glb
-│       ├── Kotak_Oyen.glb
-│       ├── Kotak_PakJoko.glb
-│       └── Kotak_Sari.glb
+├── .github/workflows/ai_studio.yml   # Jadwal 06:00 WIB (2 hari sekali) + Run workflow manual
 ├── agents/
-│   ├── ideator.py                     # Story idea generator
-│   ├── scriptwriter.py                # Script writer (AI + curated)
-│   ├── art_director.py                # Visual consistency lock
-│   ├── voiceover.py                   # Edge-TTS dubbing
-│   ├── animator.py                    # 3D Blender renderer
-│   ├── sound_designer.py              # Procedural BGM
-│   ├── video_editor.py                # FFmpeg post-production
-│   ├── telegram_sender.py             # Telegram delivery
-│   └── series_manager.py              # Serial memory management
-├── config.py                          # Configuration & presets
-├── studio.py                          # Main orchestrator
-├── series/                            # Serial memory files
-│   └── aura_kosong.json
+│   ├── ideator.py                    # Bank 15+ konsep & pemilih ide anti-duplikat
+│   ├── scriptwriter.py               # Penulis naskah AI + 15 cerita vault terkurasi
+│   ├── voiceover.py                  # Microsoft Edge-TTS + penggabung MP3 via FFmpeg
+│   ├── telegram_sender.py            # Pengirim HTML terformat + audio MP3 ke Telegram
+│   └── history_manager.py            # Memori naskah yang sudah pernah dikirim
+├── history/                          # Disimpan otomatis ke GitHub setelah pengiriman
+├── config.py                         # Konfigurasi jadwal & preset suara
+├── studio.py                         # Orkestrator utama
 └── requirements.txt
 ```
 
-## ⚙️ Configuration
-
-- **Resolution:** 720x1280 (9:16 portrait)
-- **FPS:** 30
-- **Render Engine:** EEVEE (fast, GPU-free)
-- **Render Quality:** 32 TAA samples
-- **Per-scene render time:** ~15-30 seconds on GitHub Actions
-- **Total pipeline time:** ~10-15 minutes for 10 scenes
-
-## 💰 Cost
-
-**100% FREE** — No paid APIs, no subscriptions.
-- Blender: Open source
-- Edge-TTS: Free Microsoft service
-- FFmpeg: Open source
-- GitHub Actions: Free tier (2000 min/month)
-- Telegram Bot: Free
+## 🚀 Cara Pakai
+- **Otomatis:** Mulai **26 November 2026 jam 06:00 WIB**, bot mengirim 5 naskah + 5 audio MP3 setiap **2 hari sekali** ke Telegram. *(Catatan: jam trigger cron gratis GitHub Actions kadang bergeser 15–50 menit di jam sibuk).*
+- **Manual Kapan Saja:** Buka tab **Actions** → **AI Script & Voice Studio** → klik **Run workflow**.

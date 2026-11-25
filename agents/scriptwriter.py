@@ -3,286 +3,227 @@ import os
 import re
 import time
 import requests
+from config import LLM_COOLDOWN_SECONDS
 
-# Naskah lengkap 10 adegan (~60 detik) gaya Sabian Clips + arahan panggung 3D terkurasi
-CURATED_SCRIPTS = {
-    "aura_kosong": [
-        {
-            "scene_id": 1,
-            "voiceover": "Di dunia ini, setiap manusia lahir dengan aura bercahaya di atas kepalanya. Kecuali gue.",
-            "visual_prompt": "facing a bedroom mirror looking confused at the empty space above his head",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "bedroom", "face_target": "mirror", "action": "idle_confused", "camera_shot": "over_shoulder", "props": ["mirror"], "extra_actors": [], "head_badge": ""}
-        },
-        {
-            "scene_id": 2,
-            "voiceover": "Temen sebangku gue dapet aura biru yang artinya jenius. Dan si ketua kelas punya aura emas super langka.",
-            "visual_prompt": "sitting inside a bright high school classroom alongside friends with glowing blue and golden auras",
-            "camera_motion": "pan_right",
-            "stage": {"environment": "classroom", "action": "sit_desk", "camera_shot": "medium_front", "extra_actors": ["Kotak_Boti", "Kotak_Sari"], "extra_action": "talking_gesture", "head_badge": "others_aura"}
-        },
-        {
-            "scene_id": 3,
-            "voiceover": "Sementara kepala gue? Kosong melompong! Gak ada warna, gak ada cahaya, bahkan nyamuk aja males deket.",
-            "visual_prompt": "close up gloomy face in classroom with empty space, tiny dust cloud and mosquitoes flying away",
-            "camera_motion": "zoom_out",
-            "stage": {"environment": "classroom", "action": "sit_gloomy", "camera_shot": "closeup_face", "extra_actors": [], "vfx": "mosquito_dust"}
-        },
-        {
-            "scene_id": 4,
-            "voiceover": "Tiap hari gue selalu diketawain dan dibilang manusia gagal yang gak punya masa depan sama sekali.",
-            "visual_prompt": "bullies pointing and laughing at him in school hallway while he looks down sadly",
-            "camera_motion": "pan_left",
-            "stage": {"environment": "school_hallway", "action": "bullied_sad", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Boti", "Kotak_PakJoko"], "extra_action": "laugh_point", "head_badge": "others_aura"}
-        },
-        {
-            "scene_id": 5,
-            "voiceover": "Tapi semuanya berubah pas hari Selasa siang, waktu langit di luar sekolah tiba-tiba berubah jadi hitam pekat!",
-            "visual_prompt": "turning toward large classroom window as sky outside turns pitch black with purple lightning",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "classroom_storm", "face_target": "back_window", "action": "peek_window", "camera_shot": "over_shoulder", "extra_actors": ["Kotak_Sari"], "extra_action": "cower_fear"}
-        },
-        {
-            "scene_id": 6,
-            "voiceover": "Seekor monster bayangan raksasa muncul dan mulai menyedot semua aura bercahaya milik murid-murid di sekolah!",
-            "visual_prompt": "giant shadow monster roaring and draining glowing blue and gold auras from fleeing students",
-            "camera_motion": "zoom_out",
-            "stage": {"environment": "storm_sky", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "flee", "creature": "shadow_monster", "creature_action": "roar_drain", "vfx": "aura_drain"}
-        },
-        {
-            "scene_id": 7,
-            "voiceover": "Si ketua kelas yang punya aura emas langsung tumbang dalam satu detik! Semua orang cuma bisa teriak panik.",
-            "visual_prompt": "class president knocked down on the ground with extinguished golden aura while monster advances",
-            "camera_motion": "pan_right",
-            "stage": {"environment": "storm_sky", "action": "cower_fear", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "knocked_down", "creature": "shadow_monster", "creature_action": "advance", "props": ["fallen_gold_aura"]}
-        },
-        {
-            "scene_id": 8,
-            "voiceover": "Pas monster itu maju mau nyerang gue, anehnya dia malah berhenti mendadak... dan mundur ketakutan!",
-            "visual_prompt": "walking forward bravely as the giant shadow monster stops and recoils backwards in fear",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "storm_sky", "action": "walk_confident", "camera_shot": "over_shoulder", "creature": "shadow_monster", "creature_action": "recoil_fear", "head_badge": "gold_aura"}
-        },
-        {
-            "scene_id": 9,
-            "voiceover": "Ternyata, alasan kepala gue kosong selama ini bukan karena gak punya aura. Tapi karena aura gue itu anti-materi penghancur monster!",
-            "visual_prompt": "floating powerfully as black-and-gold anti-matter shockwave erupts and shatters the shadow monster",
-            "camera_motion": "zoom_out",
-            "stage": {"environment": "storm_sky", "action": "heroic_charge", "camera_shot": "dramatic_orbit", "creature": "shadow_monster_shatter", "vfx": "antimatter_burst", "head_badge": "black_gold_aura"}
-        },
-        {
-            "scene_id": 10,
-            "voiceover": "Sekarang satu sekolah cuma bisa melongo diam. Menurut kalian, aura apa yang paling keren di dunia ini?",
-            "visual_prompt": "standing coolly with glowing golden halo while stunned classmates stare in awe",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "awe_gasp", "head_badge": "gold_aura"}
-        }
-    ],
-    "angka_umur": [
-        {
-            "scene_id": 1,
-            "voiceover": "Di dunia ini, setiap orang punya angka keberuntungan di atas kepala. Tapi angka di kepala gue... minus sembilan sembilan sembilan!",
-            "visual_prompt": "looking up nervously at glowing red minus 999 floating above his head on a city street",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "city_street", "action": "shocked_jump", "camera_shot": "closeup_face", "head_badge": "num_-999"}
-        },
-        {
-            "scene_id": 2,
-            "voiceover": "Orang yang angkanya di atas delapan puluh selalu menang undian dan disayang semua orang.",
-            "visual_prompt": "watching happy people in a bright courtyard with glowing green numbers floating over their heads",
-            "camera_motion": "pan_right",
-            "stage": {"environment": "school_courtyard", "action": "idle_confused", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "celebrate", "head_badge": "num_others_good"}
-        },
-        {
-            "scene_id": 3,
-            "voiceover": "Sedangkan gue? Baru jalan tiga langkah aja langsung keinjek genangan air, terus dikejar anjing tetangga!",
-            "visual_prompt": "running frantically down a street while an angry dog chases right behind him",
-            "camera_motion": "pan_left",
-            "stage": {"environment": "city_street", "action": "run_panic", "camera_shot": "side_tracking", "creature": "angry_dog", "head_badge": "num_-999"}
-        },
-        {
-            "scene_id": 4,
-            "voiceover": "Gara-gara angka minus itu, gak ada satu pun temen di kelas yang berani duduk deket-deket sama gue.",
-            "visual_prompt": "sitting alone in a classroom corner while other students keep distance staring at his minus number",
-            "camera_motion": "zoom_out",
-            "stage": {"environment": "classroom", "action": "sit_gloomy", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "look_around", "head_badge": "num_-999"}
-        },
-        {
-            "scene_id": 5,
-            "voiceover": "Sampai suatu hari saat ujian nasional, sistem komputer kota mendadak eror dan mengunci gedung sekolah!",
-            "visual_prompt": "inside a school hallway as red emergency alarm lights flash and metallic blast doors slam shut",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "school_hallway", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari"], "extra_action": "cower_fear", "props": ["security_door", "alarm_red"], "head_badge": "num_-999"}
-        },
-        {
-            "scene_id": 6,
-            "voiceover": "Layar raksasa nunjukin satu ruangan aman, tapi kodenya cuma kebuka kalau di-scan angka keberuntungan paling langka.",
-            "visual_prompt": "panicked students trying to scan their glowing green numbers at a locked security door",
-            "camera_motion": "pan_right",
-            "stage": {"environment": "school_hallway", "action": "talking_gesture", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Boti", "Kotak_Sari"], "extra_action": "cower_fear", "props": ["security_door", "alarm_red"], "head_badge": "num_others_good"}
-        },
-        {
-            "scene_id": 7,
-            "voiceover": "Semua anak berangka sembilan puluh udah nyoba, tapi pintu tetap terkunci rapat. Oksigen mulai menipis!",
-            "visual_prompt": "exhausted students against the locked metallic blast door as red alarm flashes",
-            "camera_motion": "pan_left",
-            "stage": {"environment": "school_hallway", "action": "cower_fear", "camera_shot": "closeup_face", "extra_actors": ["Kotak_Boti"], "extra_action": "cower_fear", "props": ["security_door", "alarm_red"]}
-        },
-        {
-            "scene_id": 8,
-            "voiceover": "Dengan nekat, gue maju nempelin dahi gue ke scanner. Semua orang teriak nyuruh gue mundur!",
-            "visual_prompt": "walking boldly toward the locked security door scanner while classmates shout behind",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "school_hallway", "action": "walk_confident", "camera_shot": "over_shoulder", "extra_actors": ["Kotak_Sari"], "extra_action": "point_shout", "props": ["security_door"], "head_badge": "num_-999"}
-        },
-        {
-            "scene_id": 9,
-            "voiceover": "Tiba-tiba layar berubah hijau terang! Ternyata minus sembilan sembilan sembilan itu bukan angka sial, melainkan kode master administrator!",
-            "visual_prompt": "bright green light unlocking the massive steel security doors with sparks",
-            "camera_motion": "zoom_out",
-            "stage": {"environment": "school_hallway", "action": "heroic_charge", "camera_shot": "low_angle_epic", "props": ["security_door_open"], "vfx": "laser_scan", "head_badge": "num_-999_green"}
-        },
-        {
-            "scene_id": 10,
-            "voiceover": "Sejak hari itu, angka minus gue jadi buruan paling dicari di dunia. Kalian pilih angka sembilan puluh atau minus ini?",
-            "visual_prompt": "walking out into sunlit school courtyard confidently while amazed classmates watch",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "awe_gasp", "head_badge": "num_-999_green"}
-        }
-    ],
-    "dunia_bohong": [
-        {
-            "scene_id": 1,
-            "voiceover": "Gue baru sadar punya kutukan paling aneh sedunia: setiap gue bohong, kebohongan itu langsung jadi kenyataan detik itu juga!",
-            "visual_prompt": "standing in his bedroom looking utterly shocked as a flying blue elephant appears in his room",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "bedroom", "action": "shocked_jump", "camera_shot": "medium_front", "creature": "floating_blue_cube", "props": ["mirror"]}
-        },
-        {
-            "scene_id": 2,
-            "voiceover": "Pagi tadi pas telat bangun, gue ngasal bilang ke nyokap kalau sekolah libur karena diserang dinosaurus.",
-            "visual_prompt": "talking on a smartphone in a cozy kitchen beside a plate of toast",
-            "camera_motion": "pan_right",
-            "stage": {"environment": "kitchen", "action": "phone_call", "camera_shot": "closeup_face", "props": ["toast_plate"]}
-        },
-        {
-            "scene_id": 3,
-            "voiceover": "Pas gue buka tirai jendela... beneran ada T-Rex lagi nyari parkir di depan gerbang sekolah gue!",
-            "visual_prompt": "peeking outside toward the school gate where a giant green T-Rex stands confused",
-            "camera_motion": "zoom_out",
-            "stage": {"environment": "school_courtyard", "action": "peek_window", "camera_shot": "over_shoulder", "creature": "trex_outside"}
-        },
-        {
-            "scene_id": 4,
-            "voiceover": "Panik dong! Gue langsung lari ke sekolah sambil mikir cara benerin kekacauan ini sebelum guru-guru pingsan.",
-            "visual_prompt": "sprinting panicked down a sunny city street sidewalk toward school",
-            "camera_motion": "pan_left",
-            "stage": {"environment": "city_street", "action": "run_panic", "camera_shot": "side_tracking"}
-        },
-        {
-            "scene_id": 5,
-            "voiceover": "Di depan gerbang, temen-temen gue udah pada lari terbirit-birit. Si T-Rex malah mau makan mobil kepala sekolah!",
-            "visual_prompt": "chaotic school gate as students flee and huge T-Rex leans toward a red sedan car",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "school_courtyard", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "flee", "creature": "trex_attack", "props": ["red_car"]}
-        },
-        {
-            "scene_id": 6,
-            "voiceover": "Otak gue langsung muter cepet. Kalau kebohongan gue jadi nyata, berarti gue tinggal bohong lagi buat ngelawan dia!",
-            "visual_prompt": "close up determined thinking expression with glowing lightbulb moment",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "school_courtyard", "action": "think_bulb", "camera_shot": "closeup_face", "props": ["lightbulb"]}
-        },
-        {
-            "scene_id": 7,
-            "voiceover": "Gue teriak kenceng banget: 'Eh guys liat tuh! Dinosaurusnya sebenernya takut sama kucing oren raksasa!'",
-            "visual_prompt": "pointing and shouting loudly toward the sky in the school yard",
-            "camera_motion": "pan_right",
-            "stage": {"environment": "school_courtyard", "action": "point_shout", "camera_shot": "low_angle_epic"}
-        },
-        {
-            "scene_id": 8,
-            "voiceover": "BOOM! Muncul kucing oren segede gedung tiga lantai yang langsung mengeong keras bikin si T-Rex kabur ngacir!",
-            "visual_prompt": "colossal orange cat towering over the school yard as scared T-Rex runs away",
-            "camera_motion": "zoom_out",
-            "stage": {"environment": "school_courtyard", "action": "celebrate", "camera_shot": "wide_establishing", "creature": "giant_cat_vs_trex", "vfx": "antimatter_burst"}
-        },
-        {
-            "scene_id": 9,
-            "voiceover": "Masalahnya... sekarang gue bingung gimana cara ngilangin kucing oren segede gaban yang minta dielus di lapangan ini!",
-            "visual_prompt": "sweating nervously next to the massive giant orange cat in the school courtyard",
-            "camera_motion": "pan_left",
-            "stage": {"environment": "school_courtyard", "action": "cower_fear", "camera_shot": "two_shot_dialogue", "creature": "giant_cat"}
-        },
-        {
-            "scene_id": 10,
-            "voiceover": "Kira-kira kebohongan apa lagi nih yang aman buat gue ucapin sekarang? Tulis ide kalian di komentar!",
-            "visual_prompt": "shrugging comically at the camera while the giant orange cat looms behind him",
-            "camera_motion": "zoom_in",
-            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "medium_front", "creature": "giant_cat"}
-        }
-    ]
+
+# Bank 15 naskah terkurasi lengkap (8 adegan/cerita ~50-60 detik, POV viral Shorts + prompt AI Video)
+CURATED_STORY_VAULT = {
+    "aura_kosong": {
+        "character_sheet": "Raka, an Indonesian teenage boy with messy black hair, wearing an oversized white hoodie",
+        "scenes": [
+            ("Di dunia ini, setiap manusia lahir dengan aura bercahaya di atas kepalanya. Kecuali gue.", "medium close-up facing a bathroom mirror looking shocked at empty air above his head, people outside the window have glowing red and blue halos"),
+            ("Temen sebangku gue dapet aura biru jenius, dan si ketua kelas punya aura emas super langka.", "wide classroom shot, boy sitting awkwardly beside classmates with glowing neon blue and golden auras over their heads"),
+            ("Sementara kepala gue? Kosong melompong! Bahkan nyamuk aja males deket-deket sama gue.", "comedic close-up looking gloomy at school bench with tiny comical dust cloud above head"),
+            ("Tiap hari gue diketawain pembully dan dibilang manusia gagal yang gak punya masa depan.", "school hallway two-shot, arrogant bully classmates with orange auras pointing and laughing while he looks down"),
+            ("Sampai Selasa siang, waktu langit di luar kelas tiba-tiba berubah jadi hitam pekat disambar petir ungu!", "over-the-shoulder shot looking out classroom window as daytime sky turns pitch black with purple lightning"),
+            ("Monster bayangan raksasa muncul di lapangan dan menyedot semua aura bercahaya milik murid!", "epic wide shot, towering smoky shadow monster with glowing red eyes draining neon light beams from fleeing students"),
+            ("Si ketua kelas yang beraura emas langsung tumbang dalam satu detik. Satu sekolah teriak panik!", "low-angle dramatic shot, fallen student with dimmed golden aura on pavement while shadow monster advances"),
+            ("Pas monster itu maju mau nyerang gue, anehnya dia malah berhenti mendadak dan mundur ketakutan!", "over-the-shoulder shot standing bravely facing giant shadow monster recoiling backwards in fear"),
+            ("Ternyata alasan kepala gue kosong bukan karena lemah... tapi aura gue itu anti-materi penghancur monster!", "dramatic 360 orbit shot floating slightly as massive black-and-gold shockwave shatters the monster into sparks"),
+            ("Sekarang satu sekolah cuma bisa melongo diam. Menurut kalian, aura apa yang paling keren di dunia?", "heroic front medium shot smiling coolly in sunlit courtyard with subtle golden halo while stunned classmates stare"),
+        ],
+    },
+    "angka_umur": {
+        "character_sheet": "Bima, an Indonesian teenage boy with short spiky black hair, dark blue bomber jacket",
+        "scenes": [
+            ("Semua orang punya angka keberuntungan di atas kepala. Tapi angka di kepala gue... minus sembilan sembilan sembilan!", "close-up in crowded street looking up nervously at glowing red '-999' floating over his head"),
+            ("Yang angkanya di atas delapan puluh selalu menang undian dan langsung jadi idola satu sekolah.", "bright sunny park shot, happy teenagers with glowing green numbers 88 and 95 catching falling confetti"),
+            ("Sedangkan gue? Baru jalan tiga langkah aja langsung keinjek genangan lumpur terus dikejar anjing tetangga!", "dynamic side-tracking shot sprinting down suburban sidewalk splashing through puddle chased by angry bulldog"),
+            ("Di kelas, gak ada satu pun yang berani duduk deket gue karena takut ketularan sial.", "wide classroom shot showing empty desks surrounding him in corner while classmates stare cautiously"),
+            ("Sampai pas ujian nasional, sistem gedung sekolah mendadak error dan mengunci seluruh pintu besi!", "wide school hallway shot, flashing red emergency alarm lights and heavy blast doors slamming shut"),
+            ("Scanner darurat cuma mau kebuka kalau dipindai oleh pemilik angka keberuntungan paling langka.", "medium shot of panicked students pressing glowing green numbers against a red-flashing futuristic scanner"),
+            ("Semua anak berangka sembilan puluh udah nyoba, tapi pintu tetap terkunci rapat. Oksigen mulai menipis!", "tense close-up of exhausted students against steel door with sparks flying from broken panel"),
+            ("Dengan nekat, gue maju nempelin dahi gue ke scanner sementara semua orang teriak nyuruh mundur!", "over-the-shoulder shot stepping forward boldly toward glowing scanner while classmates shout behind"),
+            ("Tiba-tiba layar berubah hijau! Ternyata minus sembilan sembilan sembilan adalah kode master administrator!", "epic low-angle shot, emerald green holographic beam scanning his face and unlocking giant steel doors into sunlight"),
+            ("Sejak hari itu, angka minus gue jadi buruan paling dicari. Kalian pilih angka sembilan puluh atau minus ini?", "confident medium walk out into bright sunlight while amazed students follow respectfully behind"),
+        ],
+    },
+    "dunia_bohong": {
+        "character_sheet": "Doni, a cheerful Indonesian high school boy wearing round glasses and a red varsity jacket",
+        "scenes": [
+            ("Gue baru sadar punya kutukan teraneh: setiap gue bohong, kebohongan itu langsung jadi nyata detik itu juga!", "shocked reaction in sunlit bedroom as a real miniature flying blue elephant hovers beside his bed"),
+            ("Pagi tadi pas telat bangun, gue ngasal bohong ke nyokap kalau sekolah libur karena diserang dinosaurus.", "warm cozy kitchen close-up talking hurriedly on smartphone in pajamas beside a plate of toast"),
+            ("Pas gue buka tirai jendela... beneran ada T-Rex lagi bingung nyari parkir di depan gerbang sekolah!", "over-the-shoulder peeking through bedroom curtains toward modern school gate where giant green T-Rex stands confused"),
+            ("Panik dong! Gue langsung lari ke sekolah sambil mikir cara ngeberesin kekacauan ini secepatnya.", "dynamic side-tracking shot sprinting down suburban street with bouncing backpack"),
+            ("Di depan gerbang, temen-temen udah kabur terbirit-birit. Si T-Rex malah mau makan mobil kepala sekolah!", "chaotic wide courtyard shot as students flee and huge T-Rex leans down sniffing a shiny red sedan"),
+            ("Otak gue muter cepet. Kalau kebohongan jadi nyata, berarti gue tinggal bohong lagi buat ngelawan dia!", "tight close-up determined face with glowing yellow lightbulb floating beside head"),
+            ("Gue teriak kenceng banget: 'Eh guys liat! Dinosaurusnya sebenernya takut sama kucing oren raksasa!'", "dramatic low-angle shot pointing upward shouting loudly into the sky in school yard"),
+            ("BOOM! Muncul kucing oren segede gedung tiga lantai yang ngeong keras bikin si T-Rex kabur ngacir!", "wide comedic action shot, colossal fluffy orange tabby cat towering over buildings while scared T-Rex flees"),
+            ("Masalahnya... sekarang gue bingung gimana cara ngilangin kucing raksasa yang minta dielus di lapangan ini!", "two-shot comedy moment sweating nervously next to giant purring orange cat nudging him playfully"),
+            ("Kira-kira kebohongan aman apa lagi nih buat nyelametin lapangan sekolah? Tulis di komentar!", "comedic shrug toward camera in foreground while giant orange cat naps peacefully behind"),
+        ],
+    },
+    "pesan_dari_besok": {
+        "character_sheet": "Aldi, a young Indonesian man in his twenties wearing a dark gray t-shirt",
+        "scenes": [
+            ("Jam tiga pagi HP gue bunyi, dan pengirim chat WhatsApp itu ternyata... nomor gue sendiri!", "dark moody bedroom close-up illuminated by glowing smartphone screen at 3 AM, shocked eyes"),
+            ("Isinya cuma satu kalimat singkat: 'Jangan buka pintu kamar mandi jam tujuh lewat lima pagi besok.'", "extreme close-up of phone screen showing ominous Indonesian chat bubble from own contact name"),
+            ("Awalnya gue kira cuma error server atau kerjaan iseng temen kosan yang lagi gabut.", "medium shot sitting on bed rubbing sleepy eyes looking skeptical in dim morning light"),
+            ("Tapi pas jam tujuh lewat empat, terdengar suara ketukan pelan tiga kali dari balik pintu kamar mandi.", "tense over-the-shoulder shot staring at closed wooden bathroom door as subtle dust vibrates"),
+            ("Padahal gue tinggal sendirian di kamar kos lantai tiga dan kunci kamar depan masih nyantol di dalem!", "tight close-up checking locked front door chain then turning slowly back toward bathroom"),
+            ("Tepat jam tujuh lewat lima, pegangan pintu kamar mandi perlahan muter sendiri ke bawah... kreeek.", "suspenseful low-angle macro shot of metallic doorknob slowly turning on its own in dim hallway"),
+            ("Jantung gue mau copot! HP gue geter lagi: 'Bagus lu gak buka. Sekarang langsung lari lewat tangga darurat!'", "panicked face lit by glowing phone alert while rushing silently toward bedroom exit door"),
+            ("Pas gue noleh sekali lagi sebelum nutup pintu kamar, dari sela pintu kamar mandi keliatan sepasang mata merah nyala!", "chilling thriller wide shot showing a tall dark silhouette with glowing eyes peeking through bathroom crack"),
+        ],
+    },
+    "harga_nama": {
+        "character_sheet": "Eko, a clever Indonesian student wearing a simple plain blue shirt",
+        "scenes": [
+            ("Di kota ini, setiap huruf di nama asli lo wajib dibayar pajak sejuta rupiah per bulan.", "futuristic city plaza wide shot with glowing neon billboard displaying alphabet price tags"),
+            ("Anak sultan di kampus gue namanya bisa dua belas kata penuh gelar, sampe absen makan waktu lima menit.", "comedic medium shot of smug rich student unrolling a ridiculously long glowing holographic ID card"),
+            ("Sementara keluarga gue pas-pasan. Jadi pas lahir, nama gue di akta cuma dikasih satu huruf: 'E'.", "humorous close-up holding a tiny ID card showing a single giant letter E while sighing"),
+            ("Tiap dipanggil dosen atau pesen kopi, semua orang selalu ketawa dan ngira gue gak punya identitas jelas.", "coffee shop counter shot, barista squinting confused at cup while nearby customers chuckle"),
+            ("Tapi semua berubah waktu pemerintah ngumumin wajib bayar utang pajak nama dadakan akibat inflasi global.", "breaking news broadcast on giant city hologram screen, citizens gasping in shock"),
+            ("Orang-orang kaya langsung panik jual mobil dan rumah cuma buat ngejaga panjang nama mereka biar gak disita!", "chaotic city bank lobby with panicking wealthy people checking skyrocketing tax bills"),
+            ("Sementara pas tagihan pajak gue masuk ke HP... nominalnya cuma seribu perak karena cuma satu huruf!", "comedic close-up casually sipping iced tea while checking tiny bill notification on phone"),
+            ("Sekarang satu huruf ini justru jadi simbol orang paling bebas finansial. Kalau boleh pilih, nama lo mau berapa huruf?", "confident walk down sunny street smiling coolly as people stare enviously"),
+        ],
+    },
+    "waktu_berhenti": {
+        "character_sheet": "Reno, a playful Indonesian college student wearing a yellow jacket and sneakers",
+        "scenes": [
+            ("Sejak kesamber petir pas hujan es, setiap kali gue bersin... seluruh dunia membeku selama sepuluh menit!", "dramatic medium shot sneezing in middle of busy street while falling raindrops freeze floating in mid-air"),
+            ("Mobil berhenti di udara, burung gak gerak, bahkan kuah bakso temen gue melayang pas lagi tumpah.", "wide comedic street view with frozen cars, hovering birds, and suspended soup droplets"),
+            ("Awalnya kekuatan ini surga banget! Gue bisa nyalin catatan pas ujian atau ngehindar dari guru galak.", "cheeky close-up calmly walking between frozen classmates and strict teacher mid-lecture"),
+            ("Tapi semua berubah jadi mimpi buruk waktu pagi ini gue kena flu berat dan bersin lima kali berturut-turut!", "panicked wide shot inside bedroom sneezing repeatedly with glowing blue time-freeze shockwaves"),
+            ("Pas gue keluar rumah, seluruh kota beneran beku total! Udara gak gerak dan matahari gak turun-turun.", "eerie silent city wide shot, everyone frozen like statues under unmoving afternoon sky"),
+            ("Udah dua jam gue nunggu tapi waktu gak jalan juga. Ternyata durasi flu gue numpuk jadi puluhan jam beku!", "stressed close-up sitting on empty crosswalk surrounded by frozen traffic"),
+            ("Gue panik lari nyari obat flu paling manjur di apotek sambil berdoa suaranya gak memicu bersin keenam.", "urgent tracking shot running into quiet pharmacy grabbing medicine bottle carefully"),
+            ("Begitu gue minum obatnya dan napas lega... jam tangan gue akhirnya berdetak lagi! Kekuatan apa yang paling bahaya pas lagi sakit?", "dramatic relief close-up as wristwatch starts ticking and frozen city traffic roars back to life"),
+        ],
+    },
+    "bayangan_kabur": {
+        "character_sheet": "Nadia, an expressive Indonesian young woman wearing a denim jacket and white sneakers",
+        "scenes": [
+            ("Gue kira semua bayangan itu cuma ngikutin tuannya... sampai bayangan gue sendiri kabur ninggalin gue malam ini!", "surreal twilight alley shot looking down in shock as black shadow on asphalt stands up independently"),
+            ("Pas lagi jalan pulang kerja di bawah lampu jalan, bayangan gue tiba-tiba berhenti gerak dan dadah-dadah ke gue.", "eerie streetlight shot, girl frozen in disbelief while her dark 3D shadow waves goodbye"),
+            ("Detik berikutnya dia beneran loncat dari aspal, nunjuk cermin toko, lalu lari masuk ke gang sempit!", "dynamic tracking shot chasing rebellious dark shadow figure darting into neon-lit alleyway"),
+            ("Anehnya, pas gue lewatin lampu neon minimarket, lantai di bawah kaki gue beneran kosong gak ada bayangan sama sekali!", "tense close-up looking down at bright concrete floor showing zero shadow beneath her shoes"),
+            ("Orang-orang di jalan mulai ngelirik aneh dan muter balik karena ngira gue hantu gentayangan.", "awkward street wide shot as passersby jump back staring at her shadowless feet"),
+            ("Gue nekat ngejar masuk ke ujung gang buntu dan nemuin bayangan gue lagi berdiri di depan cermin tua raksasa.", "moody alleyway shot approaching an ornate glowing antique mirror where the shadow stands waiting"),
+            ("Pas gue sentuh bahunya, terdengar bisikan lembut: 'Dunia di luar cermin lagi bahaya, ikut gue masuk sekarang.'", "dramatic close-up reaching out as mirror surface ripples like glowing silver liquid"),
+            ("Sekarang kaki gue udah selangkah masuk ke dunia cermin. Menurut kalian, gue lanjut masuk atau kabur?", "cliffhanger over-the-shoulder shot halfway through glowing portal mirror facing surreal floating city"),
+        ],
+    },
+    "kucing_bos": {
+        "character_sheet": "Sinta, an Indonesian office worker wearing neat smart-casual blazer and glasses",
+        "scenes": [
+            ("Di kantor baru gue, CEO-nya super misterius dan gak pernah mau meeting tatap muka kecuali lewat ruang kaca gelap.", "sleek modern office corridor shot looking curiously toward frosted glass executive office"),
+            ("Anehnya, tiap jam makan siang, ruangan CEO selalu berbau ikan tuna bakar sama suara cakaran kardus!", "humorous close-up squinting suspiciously outside boss office holding lunchbox"),
+            ("Hari ini laporan gue mendesak banget, jadi gue nekat buka pintu ruang CEO tanpa ngetuk duluan.", "tense over-the-shoulder opening heavy wooden executive door into sunlit corner office"),
+            ("Pas gue masuk... jas mahal di kursi bos lagi goyang-goyang dan jatuh kebuka di atas karpet!", "comedic reveal shot as oversized tailored suit collapses on swivel chair revealing movement inside"),
+            ("Dari dalem jas itu nongol bukan satu... tapi TIGA ekor kucing oren gembul yang lagi saling gendong!", "hilarious wide office reveal: three chubby orange tabby cats stacked wearing a tiny tie looking caught red-handed"),
+            ("Kucing paling atas cuma meong pelan, terus mencet tombol di laptop buat transfer bonus gaji tiga kali lipat ke gue!", "cute close-up of orange cat wearing glasses casually pressing Enter key on laptop with paw"),
+            ("Dia natap mata gue tajam seolah ngasih kode keras: 'Lu diem soal ini, gaji lu aman tiap bulan.'", "dramatic standoff close-up, smug squinting cat staring straight while office door stands ajar"),
+            ("Sejak hari itu gue rajin bawa camilan whiskas tiap pagi. Kalau bos kalian ternyata kucing, mau lapor HRD atau ikutan?", "happy comedic close-up sneaking canned tuna into executive suite with cheerful wink"),
+        ],
+    },
+    "alarm_bahaya": {
+        "character_sheet": "Dika, an Indonesian young man wearing a dark green hoodie and silver wristwatch",
+        "scenes": [
+            ("Sejak beli jam tangan antik di pasar loak, jarumnya selalu berbunyi keras tiap ada bahaya maut lima menit lagi.", "cinematic close-up of vintage silver wristwatch ticking violently with red glow on rainy street"),
+            ("Kemarin bunyinya nyala pas gue lewat deket tiang listrik... dan lima menit kemudian tiangnya beneran tumbang!", "dramatic wide shot looking back in shock as sparks fly from a fallen utility pole"),
+            ("Pagi ini pas gue lagi antre beli sarapan di pinggir jalan, jam tangan gue tiba-tiba jerit paling kenceng sepanjang sejarah!", "tense crowded street food stall close-up covering loudly ringing wristwatch"),
+            ("Anehnya, semakin gue deketin seorang nenek yang bawa belanjaan, suara alarm jamnya makin memekakkan telinga.", "over-the-shoulder noticing elderly woman slowly crossing zebra crossing while truck approaches far away"),
+            ("Gue langsung sadar ada truk rem blong ngebut dari tikungan tepat menuju arah si nenek!", "action wide shot showing heavy delivery truck skidding down wet asphalt road"),
+            ("Tanpa mikir dua kali, gue langsung lari sekuat tenaga ngedorong si nenek ke trotoar sepersekian detik sebelum tabrakan!", "intense slow-motion rescue dive pushing elderly woman safely onto sidewalk as truck rushes past"),
+            ("Jam tangan di pergelangan gue langsung berhenti bunyi dan layarnya retak terbelah dua.", "quiet emotional close-up looking down at cracked silent vintage wristwatch after rain stops"),
+            ("Ternyata jam ini cuma ngasih kesempatan satu kali buat ngubah takdir besar. Kalian berani pake jam kayak gini gak?", "reflective wide shot walking down peaceful sunny street looking thoughtfully at camera"),
+        ],
+    },
+    "baca_pikiran_hewan": {
+        "character_sheet": "Tari, an Indonesian teenage girl wearing a bright pastel cardigan and backpack",
+        "scenes": [
+            ("Gara-gara gak sengaja nyentuh kabel charger bocor, sekarang gue bisa denger semua isi pikiran hewan di sekitar gue!", "comic shocked reaction unplugging phone charger with cartoonish electric spark effect"),
+            ("Awalnya gue pikir kucing sama anjing itu pikirannya polos kayak 'aku lapar' atau 'mau main bola'.", "sunny suburban porch shot looking down affectionately at neighborhood pets"),
+            ("Pas gue lewat depan gerbang tetangga, anjing galak yang biasanya gonggong serem malah mikir: 'Kaki gue pegel nih, pura-pura galak ah.'", "funny medium close-up of tough bulldog sitting lazily thinking bored thoughts"),
+            ("Yang paling parah pas gue liat kucing oren kesayangan gue duduk manis natap kulkas di dapur.", "kitchen shot focusing on chubby innocent-looking orange cat staring intently at refrigerator"),
+            ("Isi kepalanya langsung terdengar jelas: 'Jam dua pagi nanti, pasukan kucing blok C siap bobol stok sosis kulkas!'", "hilarious villain-lit close-up of orange cat squinting evilly with glowing eyes"),
+            ("Gue langsung melotot ngeliatin dia! Si kucing kaget kok gue tiba-tiba narik semua sosis dari rak bawah.", "awkward kitchen two-shot, girl locking fridge door while orange cat stares utterly betrayed"),
+            ("Si kucing langsung mundur pelan sambil mikir: 'Gawat, babu gue udah tau rahasia sindikat oren! Kabur!'", "comedic wide shot of cat sprinting awkwardly out the back door knocking over broom"),
+            ("Sekarang tiap malam kucing komplek ngeliatin kamar gue penuh curiga. Hewan peliharaan kalian kira-kira lagi mikirin apa nih?", "playful front shot winking at camera while three neighborhood cats peek suspiciously from window"),
+        ],
+    },
+    "lantai_minus_satu": {
+        "character_sheet": "Fajar, an Indonesian high school boy in white school uniform carrying backpack",
+        "scenes": [
+            ("Gedung sekolah gue cuma punya empat lantai. Tapi tengah malam pas lembur lomba, di lift muncul tombol merah bertuliskan '-1'!", "eerie school elevator interior shot focusing on glowing red '-1' button on metal panel"),
+            ("Penasaran sekaligus merinding, gak sengaja sikut gue kepencet tombol itu waktu lagi benerin tali tas!", "shocked medium shot inside flickering elevator as red button lights up bright"),
+            ("Lampu lift langsung kedip-kedip dan mesinnya turun jauh lebih lama dari biasanya... hampir satu menit penuh.", "claustrophobic dimly lit elevator close-up sweating nervously watching floor display drop"),
+            ("Pas pintu besi kebuka pelan, di depan mata gue bukan parkiran... tapi koridor sekolah zaman Belanda penuh obor biru!", "mysterious wide reveal of ancient stone underground school corridor lit by eerie blue flames"),
+            ("Di sepanjang dinding berjejer ratusan foto murid dari tahun 1950 yang semuanya... punya wajah mirip temen sekelas gue!", "creepy close-up examining vintage framed school portraits along misty underground wall"),
+            ("Dari ujung lorong terdengar suara bel sekolah tua dan langkah kaki berat mendekat cepat ke arah lift!", "panicked over-the-shoulder staring into dark hallway mist as heavy footsteps echo closer"),
+            ("Gue panik neken tombol tutup berkali-kali sambil nahan napas pas bayangan tinggi hampir nyentuh pintu lift.", "frantic close-up slamming elevator close button repeatedly while dark shadow reaches forward"),
+            ("Pintu keburu nutup pas! Besoknya pas gue cek lift lagi, tombol '-1' itu udah ilang tanpa bekas!", "bright daytime school lobby shot staring bewildered at normal 4-button elevator panel"),
+        ],
+    },
+    "koin_30_detik": {
+        "character_sheet": "Bagas, an energetic Indonesian young man wearing casual hoodie",
+        "scenes": [
+            ("Koin seribu tua yang gue temuin di laci kakek ini punya kekuatan gila: tiap dijentik, waktu mundur 30 detik!", "dramatic close-up flipping glowing golden vintage coin in sunny living room"),
+            ("Seru banget! Gue pake buat ngulang jawaban salah pas kuis, atau nyelametin gelas kopi yang hampir pecah.", "playful action shot catching falling coffee mug mid-air right after rewinding time"),
+            ("Tapi hidup gue langsung kacau balau pas sore tadi gue teledor naro koinnya di atas meja ruang tamu!", "tense living room wide shot realizing shiny coin is missing from coffee table"),
+            ("Pas gue noleh ke karpet... adek gue yang masih balita udah tersenyum polos sambil nelen koin itu bulat-bulat!!", "hilarious shocked close-up staring at smiling toddler sitting beside empty snack bowl"),
+            ("Detik itu juga tiap kali adek gue cegukan, waktu di satu rumah mendadak loncat mundur 30 detik terus-terusan!", "chaotic comedic loop animation of toy blocks jumping back into tower every few seconds"),
+            ("Nyokap gue udah masuk pintu bawa belanjaan lima kali berturut-turut dan gak sadar kenapa belanjaannya balik ke bagasi!", "funny hallway view showing confused mom repeating the exact same doorway entrance"),
+            ("Gue harus buru-buru ngasih air hangat biar cegukannya berhenti sebelum kita kejebak di jam lima sore selamanya!", "frantic comical sprint to kitchen grabbing warm glass of water while clock hands spin backwards"),
+            ("Untung cegukannya berhenti pas banget di detik terakhir! Kalo punya kekuatan ulang waktu 30 detik, mau lu pake buat apa?", "exhausted but relieved sofa sit smiling at camera while toddler plays peacefully"),
+        ],
+    },
+    "pantulan_cermin": {
+        "character_sheet": "Kevin, an Indonesian college student wearing black t-shirt in dim apartment",
+        "scenes": [
+            ("Awalnya gue kira cuma mata lelah pas liat pantulan gue di cermin telat sepersekian detik ngikutin gerakan tangan.", "moody dim bathroom shot waving hand slightly while reflection lags noticeably behind"),
+            ("Malam berikutnya telatnya makin parah! Gue udah naro sikat gigi, eh di cermin gue masih pegang sikatnya.", "suspenseful medium close-up staring intensely into bathroom mirror under cold light"),
+            ("Bulu kuduk gue langsung berdiri pas coba ngedip cepet, tapi pantulan di cermin malah melek lebar gak ngedip sama sekali!", "chilling macro close-up of eyes locked onto unblinking reflection in glass"),
+            ("Gue langsung mutusin kabur keluar kamar mandi dan berbalik arah menuju pintu kamar.", "tense shot spinning around away from mirror toward bedroom door"),
+            ("Tapi sebelum gue matiin lampu, gue ngelirik cermin sekali lagi lewat sudut mata...", "dramatic over-the-shoulder glance back toward dimly lit bathroom mirror"),
+            ("Tubuh gue beku total! Di dalam cermin, pantulan gue gak ikut berbalik... dia malah melangkah maju sambil senyum miring!", "horrifying reveal shot: reflection smiling sinisterly pressing palms against inside of mirror glass"),
+            ("Cerminnya langsung retak alus dengan suara kaca berderit pas tangannya mulai keluar menembus permukaan!", "intense horror-thriller action, cracked glowing mirror glass bulging outward into dark room"),
+            ("Gue langsung lari keluar kosan dan gak pernah berani ngaca lagi. Sekarang coba cek cermin di kamar lu... beneran ngikutin lu gak?", "ominous cliffhanger close-up on dark street looking straight into camera"),
+        ],
+    },
+    "skor_kejujuran": {
+        "character_sheet": "Lina, an Indonesian university student wearing cream jacket and neat ponytail",
+        "scenes": [
+            ("Setelah operasi mata, tiba-tiba gue bisa liat angka kejujuran nol sampai seratus di atas kepala semua orang!", "sleek anime-style close-up blinking in surprise seeing glowing digital scores floating over people"),
+            ("Tukang bakso langganan gue skornya sembilan puluh sembilan, dan temen-temen deket gue rata-rata delapan puluh ke atas.", "bright campus courtyard shot showing friendly peers with green glowing 88 and 99 numbers"),
+            ("Gue bahagia banget ngerasa dikelilingin orang tulus... apalagi pacar gue, Dimas, skornya selalu seratus sempurna!", "warm romantic cafe scene with handsome boyfriend smiling across table, bright '100' above head"),
+            ("Tapi pas hari ulang tahun gue semalam, Dimas dateng bawa kado dan bilang 'Aku bakal selalu setia sama kamu.'", "cozy birthday dinner lighting as boyfriend hands wrapped gift box smiling"),
+            ("Detik itu juga angka seratus di atas kepalanya mendadak hancur... berubah warna merah terang jadi ANGKA DUA!", "shocking close-up as glowing '100' shatters digitally into blazing red '2' over his smiling face"),
+            ("Tangannya gemetar pas gue diem natap angka merah itu, terus HP-nya kebetulan nyala nunjukin chat dari nomor gak dikenal!", "tense dramatic shot noticing glowing phone notification on table while he sweats nervously"),
+            ("Ternyata selama ini dia pura-pura baik cuma buat manfaatin koneksi keluarga gue di proyek kantor.", "emotional dramatic close-up turning away calmly in rain-streaked glass cafe window"),
+            ("Gue cuma senyum tipis dan ninggalin kado itu di meja. Kalau kalian bisa liat skor kejujuran orang lain, siap nerima kenyataannya?", "empowering walk away down evening street with calm confident expression"),
+        ],
+    },
+    "paket_jam_usia": {
+        "character_sheet": "Rama, an Indonesian young adult wearing dark jacket sitting in small apartment",
+        "scenes": [
+            ("Siang tadi ada kurir misterius nganter kotak hitam tanpa alamat pengirim ke depan pintu kamar gue.", "mysterious apartment doorway shot looking down at sleek black box with faint red emblem"),
+            ("Pas gue buka, di dalamnya ada timbangan digital tua dan selembar kertas bertuliskan aturan mengerikan:", "moody desk close-up opening black box revealing antique digital timer device and crisp note"),
+            ("'Setiap satu tahun sisa usia kamu bisa dijual seharga satu miliar rupiah tunai. Tekan tombol untuk transaksi.'", "tense macro shot of glowing digital screen displaying '1 YEAR = Rp 1.000.000.000'"),
+            ("Gue ketawa ngakak ngira ini prank gila, terus iseng neken tombolnya sekali sambil mikir gak bakal kejadian.", "skeptical medium shot chuckling and pressing glowing red button casually"),
+            ("Tiga detik kemudian HP gue bunyi SMS banking masuk saldo satu miliar rupiah, dan rambut di pelipis gue langsung berubah putih sehelai!", "shocked reaction staring at real bank alert on phone while touching sudden strand of silver hair"),
+            ("Awalnya satu tahun gak kerasa... utang lunas, keluarga bahagia. Tapi godaan buat neken tombol kedua rasanya gila banget!", "dramatic moody close-up sitting alone staring anxiously at glowing black box at midnight"),
+            ("Apalagi pas layar kotak itu nunjukin angka yang bikin napas gue berhenti: 'SISA WAKTU KAMU TINGGAL 3 TAHUN'.", "terrifying close-up of red screen flashing '3 YEARS REMAINING' in dark room"),
+            ("Sekarang kotak itu ada di depan mata lu. Kalau beneran dapet penawaran ini, lu berani jual berapa tahun umur lu?", "intense moral-dilemma close-up pushing black box toward viewer camera"),
+        ],
+    },
 }
 
 
 class ScriptwriterAgent:
-    """Karyawan AI: Head Screenwriter (Standalone + Multi-Part 3-Draft Alternatif)"""
+    """Karyawan AI: Head Screenwriter (Batch 5 Naskah Menarik + Prompt AI Video)"""
+
     def __init__(self):
         self.role = "Head Screenwriter"
 
-    def _call_llm_json(self, prompt: str) -> dict:
-        """Memanggil LLM gratis (Gemini atau Pollinations POST JSON) untuk menghasilkan struktur JSON."""
-        gemini_key = os.getenv("GEMINI_API_KEY")
-        if gemini_key:
-            try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}"
-                payload = {
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"responseMimeType": "application/json"}
-                }
-                res = requests.post(url, json=payload, timeout=45)
-                if res.status_code == 200:
-                    text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
-                    return self._extract_json(text)
-            except Exception as e:
-                print(f"   ⚠️ Gemini API dilewati: {e}")
-
-        # Pollinations POST API gratis (0 API key) dengan handler cooldown 45s
-        for attempt in range(1, 3):
-            try:
-                payload = {
-                    "messages": [
-                        {"role": "system", "content": "You are a viral YouTube Shorts animation scriptwriter. Always reply with strictly valid JSON only."},
-                        {"role": "user", "content": prompt}
-                    ],
-                    "model": "openai",
-                    "jsonMode": True
-                }
-                res = requests.post("https://text.pollinations.ai/", json=payload, timeout=60)
-                if res.status_code == 200 and len(res.text) > 50:
-                    parsed = self._extract_json(res.text)
-                    if parsed:
-                        return parsed
-                elif res.status_code in (402, 429):
-                    wait_sec = 46
-                    match = re.search(r'Retry after (\d+)s', res.text)
-                    if match:
-                        wait_sec = int(match.group(1)) + 3
-                    print(f"   ⏳ Cooldown teks LLM {wait_sec}s (Percobaan {attempt}/2)...")
-                    time.sleep(wait_sec)
-            except Exception as e:
-                print(f"   ⚠️ Pollinations LLM error: {e}")
-                time.sleep(3)
-
-        return None
-
     def _extract_json(self, raw_text: str):
         try:
-            # Bersihkan markdown fence jika ada
-            cleaned = re.sub(r'^```json\s*|\s*```$', '', raw_text.strip(), flags=re.MULTILINE)
+            cleaned = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip(), flags=re.MULTILINE)
             return json.loads(cleaned)
         except Exception:
-            match = re.search(r'(\{.*\}|\[.*\])', raw_text, re.DOTALL)
+            match = re.search(r"(\{.*\}|\[.*\])", raw_text, re.DOTALL)
             if match:
                 try:
                     return json.loads(match.group(1))
@@ -290,242 +231,157 @@ class ScriptwriterAgent:
                     pass
         return None
 
-    def generate_series_drafts(self, series_data: dict, feedback: str = None) -> list:
-        """Membuat 3 alternatif draft naskah menarik (~1 menit / 10 adegan) yang menyambung serial."""
-        part_num = series_data.get("current_part", 1)
-        title = series_data.get("title", "Serial Animasi")
-        char_bible = series_data.get("character_bible", "")
-        summary = series_data.get("story_summary", "")
-        cliffhanger = series_data.get("last_cliffhanger", "")
-
-        print(f"✍️ [{self.role}]: Menyusun 3 alternatif draft naskah untuk '{title}' (Part {part_num})...")
-
-        continuity_ctx = (
-            f"Ini adalah PART {part_num} (lanjutan langsung). "
-            f"Ringkasan cerita sebelumnya:\n{summary}\n"
-            f"Cliffhanger terakhir di Part {part_num - 1}: {cliffhanger}\n"
-            "Adegan 1 wajib menyambung langsung dari cliffhanger atau recap super singkat 1 kalimat lalu lanjut!"
-            if part_num > 1 and summary
-            else "Ini adalah PART 1 (episode pembuka serial). Buat pengenalan dunia, hook gila di 3 detik pertama, konflik seru, dan akhiri dengan cliffhanger menggantung untuk Part 2!"
-        )
-
-        feedback_ctx = f"\nARAHAN KHUSUS / REVISI DARI SUTRADARA (WAJIB IKUTI): {feedback}\n" if feedback else ""
-
-        prompt = (
-            f"Buat 3 ALTERNATIF DRAFT NASKAH yang berbeda namun sama-sama sangat menarik untuk video pendek animasi 1 menit "
-            f"gaya Sabian Clips (YouTube Shorts).\n"
-            f"Judul Serial: {title}\n"
-            f"Karakter Tetap (Story Bible): {char_bible}\n"
-            f"{continuity_ctx}\n"
-            f"{feedback_ctx}\n"
-            f"Masing-masing dari 3 alternatif harus punya sudut pandang cerita yang unik:\n"
-            f"- Opsi 1: Fokus Aksi Epik / Kekuatan Rahasia\n"
-            f"- Opsi 2: Fokus Misteri / Pengkhianatan / Plot Twist Gelap\n"
-            f"- Opsi 3: Fokus Komedi Absurd / Karakter Baru yang Tak Terduga\n\n"
-            f"Aturan ketat setiap opsi:\n"
-            f"1. Bahasa Indonesia POV orang pertama ('gue', 'lu', 'tiba-tiba'), cepat, seru, bikin penasaran.\n"
-            f"2. Wajib punya tepat 10 adegan per opsi, masing-masing voiceover 12-17 kata.\n"
-            f"3. Wajib ada 'visual_prompt' dalam BAHASA INGGRIS murni serta objek 'stage' untuk sutradara 3D dengan kunci:\n"
-            f"   environment (bedroom/kitchen/classroom/school_hallway/school_courtyard/city_street/dark_lab/storm_sky),\n"
-            f"   action (idle_confused/shocked_jump/talking_gesture/phone_call/peek_window/sit_desk/sit_gloomy/walk_confident/run_panic/point_shout/think_bulb/heroic_charge/cower_fear/shrug_awkward/bullied_sad/celebrate),\n"
-            f"   camera_shot (medium_front/closeup_face/wide_establishing/two_shot_dialogue/low_angle_epic/over_shoulder/side_tracking/dramatic_orbit),\n"
-            f"   extra_actors (array dari: Kotak_Sari, Kotak_Boti, Kotak_Oyen, Kotak_PakJoko).\n"
-            f"4. Wajib ditutup dengan 'cliffhanger' ekstrem agar penonton nunggu Part {part_num + 1}.\n\n"
-            f"Kembalikan HANYA JSON object dengan key 'drafts' berisi array 3 object. Format setiap object:\n"
-            f"{{\"option_id\": 1, \"angle\": \"...\", \"episode_title\": \"...\", \"premise\": \"...\", "
-            f"\"part_summary\": \"...\", \"cliffhanger\": \"...\", "
-            f"\"scenes\": [{{\"scene_id\": 1, \"voiceover\": \"...\", \"visual_prompt\": \"...\", \"camera_motion\": \"zoom_in\", "
-            f"\"stage\": {{\"environment\": \"classroom\", \"action\": \"talking_gesture\", \"camera_shot\": \"medium_front\", \"extra_actors\": []}}}}]}}"
-        )
-
-        llm_res = self._call_llm_json(prompt)
-        if llm_res and isinstance(llm_res.get("drafts"), list) and len(llm_res["drafts"]) >= 2:
-            valid_drafts = []
-            for idx, d in enumerate(llm_res["drafts"][:3], start=1):
-                if isinstance(d.get("scenes"), list) and len(d["scenes"]) >= 6:
-                    d["option_id"] = idx
-                    valid_drafts.append(d)
-            if len(valid_drafts) >= 2:
-                print(f"✅ {len(valid_drafts)} Alternatif Draft Naskah AI berhasil diracik untuk Part {part_num}!")
-                return valid_drafts
-
-        print(f"   ℹ️ Menggunakan paket 3 alternatif naskah berseri terkurasi untuk Part {part_num}.")
-        return self._build_series_fallback_drafts(series_data, feedback)
-
-    def _build_series_fallback_drafts(self, series_data: dict, feedback: str = None) -> list:
-        part_num = series_data.get("current_part", 1)
-        title = series_data.get("title", "Serial Animasi")
-        last_cliff = series_data.get("last_cliffhanger", "sosok misterius muncul dari balik bayangan")
-        fb_note = f" (Sesuai catatan: {feedback})" if feedback else ""
-
-        if part_num == 1:
-            return [
-                {
-                    "option_id": 1,
-                    "angle": "Aksi Epik & Kebangkitan Kekuatan",
-                    "episode_title": "Rahasia Aura Kosong di Hari Terburuk",
-                    "premise": f"Raka dihina satu sekolah karena kepalanya tanpa aura, sampai monster bayangan menyerang dan aura anti-materinya mulai bangkit.{fb_note}",
-                    "part_summary": "Raka hidup diejek karena tak punya aura. Saat monster bayangan menyerang sekolah, monster itu justru takut mendekati Raka karena aura Raka ternyata anti-materi.",
-                    "cliffhanger": "Di balik asap reruntuhan, muncul gadis misterius berjaket ungu yang berbisik: 'Akhirnya ketemu juga, Pemilik Aura Nol!'",
-                    "scenes": self._scenes_part1_action()
-                },
-                {
-                    "option_id": 2,
-                    "angle": "Misteri Gelap & Rahasia Sekolah",
-                    "episode_title": "Sekolah yang Menyembunyikan Peringkat Terlarang",
-                    "premise": f"Raka menemukan ruangan rahasia di bawah sekolah yang membuktikan pemilik aura kosong sebenarnya bukan manusia biasa.{fb_note}",
-                    "part_summary": "Saat menghindari perundungan, Raka terjatuh ke ruang bawah tanah sekolah dan menemukan kapsul kuno yang bereaksi pada kepalanya yang tak beraura.",
-                    "cliffhanger": "Layar raksasa menyala merah bertuliskan: 'PROYEK NOL AKTIF'. Kepala sekolah tiba-tiba berdiri di pintu sambil tersenyum menyeramkan.",
-                    "scenes": self._scenes_part1_mystery()
-                },
-                {
-                    "option_id": 3,
-                    "angle": "Komedi Absurd & Plot Twist Kacau",
-                    "episode_title": "Aura Gue Nyasar ke Kucing Oren",
-                    "premise": f"Ternyata kepala Raka kosong bukan karena lemah, tapi karena seluruh aura saktinya gak sengaja pindah ke kucing oren sekolah!{fb_note}",
-                    "part_summary": "Raka putus asa diejek tanpa aura sampai melihat kucing oren kantin memancarkan aura emas menyilaukan dan bisa bicara lewat telepati.",
-                    "cliffhanger": "Kucing oren itu menatap Raka serius: 'Woi budak, kalau mau aura lu balik, beliin gue ikan tuna sekarang atau bumi meledak!'",
-                    "scenes": self._scenes_part1_comedy()
+    def _call_llm_json(self, prompt: str) -> dict:
+        """Memanggil LLM gratis (Gemini atau Pollinations POST JSON) untuk menulis naskah baru."""
+        gemini_key = os.getenv("GEMINI_API_KEY")
+        if gemini_key:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}"
+                payload = {
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json"},
                 }
-            ]
+                res = requests.post(url, json=payload, timeout=45)
+                if res.status_code == 200:
+                    text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    parsed = self._extract_json(text)
+                    if parsed:
+                        return parsed
+            except Exception as e:
+                print(f"   ⚠️ Gemini API dilewati: {e}", flush=True)
 
-        # Untuk Part 2, Part 3, dst. secara adaptif
-        motions = ["zoom_in", "pan_right", "zoom_out", "pan_left"]
-        angles = [
-            ("Aksi & Pertarungan Besar", "Duel di Gerbang Langit", "Raka harus menghadapi ancaman baru yang jauh lebih kuat sambil mengendalikan kekuatan barunya."),
-            ("Misteri & Pengkhianatan", "Sahabat yang Berubah Musuh", "Raka menemukan fakta mengejutkan bahwa orang terdekatnya selama ini adalah mata-mata."),
-            ("Komedi Twist & Sekutu Baru", "Kekuatan Aneh yang Bikin Ngakak", "Situasi makin kacau saat sekutu baru muncul dengan kekuatan absurd yang justru menyelamatkan nyawa mereka.")
-        ]
-
-        drafts = []
-        for idx, (angle, ep_title, premise) in enumerate(angles, start=1):
-            fb_insert = f" Apalagi setelah kejadian {feedback}," if feedback else ""
-            cliff = f"Tiba-tiba langit terbelah dan muncul bayangan raksasa yang memanggil nama Raka di akhir Part {part_num}!"
-            if idx == 2:
-                cliff = f"Saat Raka berbalik, sahabatnya sendiri malah menodongkan pedang cahaya ke lehernya!"
-            elif idx == 3:
-                cliff = f"Semua terdiam saat pintu dimensi terbuka dan keluar versi diri Raka dari masa depan!"
-
-            raw_beats = [
-                (f"Gila! Melanjutkan kejadian barusan waktu {last_cliff[:55]}... situasi langsung kacau balau!", "standing tensely looking shocked as dramatic glowing energy swirls in the school courtyard"),
-                (f"Jantung gue berdetak kencang banget.{fb_insert} Gue sadar ini baru permulaan dari masalah besar!", "close up sweating nervous face with wide expressive eyes under dramatic lighting"),
-                ("Semua temen sekolah yang tadinya cuma nonton langsung panik berlarian nyari tempat sembunyi.", "panicked classmates in colorful school uniforms running across the courtyard in chaos"),
-                ("Gue nyoba fokusin tenaga di tangan gue, tapi yang keluar malah percikan cahaya yang bikin gue kaget sendiri.", "looking down at his hands crackling with bright golden and black sparks"),
-                ("Di depan mata gue, musuh baru muncul dengan aura yang berkali-kali lipat lebih mengerikan dari sebelumnya!", "a towering armored shadow figure descending from dark storm clouds with glowing red eyes"),
-                ("Gue sempet terpental jauh menghantam tembok sekolah sampai debu beterbangan ke mana-mana.", "knocked backwards against a cracked school wall surrounded by flying dust and dramatic sparks"),
-                ("Pas gue hampir nyerah, tiba-tiba Vina maju berdiri di depan gue buat ngehadang serangan itu!", "Vina in her purple jacket stepping bravely in front of him creating a glowing cyan energy shield"),
-                ("Kami berdua langsung gabungin kekuatan di detik terakhir sebelum serangan raksasa itu nyentuh tanah!", "fighting side by side with Vina as blinding cyan and golden shockwaves collide against darkness"),
-                ("Ledakan cahaya nyebar ke seluruh langit dan sukses bikin sosok misterius itu mundur perlahan.", "massive explosion of golden and cyan light clearing the dark sky with dramatic particle effects"),
-                (f"Tapi pas semuanya mulai tenang... {cliff[:65]} Lanjut Part {part_num + 1}?", "looking up in absolute shock as a glowing dimensional portal opens in the sky above him")
-            ]
-            scenes = [
-                {
-                    "scene_id": s_idx + 1,
-                    "voiceover": vo,
-                    "visual_prompt": vp,
-                    "camera_motion": motions[s_idx % len(motions)]
+        for attempt in range(1, 3):
+            try:
+                payload = {
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "You are a viral YouTube Shorts storytelling screenwriter. Always reply strictly with valid JSON only.",
+                        },
+                        {"role": "user", "content": prompt},
+                    ],
+                    "model": "openai",
+                    "jsonMode": True,
                 }
-                for s_idx, (vo, vp) in enumerate(raw_beats)
-            ]
-            drafts.append({
-                "option_id": idx,
-                "angle": angle,
-                "episode_title": f"{ep_title} (Part {part_num})",
-                "premise": f"{premise}{fb_note}",
-                "part_summary": f"Melanjutkan dari {last_cliff[:50]}, {premise}",
-                "cliffhanger": cliff,
-                "scenes": scenes
-            })
-        return drafts
+                res = requests.post("https://text.pollinations.ai/", json=payload, timeout=60)
+                if res.status_code == 200 and len(res.text) > 50:
+                    parsed = self._extract_json(res.text)
+                    if parsed:
+                        return parsed
+                elif res.status_code in (402, 429):
+                    wait_sec = LLM_COOLDOWN_SECONDS
+                    match = re.search(r"Retry after (\d+)s", res.text)
+                    if match:
+                        wait_sec = int(match.group(1)) + 3
+                    print(f"   ⏳ Cooldown LLM {wait_sec}s (percobaan {attempt}/2)...", flush=True)
+                    time.sleep(wait_sec)
+            except Exception as e:
+                print(f"   ⚠️ Pollinations LLM error: {e}", flush=True)
+                time.sleep(3)
+        return None
 
-    def _scenes_part1_action(self):
-        return CURATED_SCRIPTS["aura_kosong"][:9] + [{
-            "scene_id": 10,
-            "voiceover": "Tapi di balik asap reruntuhan, muncul cewek berjaket ungu yang bisik: 'Akhirnya ketemu juga, Pemilik Aura Nol!' Lanjut Part 2?",
-            "visual_prompt": "standing in the smoky courtyard as Vina in a purple jacket steps out of the mist with glowing cyan eyes pointing at him",
-            "camera_motion": "zoom_in"
-        }]
+    def _format_scenes(self, raw_scenes: list, char_sheet: str, style_desc: str) -> list:
+        formatted = []
+        for idx, item in enumerate(raw_scenes, start=1):
+            if isinstance(item, tuple):
+                vo, vp = item
+                sid = idx
+            else:
+                sid = int(item.get("scene_id", idx))
+                vo = str(item.get("voiceover", "")).strip()
+                vp = str(item.get("visual_prompt", "")).strip()
 
-    def _scenes_part1_mystery(self):
-        motions = ["zoom_in", "pan_right", "zoom_out", "pan_left"]
-        beats = [
-            ("Di dunia ini semua orang punya aura warna di kepalanya. Kecuali gue, yang kepalanya beneran kosong!", "looking in a mirror shocked at empty space above his head while outside people have bright neon auras"),
-            ("Gara-gara itu, gue selalu dijauhin dan sering dikunci di gudang belakang sekolah pas jam istirahat.", "sitting inside a dusty school storage room looking down sadly with shadows around him"),
-            ("Tapi siang ini, pas gue nyender ke tembok gudang, lantai di bawah kaki gue tiba-tiba ambles ke bawah!", "surprised expression as the wooden floor beneath him cracks open revealing a glowing staircase"),
-            ("Gue jatuh masuk ke ruangan laboratorium kuno tersembunyi tepat di bawah gedung sekolah!", "standing wide-eyed inside an ancient dark high-tech underground chamber lit by eerie blue crystals"),
-            ("Di tengah ruangan ada kapsul kaca raksasa yang di dalamnya penuh simbol aneh mirip gambar di buku sejarah.", "looking up at a massive glowing glass containment capsule with mysterious futuristic runes"),
-            ("Anehnya, semua murid ber-aura warna gak pernah bisa buka pintu ruangan ini. Tapi pas gue deketin, lampunya nyala!", "placing his hand on a glowing stone pedestal as bright golden circuits light up across the floor"),
-            ("Suara komputer tua bergema: 'Memindai DNA... Aura Nol Terdeteksi. Akses Administrator Diterima!'", "holographic blue screens floating around his face scanning his eyes in the dark chamber"),
-            ("Tiba-tiba seluruh kekuatan cahaya di ruangan itu tersedot masuk ke badan gue dalam satu kedipan mata!", "streams of golden energy flowing into his chest while his eyes shine intensely"),
-            ("Layar utama langsung nyala merah terang bertuliskan: 'PROYEK NOL AKTIF, ANCAMAN DATANG DALAM 24 JAM!'", "giant red holographic warning alarm flashing inside the underground lab as he looks terrified"),
-            ("Dan pas gue noleh ke pintu keluar, kepala sekolah udah berdiri di sana sambil tersenyum serem! Lanjut Part 2?", "turning around in shock seeing a shadowy principal silhouette smiling ominously in the doorway")
-        ]
-        return [{"scene_id": i + 1, "voiceover": vo, "visual_prompt": vp, "camera_motion": motions[i % 4]} for i, (vo, vp) in enumerate(beats)]
-
-    def _scenes_part1_comedy(self):
-        motions = ["zoom_in", "pan_right", "zoom_out", "pan_left"]
-        beats = [
-            ("Di dunia ini semua orang pamer aura warna-warni di kepalanya. Sementara kepala gue kosong melompong!", "looking annoyed in a bright school hallway where students show off flashy red and blue halos"),
-            ("Tiap hari ketua kelas yang ber-aura emas selalu nyombongin kekuatannya sambil ngetawain gue di kantin.", "a smug classmate with a glowing golden halo laughing at him in a colorful school cafeteria"),
-            ("Saking stresnya, gue duduk di pojokan sambil bagiin sisa bakwan gue ke kucing oren gendut kantin.", "sitting on the curb sharing fried snacks with a chubby cute orange tabby cat"),
-            ("Tapi pas gue perhatiin... kok kepala si kucing oren ini malah bercahaya emas super silau melebihi ketua kelas?!", "wide-eyed comically shocked as a blinding golden halo suddenly pops above the orange cat's head"),
-            ("Gue kucek-kucek mata gak percaya! Cahaya emasnya beneran nyambung lewat benang tipis ke ujung kepala gue!", "leaning close to the cat seeing a glowing golden thread linking his head to the cat"),
-            ("Tiba-tiba terdengar suara berat di otak gue: 'Heh bocah, makasih bakwannya. Aura lu emang gue pinjem dulu!'", "the chubby orange cat staring straight at him with cool sunglasses-like squint, telepathic ripples"),
-            ("Gue langsung teriak kaget sampai satu kantin nengok ngira gue kesurupan gara-gara ngomong sama kucing!", "jumping backward spilling his drink as nearby students stare at him awkwardly"),
-            ("Buat buktiin, si kucing oren cuma jentikin cakarnya... dan kursi si ketua kelas langsung melayang ke atap!", "the orange cat casually flicking a paw as a smug bully floats comically up toward the ceiling"),
-            ("Satu kantin langsung melongo heboh! Ketua kelas teriak-teriak minta diturunin sambil pegangan lampu gantung.", "chaotic funny cafeteria scene with everyone looking up laughing at the floating bully"),
-            ("Si kucing oren melirik gue serius: 'Kalau mau aura lu balik, beliin gue tuna tiap hari atau sekolah meledak!' Lanjut Part 2?", "the orange cat pointing a dramatic paw at him while he sweats nervously in the foreground")
-        ]
-        return [{"scene_id": i + 1, "voiceover": vo, "visual_prompt": vp, "camera_motion": motions[i % 4]} for i, (vo, vp) in enumerate(beats)]
-
-    def write_script(self, idea: dict) -> list:
-        """Mode Standalone: Membuat 1 naskah utuh ~60 detik (10 adegan)."""
-        print(f"✍️ [{self.role}]: Menulis naskah 1 menit (10 adegan POV) gaya Sabian Clips...")
-        story_id = idea.get("id", "aura_kosong")
-
-        if idea.get("is_custom"):
-            topic = idea.get("title", "kejadian misterius")
-            char_sheet = idea.get("character_sheet", "an Indonesian teenage boy in a white hoodie")
-            prompt = (
-                f"Buat naskah video pendek animasi 1 menit (TEPAT 10 adegan) bergaya YouTube Shorts viral seperti Sabian Clips "
-                f"tentang topik: '{topic}'.\n"
-                f"Aturan ketat:\n"
-                f"1. Bahasa Indonesia santai POV orang pertama ('gue', 'lu', 'tiba-tiba'), klimaks dramatis, dan plot twist.\n"
-                f"2. Setiap adegan memiliki 'voiceover' sepanjang 12-17 kata Indonesia.\n"
-                f"3. Setiap adegan memiliki 'visual_prompt' dalam BAHASA INGGRIS murni menggambarkan aksi karakter '{char_sheet}', "
-                f"plus objek 'stage' (environment, action, camera_shot, extra_actors) agar bisa dirender sebagai film pendek 3D.\n"
-                f"4. Kembalikan JSON object dengan key 'scenes' berisi array 10 objek (scene_id, voiceover, visual_prompt, camera_motion, stage)."
-            )
-            res = self._call_llm_json(prompt)
-            if res and isinstance(res.get("scenes"), list) and len(res["scenes"]) >= 6:
-                print(f"✅ Naskah AI kustom berhasil ditulis: {len(res['scenes'])} adegan!")
-                return res["scenes"]
-            return self._build_custom_fallback(topic)
-
-        scenes = CURATED_SCRIPTS.get(story_id, CURATED_SCRIPTS["aura_kosong"])
-        print(f"✅ Naskah selesai: {len(scenes)} adegan siap diproduksi (~60 detik).")
-        return [dict(s) for s in scenes]
-
-    def _build_custom_fallback(self, topic: str) -> list:
-        motions = ["zoom_in", "pan_right", "zoom_out", "pan_left"]
-        beats = [
-            (f"Kejadian ini beneran di luar nalar... semua orang ngalamin hal normal, tapi gue malah kena kutukan {topic}!", "looking shocked in a mirror in a bright bedroom, dramatic expression"),
-            (f"Awalnya gue kira ini cuma mimpi biasa. Tapi pas keluar kamar, efek {topic} itu beneran ngikutin gue terus!", "walking out of house onto sunny suburban street looking around nervously"),
-            ("Temen-temen di sekolah awalnya bingung liat tingkah gue yang aneh banget pagi itu.", "standing in a crowded school hallway as classmates turn their heads looking puzzled"),
-            ("Si paling populer di kelas malah ketawa ngakak dan ngeremehin gue di depan semua orang.", "a proud bully classmate laughing and pointing at him while others watch"),
-            ("Gue cuma bisa nahan emosi, gak tau harus jelasin dari mana kalau ini beneran berbahaya.", "clenching fists with worried expression looking at the floor"),
-            ("Tiba-tiba, alarm sekolah bunyi kenceng banget dan langit mendadak gelap seketika!", "looking up in alarm as flashing red lights illuminate the school corridor"),
-            ("Semua orang panik berlarian karena kekacauan besar muncul tepat di tengah lapangan.", "chaotic crowd of students running in panic away from a mysterious glowing portal in the courtyard"),
-            (f"Dan anehnya, cuma kekuatan dari {topic} milik gue yang bisa nahan energi itu!", "standing bravely facing the glowing energy vortex while wind blows his hoodie"),
-            ("Seketika cahaya terang meledak dan nyelametin seluruh sekolah dari kehancuran total!", "epic golden explosion of light clearing away the dark clouds, dramatic heroic pose"),
-            ("Sekarang semua yang tadinya ngejek cuma bisa terdiam melongo. Gimana menurut kalian kelanjutannya?", "smiling coolly in bright sunlight while stunned classmates stare in awe")
-        ]
-        return [
-            {
-                "scene_id": idx + 1,
+            full_prompt = f"{char_sheet}, {vp}, {style_desc}, vertical 9:16 portrait video, smooth cinematic motion"
+            formatted.append({
+                "scene_id": sid,
                 "voiceover": vo,
-                "visual_prompt": vp,
-                "camera_motion": motions[idx % len(motions)]
+                "visual_prompt": full_prompt,
+            })
+        return formatted
+
+    def write_one_script(self, idea: dict, sent_titles: list = None, allow_ai: bool = True) -> dict:
+        """Membuat 1 naskah penuh (8-10 adegan menarik + prompt AI video siap pakai)."""
+        idea_id = idea["id"]
+        title = idea["title"]
+        niche = idea["niche"]
+        premise = idea["premise"]
+        voice_preset = idea.get("default_voice", "male_energetic")
+        style_desc = idea.get("visual_style", "3D Pixar-style animated short film, dramatic lighting")
+        avoid_ctx = ", ".join((sent_titles or [])[-15:])
+
+        if allow_ai:
+            prompt = (
+                f"Buat 1 NASKAH VIDEO PENDEK (~55-65 detik) yang super menarik, seru, dan bikin nagih "
+                f"untuk YouTube Shorts/TikTok bergaya Sabian Clips.\n"
+                f"Tema/Konsep Awal: {title} ({niche}) — {premise}\n"
+                + (f"Hindari meniru judul/cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
+                + (f"Sudut pandang custom: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
+                + "Aturan wajib:\n"
+                "1. Bahasa Indonesia santai POV orang pertama ('gue', 'lu', 'tiba-tiba'), hook gila di adegan 1, klimaks seru, ditutup pertanyaan komentar/cliffhanger.\n"
+                "2. Buat tepat 8 sampai 10 adegan; setiap 'voiceover' sepanjang 12-17 kata Indonesia alami.\n"
+                "3. Sertakan 'character_sheet' singkat berbahasa Inggris (ciri khas karakter agar konsisten di AI video lain).\n"
+                "4. Setiap adegan wajib punya 'visual_prompt' BAHASA INGGRIS yang detail (shot kamera, ekspresi, aksi, pencahayaan, background) siap pakai di Kling/Veo/Runway.\n"
+                "Kembalikan HANYA JSON object:\n"
+                "{\"title\": \"...\", \"premise\": \"...\", \"character_sheet\": \"...\", "
+                "\"scenes\": [{\"scene_id\": 1, \"voiceover\": \"...\", \"visual_prompt\": \"...\"}]}"
+            )
+
+            ai_res = self._call_llm_json(prompt)
+            if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 6:
+                final_title = str(ai_res.get("title") or title).strip()
+                final_premise = str(ai_res.get("premise") or premise).strip()
+                char_sheet = str(ai_res.get("character_sheet") or "an expressive young Indonesian protagonist").strip()
+                scenes = self._format_scenes(ai_res["scenes"][:10], char_sheet, style_desc)
+                print(f"   ✅ Naskah AI berhasil dibuat: '{final_title}' ({len(scenes)} adegan)", flush=True)
+                return {
+                    "idea_id": idea_id,
+                    "title": final_title,
+                    "niche": niche,
+                    "premise": final_premise,
+                    "voice_preset": voice_preset,
+                    "character_sheet": char_sheet,
+                    "scenes": scenes,
+                    "source": "AI",
+                }
+
+        # Fallback terkurasi penuh (tidak pernah gagal!)
+        vault_entry = CURATED_STORY_VAULT.get(idea_id)
+        if vault_entry:
+            char_sheet = vault_entry["character_sheet"]
+            scenes = self._format_scenes(vault_entry["scenes"], char_sheet, style_desc)
+            print(f"   ℹ️ Memakai naskah terkurasi: '{title}' ({len(scenes)} adegan)", flush=True)
+            return {
+                "idea_id": idea_id,
+                "title": title,
+                "niche": niche,
+                "premise": premise,
+                "voice_preset": voice_preset,
+                "character_sheet": char_sheet,
+                "scenes": scenes,
+                "source": "Vault",
             }
-            for idx, (vo, vp) in enumerate(beats)
+
+        # Fallback custom topic bila LLM gagal
+        topic_clean = idea.get("custom_topic") or title
+        char_sheet = "Raka, an Indonesian teenager wearing a modern casual hoodie"
+        custom_beats = [
+            (f"Kejadian ini beneran di luar nalar... semua orang biasa aja, tapi gue kena fenomena {topic_clean}!", "medium close-up looking utterly shocked at reflection while strange glowing glow surrounds him"),
+            (f"Awalnya gue kira ini cuma mimpi siang bolong. Tapi pas keluar rumah, efek {topic_clean} terus ngikutin!", "walking nervously out onto sunny Indonesian street looking around suspiciously"),
+            ("Temen-temen di kampus awalnya bingung dan mulai bisik-bisik ngeliat keanehan gue hari itu.", "campus hallway two-shot as classmates turn their heads whispering curiously"),
+            ("Si paling sok keren malah ketawa meremehkan gue di depan semua orang gara-gara hal itu.", "arrogant student laughing and pointing at protagonist while others watch"),
+            ("Gue cuma bisa nahan emosi, gak sadar bahaya gede sebenarnya baru aja mulai datang.", "determined close-up clenching fist under dramatic moody shadow"),
+            ("Tiba-tiba langit mendadak gelap dan suara dentuman keras bikin semua orang panik lari!", "dramatic wide shot looking up as dark storm clouds swirl and crowd scatters"),
+            (f"Anehnya, di tengah kekacauan itu cuma efek {topic_clean} milik gue yang sanggup nahan ancamannya!", "heroic low-angle shot stepping forward bravely as glowing energy shields him"),
+            ("Sekarang semua yang tadi ngejek cuma bisa terdiam melongo. Menurut lu, ini berkah atau kutukan?", "cool confident closing shot under warm sunlight as stunned crowd watches"),
         ]
+        scenes = self._format_scenes(custom_beats, char_sheet, style_desc)
+        return {
+            "idea_id": idea_id,
+            "title": title,
+            "niche": niche,
+            "premise": premise,
+            "voice_preset": voice_preset,
+            "character_sheet": char_sheet,
+            "scenes": scenes,
+            "source": "Fallback",
+        }
