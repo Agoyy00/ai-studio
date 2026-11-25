@@ -150,9 +150,8 @@ class AnimatorAgent:
                 print(f"   ⚠️ Probe '{engine}' exception: {e}")
 
         shutil.rmtree(probe_dir, ignore_errors=True)
-        # Fallback terakhir tetap cycles
-        self._engine_mode = "cycles"
-        return "cycles"
+        print("   ❌ Kedua engine Blender (EEVEE & CYCLES) gagal pada tahap probe.")
+        return ""
 
     def _encode_frames_to_mp4(self, frames_dir: str, clip_path: str, fps: int) -> bool:
         """Gabungkan frame PNG Blender menjadi video MP4 memakai FFmpeg."""
@@ -179,6 +178,8 @@ class AnimatorAgent:
         """Render seluruh adegan sebagai video 3D menggunakan Blender headless."""
         print(f"🎬 [{self.role}]: Memulai produksi {len(scenes)} adegan 3D Blender (karakter kotak-kotak)...")
         engine = self._select_render_engine()
+        if not engine:
+            return [dict(sc, video_clip_path=None, image_path=None) for sc in scenes]
 
         # CYCLES CPU render di 540x960 lalu di-upscale halus ke 720x1280 oleh FFmpeg agar 2x lebih cepat
         render_w = 540 if engine == "cycles" else VIDEO_WIDTH

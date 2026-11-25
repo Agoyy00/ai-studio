@@ -13,7 +13,7 @@ import sys
 import os
 import math
 import json
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 # ============================================================
 # Parse arguments setelah "--"
@@ -260,6 +260,11 @@ def import_character(char_name, position=(0, 0, 0)):
     rig_root.location = (position[0], position[1], position[2] - min_z_scaled)
     bpy.context.view_layer.update()
 
+    for obj in new_objects:
+        if obj.rotation_mode != "XYZ":
+            obj.rotation_euler = obj.rotation_quaternion.to_euler("XYZ") if obj.rotation_mode == "QUATERNION" else obj.rotation_euler
+            obj.rotation_mode = "XYZ"
+
     parts = {}
     part_keywords = {
         "head": ["kepala", "head"],
@@ -394,7 +399,16 @@ def animate_character(char_rig, action_name, frames):
 
     base_loc = list(root.location)
     base_rot = list(root.rotation_euler)
-    part_base_rot = {k: list(p.rotation_euler) for k, p in parts.items()}
+    part_base_mat = {}
+    part_axes = {}
+    bpy.context.view_layer.update()
+    for k, p in parts.items():
+        part_base_mat[k] = p.rotation_euler.to_matrix()
+        inv_world = p.matrix_world.to_3x3().inverted()
+        right_axis = (inv_world @ Vector((1.0, 0.0, 0.0))).normalized()
+        fwd_axis = (inv_world @ Vector((0.0, -1.0, 0.0))).normalized()
+        up_axis = (inv_world @ Vector((0.0, 0.0, 1.0))).normalized()
+        part_axes[k] = (right_axis, fwd_axis, up_axis)
 
     step = max(1, FPS_VAL // 10)
 
@@ -411,7 +425,7 @@ def animate_character(char_rig, action_name, frames):
 
         if action_name == "walk":
             phase = sec * 6.0
-            dy = (t - 0.5) * 1.8
+            dy = (0.5 - t) * 1.8
             dz = abs(math.sin(phase)) * 0.06
             leg_l_rx = math.sin(phase) * 0.55
             leg_r_rx = -math.sin(phase) * 0.55
@@ -420,7 +434,7 @@ def animate_character(char_rig, action_name, frames):
             head_rz = math.sin(phase * 0.5) * 0.08
         elif action_name == "run":
             phase = sec * 11.0
-            dy = (t - 0.5) * 3.0
+            dy = (0.5 - t) * 2.6
             dz = abs(math.sin(phase)) * 0.14
             root_rx = 0.12
             leg_l_rx = math.sin(phase) * 0.85
@@ -483,7 +497,7 @@ def animate_character(char_rig, action_name, frames):
         root.keyframe_insert(data_path="location", frame=f)
         root.keyframe_insert(data_path="rotation_euler", frame=f)
 
-        for key, (dx, dy_r, dz_r) in [
+        for key, (pitch_ang, roll_ang, yaw_ang) in [
             ("head", (head_rx, 0.0, head_rz)),
             ("arm_l", (arm_l_rx, arm_l_ry, 0.0)),
             ("arm_r", (arm_r_rx, arm_r_ry, 0.0)),
@@ -491,8 +505,13 @@ def animate_character(char_rig, action_name, frames):
             ("leg_r", (leg_r_rx, 0.0, 0.0)),
         ]:
             if key in parts:
-                br = part_base_rot[key]
-                parts[key].rotation_euler = (br[0] + dx, br[1] + dy_r, br[2] + dz_r)
+                r_ax, f_ax, u_ax = part_axes[key]
+                delta_mat = (
+                    Matrix.Rotation(yaw_ang, 3, u_ax)
+                    @ Matrix.Rotation(roll_ang, 3, f_ax)
+                    @ Matrix.Rotation(pitch_ang, 3, r_ax)
+                )
+                parts[key].rotation_euler = (part_base_mat[key] @ delta_mat).to_euler("XYZ")
                 parts[key].keyframe_insert(data_path="rotation_euler", frame=f)
 
     smooth_fcurves(root)
