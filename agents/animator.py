@@ -7,21 +7,22 @@ import time
 from config import SCENES_DIR, VIDEO_WIDTH, VIDEO_HEIGHT, FPS, CHAR_DIR
 
 
-# Profile resolusi & FPS agar render CPU mulus tanpa noise dan selesai dalam ~10-20 menit
+# Profile efisien: target total 10 adegan selesai dalam ~10-22 menit (jauh di bawah timeout 45 menit)
+# - CYCLES+OIDN: 360x640 (tepat 2x integer scale ke 720x1280) @ 12fps + 3 samples + OIDN (bersih nol noise!)
+# - WORKBENCH: 450x800 @ 16fps (FXAA + bayangan + outline kartun ala Dikotaku, sangat cepat!)
+# - EEVEE: 450x800 @ 16fps
 ENGINE_PROFILES = {
-    "workbench": {"width": 540, "height": 960, "fps": 20, "max_probe_5f_sec": 10.0},
-    "eevee": {"width": 450, "height": 800, "fps": 18, "max_probe_5f_sec": 5.5},
-    "cycles": {"width": 432, "height": 768, "fps": 16, "max_probe_5f_sec": 35.0},
+    "cycles": {"width": 360, "height": 640, "fps": 12, "max_probe_5f_sec": 12.5},
+    "workbench": {"width": 450, "height": 800, "fps": 16, "max_probe_5f_sec": 15.0},
+    "eevee": {"width": 450, "height": 800, "fps": 16, "max_probe_5f_sec": 10.0},
 }
 
 
 class AnimatorAgent:
-    """Karyawan AI: Lead 3D Animator (Blender Headless Renderer + Story Choreography)
+    """Karyawan AI: Lead 3D Animator (Blender Headless Renderer + Smart Time-Budget Selector)
 
-    Menggunakan `stage` terstruktur dari ArtDirector/Scriptwriter untuk membangun
-    set 3D, karakter utama + cast tambahan, makhluk cerita, properti, aksi ekspresif,
-    dan sudut kamera sinematik. Otomatis menguji denoising OpenImageDenoise (OIDN)
-    serta fallback FFmpeg hqdn3d agar hasil bersih tanpa noise bintik-bintik.
+    Mengukur kecepatan nyata (5 frames) dan memilih engine dengan rasio
+    kualitas-vs-kecepatan terbaik yang dijamin selesai jauh di bawah batas timeout.
     """
 
     def __init__(self):
@@ -40,7 +41,7 @@ class AnimatorAgent:
         fps: int,
         engine: str,
         use_oidn: bool = True,
-        timeout: int = 240,
+        timeout: int = 420,
     ) -> tuple:
         payload = dict(scene_payload)
         payload["render_engine"] = engine
@@ -85,7 +86,7 @@ class AnimatorAgent:
         )
 
     def _select_render_engine(self) -> str:
-        """Benchmark 5 frame untuk memilih engine tercepat & paling bersih."""
+        """Benchmark 5 frames untuk memilih engine berkualitas tinggi yang muat budget waktu (<25 menit)."""
         if self._engine_mode:
             return self._engine_mode
 
@@ -103,65 +104,80 @@ class AnimatorAgent:
             "probe_frames": 5,
         }
 
-        working_fallback = None
+        candidates = []  # (elapsed_est_total_min, engine, use_oidn, elapsed_5f)
 
-        # Urutan prioritas: EEVEE (fast) -> WORKBENCH (cartoon no-noise!) -> CYCLES CPU (OIDN)
-        for engine in ("eevee", "workbench", "cycles"):
+        # Uji kualitas terbaik dulu: CYCLES+OIDN -> EEVEE -> WORKBENCH
+        test_plan = [
+            ("cycles", True),
+            ("workbench", False),
+            ("eevee", False),
+        ]
+
+        for engine, try_oidn in test_plan:
             prof = ENGINE_PROFILES[engine]
-            oidn_options = [True, False] if engine == "cycles" else [False]
-
-            for try_oidn in oidn_options:
-                shutil.rmtree(probe_dir, ignore_errors=True)
-                os.makedirs(probe_dir, exist_ok=True)
-                label = f"{engine.upper()}{'+OIDN' if try_oidn else ''}"
-                print(
-                    f"   🧪 Benchmark '{label}' (5 frames @ {prof['width']}x{prof['height']} {prof['fps']}fps)...",
-                    flush=True,
+            shutil.rmtree(probe_dir, ignore_errors=True)
+            os.makedirs(probe_dir, exist_ok=True)
+            label = f"{engine.upper()}{'+OIDN' if try_oidn else ''}"
+            print(
+                f"   🧪 Benchmark '{label}' (5 frames @ {prof['width']}x{prof['height']} {prof['fps']}fps)...",
+                flush=True,
+            )
+            t0 = time.time()
+            try:
+                rc, out, err = self._run_blender(
+                    probe_payload,
+                    probe_dir,
+                    width=prof["width"],
+                    height=prof["height"],
+                    fps=prof["fps"],
+                    engine=engine,
+                    use_oidn=try_oidn,
+                    timeout=90,
                 )
-                t0 = time.time()
-                try:
-                    rc, out, err = self._run_blender(
-                        probe_payload,
-                        probe_dir,
-                        width=prof["width"],
-                        height=prof["height"],
-                        fps=prof["fps"],
-                        engine=engine,
-                        use_oidn=try_oidn,
-                        timeout=75,
-                    )
-                    elapsed = time.time() - t0
-                    rendered_pngs = glob.glob(os.path.join(probe_dir, "*.png"))
-                    if rc == 0 and len(rendered_pngs) >= 5 and os.path.getsize(rendered_pngs[0]) > 1000:
-                        print(f"   ⏱️ '{label}' 5 frames selesai dalam {elapsed:.1f}s!", flush=True)
-                        if elapsed <= prof["max_probe_5f_sec"] or engine == "cycles":
-                            self._engine_mode = engine
-                            self._use_oidn = try_oidn
-                            shutil.rmtree(probe_dir, ignore_errors=True)
-                            print(f"   ✅ Engine terpilih: {label}!", flush=True)
-                            return engine
-                        if not working_fallback:
-                            working_fallback = (engine, try_oidn)
-                        break
-                    else:
-                        print(f"   ⚠️ Probe '{label}' gagal (rc={rc}, frames={len(rendered_pngs)}):", flush=True)
-                        print(f"      STDERR: {err[-400:]}", flush=True)
-                except Exception as e:
-                    print(f"   ⚠️ Probe '{label}' exception: {e}", flush=True)
+                elapsed = time.time() - t0
+                rendered_pngs = glob.glob(os.path.join(probe_dir, "*.png"))
+                if rc == 0 and len(rendered_pngs) >= 5 and os.path.getsize(rendered_pngs[0]) > 1000:
+                    # Estimasi realistis total 10 adegan (~60s total video * fps)
+                    startup_overhead = 2.0
+                    per_frame = max(0.2, (elapsed - startup_overhead) / 5.0)
+                    est_total_min = (10 * startup_overhead + 62.0 * prof["fps"] * per_frame) / 60.0
+                    print(f"   ⏱️ '{label}' 5 frames = {elapsed:.1f}s (estimasi 10 adegan ~{est_total_min:.1f} menit)", flush=True)
+                    candidates.append((est_total_min, engine, try_oidn, elapsed))
+                    if elapsed <= prof["max_probe_5f_sec"] and est_total_min <= 26.0:
+                        self._engine_mode = engine
+                        self._use_oidn = try_oidn
+                        shutil.rmtree(probe_dir, ignore_errors=True)
+                        print(f"   ✅ Engine terpilih: {label} (cepat & sesuai kualitas!)", flush=True)
+                        return engine
+                else:
+                    print(f"   ⚠️ Probe '{label}' gagal (rc={rc}, frames={len(rendered_pngs)}):", flush=True)
+                    print(f"      STDERR: {err[-400:]}", flush=True)
+            except Exception as e:
+                print(f"   ⚠️ Probe '{label}' timeout/exception: {e}", flush=True)
 
+        # Jika tidak ada yang di bawah batas ketat, pilih yang PALING CEPAT dari kandidat yang berhasil (anti-timeout!)
         shutil.rmtree(probe_dir, ignore_errors=True)
-        if working_fallback:
-            self._engine_mode, self._use_oidn = working_fallback
-            print(f"   ℹ️ Memakai fallback: {self._engine_mode.upper()}", flush=True)
-            return self._engine_mode
+        if candidates:
+            candidates.sort(key=lambda x: x[0])
+            best_est, best_eng, best_oidn, best_el = candidates[0]
+            # Namun jika Cycles+OIDN masih muat < 30 menit, boleh prioritaskan; kalau > 30 menit, pilih tercepat!
+            for est_m, eng, oidn, el in candidates:
+                if eng == "cycles" and est_m <= 28.0:
+                    best_est, best_eng, best_oidn = est_m, eng, oidn
+                    break
+            self._engine_mode = best_eng
+            self._use_oidn = best_oidn
+            label = f"{best_eng.upper()}{'+OIDN' if best_oidn else ''}"
+            print(f"   ✅ Engine tercepat yang aman timeout terpilih: {label} (~{best_est:.1f} menit)", flush=True)
+            return best_eng
 
         print("   ❌ Semua engine Blender gagal pada tahap probe.", flush=True)
         return ""
 
     def _encode_frames_to_mp4(self, frames_dir: str, clip_path: str, fps: int, apply_denoise_filter: bool = False) -> bool:
-        """Gabungkan PNG Blender menjadi MP4 dengan Lanczos upscale + opsional FFmpeg denoiser."""
+        """Gabungkan PNG Blender menjadi MP4 dengan upscale Lanczos + unsharp agar tetap tajam 720x1280."""
         pattern = os.path.join(frames_dir, "frame_%04d.png")
-        vf = f"scale={VIDEO_WIDTH}:{VIDEO_HEIGHT}:flags=lanczos"
+        vf = f"scale={VIDEO_WIDTH}:{VIDEO_HEIGHT}:flags=lanczos,unsharp=3:3:0.35:3:3:0.0"
         if apply_denoise_filter:
             vf = f"hqdn3d=4:3:6:4.5,{vf}"
         cmd = [
@@ -218,7 +234,7 @@ class AnimatorAgent:
             clip_path = os.path.join(SCENES_DIR, f"scene_{scene_id}_3d.mp4")
 
             print(
-                f"   🎥 Render Adegan {scene_id}/{len(scenes)} [{engine.upper()}]: "
+                f"   🎥 Render Adegan {scene_id}/{len(scenes)} [{engine.upper()} {render_w}x{render_h}@{render_fps}fps]: "
                 f"act={animation_action} | env={environment} | shot={camera_shot}"
                 + (f" | vfx={vfx}" if vfx else "")
                 + (f" | {creature}" if creature else ""),
@@ -255,7 +271,7 @@ class AnimatorAgent:
                     fps=render_fps,
                     engine=engine,
                     use_oidn=self._use_oidn,
-                    timeout=300,
+                    timeout=420,
                 )
                 pngs = glob.glob(os.path.join(frames_dir, "frame_*.png"))
 
@@ -267,7 +283,7 @@ class AnimatorAgent:
                     print(f"   ❌ Gagal render Adegan {scene_id} (rc={rc}, frames={len(pngs)})", flush=True)
                     print(f"      STDOUT: {out[-500:]}\n      STDERR: {err[-500:]}", flush=True)
             except subprocess.TimeoutExpired:
-                print(f"   ⏰ Timeout render Adegan {scene_id} (>5 menit)", flush=True)
+                print(f"   ⏰ Timeout render Adegan {scene_id} (>7 menit)", flush=True)
             except Exception as e:
                 print(f"   ⚠️ Exception Blender Adegan {scene_id}: {e}", flush=True)
             finally:

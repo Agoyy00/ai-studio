@@ -572,11 +572,13 @@ def attach_head_badge(rig_root, badge_type, text_value=None, frames=90, fps_val=
                 rot_fn=lambda t, s: (s * 3.0, s * 2.0, s * 4.0),
             )
 
-        # Lampu berwarna di atas kepala supaya cahayanya mewarnai karakter & dinding!
+        # Lampu berwarna di atas kepala (non-shadow agar instan di CPU tapi tetap mewarnai karakter!)
         bpy.ops.object.light_add(type="POINT", location=(bx, by - 0.3, bz + 2.45))
         pt = bpy.context.active_object
         pt.data.energy = 60.0
         pt.data.color = col_light
+        if hasattr(pt.data, "use_shadow"):
+            pt.data.use_shadow = False
 
     elif badge_type.startswith("num_") and text_value:
         col = (0.05, 0.88, 0.25) if "green" in badge_type else (1.0, 0.08, 0.08)
@@ -655,6 +657,8 @@ def build_vfx(vfx_name, frames=90, fps_val=16):
         pt = bpy.context.active_object
         pt.data.energy = 150.0
         pt.data.color = (1.0, 0.72, 0.15)
+        if hasattr(pt.data, "use_shadow"):
+            pt.data.use_shadow = False
 
     elif vfx_name == "mosquito_dust":
         # Awan debu abu + 3 nyamuk kecil muter & kabur menjauh dari kepala kosong Bimo!

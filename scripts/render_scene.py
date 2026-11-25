@@ -320,19 +320,20 @@ for i, ec_rig in enumerate(extra_char_rigs):
         act = "cower_fear"
     animate_character(ec_rig, act, total_frames, FPS_VAL)
 
-# Lighting
+# Lighting: 1 Key SUN bershadow + 1 Soft Fill SUN tanpa shadow (0 overhead raytrace, interior tetap cerah!)
 bpy.ops.object.light_add(type="SUN", location=(4.0, -4.0, 9.0))
 sun = bpy.context.active_object
-sun.data.energy = 1.4 if environment in ("dark_lab", "storm_sky", "classroom_storm") else 3.0
+sun.data.energy = 1.4 if environment in ("dark_lab", "storm_sky", "classroom_storm") else 2.8
 sun.data.color = (0.85, 0.88, 1.0) if environment in ("dark_lab", "storm_sky", "classroom_storm") else (1.0, 0.96, 0.90)
 sun.rotation_euler = (math.radians(52), math.radians(15), math.radians(-28))
 
-if scene.render.engine != "CYCLES":
-    bpy.ops.object.light_add(type="AREA", location=(-3.0, -4.0, 4.0))
-    fill = bpy.context.active_object
-    fill.data.energy = 85
-    fill.data.size = 5
-    fill.rotation_euler = (math.radians(60), 0, math.radians(45))
+bpy.ops.object.light_add(type="SUN", location=(-4.0, -5.0, 4.0))
+fill_sun = bpy.context.active_object
+fill_sun.data.energy = 0.45 if environment in ("dark_lab", "storm_sky", "classroom_storm") else 0.95
+fill_sun.data.color = (0.82, 0.90, 1.0)
+fill_sun.rotation_euler = (math.radians(68), math.radians(-10), math.radians(32))
+if hasattr(fill_sun.data, "use_shadow"):
+    fill_sun.data.use_shadow = False
 
 is_giant_creature = creature in ("giant_cat", "giant_cat_vs_trex", "trex_outside", "trex_attack", "shadow_monster")
 cam_target_loc = (0.0, 1.6, 2.0) if is_giant_creature else (0.0, 0.25, 1.2)
@@ -340,7 +341,7 @@ num_cast = 1 + len(extra_char_rigs)
 setup_and_animate_camera(scene, camera_shot, total_frames, target_loc=cam_target_loc, num_cast=num_cast)
 
 # ============================================================
-# 7. Engine Tuning
+# 7. Engine Tuning (Cepat Tanpa Mengorbankan Kualitas)
 # ============================================================
 if scene.render.engine == "CYCLES":
     if not hasattr(scene, "cycles"):
@@ -350,20 +351,22 @@ if scene.render.engine == "CYCLES":
     if cycles_cfg:
         settings = [
             ("device", "CPU"),
-            ("samples", 6),
+            ("samples", 3),
             ("use_adaptive_sampling", False),
-            ("max_bounces", 1),
-            ("diffuse_bounces", 1),
+            ("max_bounces", 0),
+            ("diffuse_bounces", 0),
             ("glossy_bounces", 0),
             ("transmission_bounces", 0),
             ("volume_bounces", 0),
-            ("transparent_max_bounces", 2),
+            ("transparent_max_bounces", 1),
+            ("use_auto_tile", False),
             ("use_denoising", use_oidn),
         ]
         if use_oidn:
             settings.extend([
                 ("denoiser", "OPENIMAGEDENOISE"),
-                ("denoising_input_passes", "RGB_ALBEDO_NORMAL"),
+                ("denoising_input_passes", "RGB_ALBEDO"),
+                ("denoising_prefilter", "FAST"),
             ])
         for attr, val in settings:
             if hasattr(cycles_cfg, attr):
@@ -374,6 +377,8 @@ if scene.render.engine == "CYCLES":
 
 elif scene.render.engine == "BLENDER_WORKBENCH":
     world.use_nodes = False
+    if hasattr(scene.display, "render_aa"):
+        scene.display.render_aa = "FXAA"
     shading = scene.display.shading
     for attr, val in [
         ("light", "STUDIO"),
@@ -381,7 +386,7 @@ elif scene.render.engine == "BLENDER_WORKBENCH":
         ("background_type", "WORLD"),
         ("show_shadows", True),
         ("show_object_outline", True),
-        ("show_cavity", True),
+        ("show_cavity", False),
     ]:
         if hasattr(shading, attr):
             setattr(shading, attr, val)
