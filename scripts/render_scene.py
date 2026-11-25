@@ -3,10 +3,10 @@ Blender Headless 3D Scene Renderer for AI Animation Studio
 Dijalankan oleh Blender:
   blender --background --python-exit-code 1 --python scripts/render_scene.py -- <args>
 
-Render animasi 3D per adegan menggunakan karakter GLB kotak-kotak
-(animasi terpisah untuk Kepala, Badan, TanganKiri/Kanan, KakiKiri/Kanan).
-Mendukung output PNG sequence (stabil di semua build Blender) maupun MP4 langsung,
-serta mendukung engine EEVEE dan fallback CYCLES CPU tanpa X11/OpenGL.
+Mendukung 3 render engine untuk kecepatan maksimal di server CPU tanpa GPU:
+  - eevee     : BLENDER_EEVEE_NEXT / BLENDER_EEVEE (raytracing off, low sample)
+  - workbench : BLENDER_WORKBENCH (ultra-cepat ala kartun/dikotaku, dengan warna material + shadow + outline)
+  - cycles    : CYCLES CPU ultra-fast (direct lighting, 3 samples, 0 bounces)
 """
 import bpy
 import sys
@@ -27,9 +27,9 @@ else:
 SCENE_JSON = argv[0] if len(argv) > 0 else "{}"
 OUTPUT_PATH = argv[1] if len(argv) > 1 else "/tmp/scene_frames/frame_"
 CHAR_DIR = argv[2] if len(argv) > 2 else "assets/characters"
-WIDTH = int(argv[3]) if len(argv) > 3 else 720
-HEIGHT = int(argv[4]) if len(argv) > 4 else 1280
-FPS_VAL = int(argv[5]) if len(argv) > 5 else 30
+WIDTH = int(argv[3]) if len(argv) > 3 else 450
+HEIGHT = int(argv[4]) if len(argv) > 4 else 800
+FPS_VAL = int(argv[5]) if len(argv) > 5 else 18
 
 scene_data = json.loads(SCENE_JSON) if SCENE_JSON else {}
 duration = float(scene_data.get("duration_seconds", 5.5))
@@ -41,14 +41,13 @@ extra_characters = scene_data.get("extra_characters", [])
 requested_engine = scene_data.get("render_engine", "eevee")
 probe_frames = int(scene_data.get("probe_frames", 0))
 
-total_frames = probe_frames if probe_frames > 0 else max(30, int(round(duration * FPS_VAL)))
+total_frames = probe_frames if probe_frames > 0 else max(20, int(round(duration * FPS_VAL)))
 
 # ============================================================
 # 1. Reset Scene & Enable Addons
 # ============================================================
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
-# Pastikan glTF importer aktif setelah read_factory_settings
 if not hasattr(bpy.ops.import_scene, "gltf"):
     import addon_utils
     addon_utils.enable("io_scene_gltf2", default_set=True)
@@ -60,11 +59,15 @@ scene.render.fps = FPS_VAL
 scene.render.resolution_x = WIDTH
 scene.render.resolution_y = HEIGHT
 scene.render.resolution_percentage = 100
+if hasattr(scene.render, "use_persistent_data"):
+    scene.render.use_persistent_data = True
 
-# Pilih render engine
+# Pilih render engine yang kompatibel
 available_engines = {e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
 if requested_engine == "cycles":
     scene.render.engine = "CYCLES"
+elif requested_engine == "workbench" and "BLENDER_WORKBENCH" in available_engines:
+    scene.render.engine = "BLENDER_WORKBENCH"
 else:
     if "BLENDER_EEVEE_NEXT" in available_engines:
         scene.render.engine = "BLENDER_EEVEE_NEXT"
@@ -73,7 +76,7 @@ else:
     else:
         scene.render.engine = "CYCLES"
 
-# Output settings: jika OUTPUT_PATH berakhiran .mp4 -> FFMPEG, selainnya -> PNG sequence
+# Output format
 if OUTPUT_PATH.lower().endswith(".mp4"):
     os.makedirs(os.path.dirname(os.path.abspath(OUTPUT_PATH)), exist_ok=True)
     scene.render.image_settings.file_format = 'FFMPEG'
@@ -87,11 +90,13 @@ else:
     os.makedirs(OUTPUT_PATH, exist_ok=True)
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.color_mode = 'RGB'
+    scene.render.image_settings.compression = 15
     scene.render.filepath = os.path.join(OUTPUT_PATH, "frame_")
     scene.render.use_file_extension = True
 
 
 def set_principled_material(mat, base_color, roughness=0.85):
+    mat.diffuse_color = base_color
     mat.use_nodes = True
     bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf:
@@ -151,6 +156,7 @@ env_cfg = ENVIRONMENTS.get(environment, ENVIRONMENTS["outdoor_courtyard"])
 
 world = bpy.data.worlds.new("World")
 scene.world = world
+world.color = env_cfg["sky_bottom"]
 world.use_nodes = True
 nodes = world.node_tree.nodes
 links = world.node_tree.links
@@ -170,7 +176,7 @@ links.new(grad_node.outputs["Fac"], ramp_node.inputs["Fac"])
 links.new(ramp_node.outputs["Color"], bg_node.inputs["Color"])
 links.new(bg_node.outputs["Background"], out_node.inputs["Surface"])
 
-bg_node.inputs["Strength"].default_value = 1.4
+bg_node.inputs["Strength"].default_value = 1.2 if scene.render.engine == "CYCLES" else 1.4
 ramp_node.color_ramp.elements[0].color = (*env_cfg["sky_bottom"], 1)
 ramp_node.color_ramp.elements[1].color = (*env_cfg["sky_top"], 1)
 
@@ -201,7 +207,7 @@ if env_cfg["has_walls"]:
 
 
 # ============================================================
-# 3. Import GLB Character(s) + Find Limbs + Grounding
+# 3. Import GLB Character(s) + Sync Material Diffuse + Rig
 # ============================================================
 def get_mesh_bounds(objects):
     min_z = float("inf")
@@ -265,6 +271,15 @@ def import_character(char_name, position=(0, 0, 0)):
             obj.rotation_euler = obj.rotation_quaternion.to_euler("XYZ") if obj.rotation_mode == "QUATERNION" else obj.rotation_euler
             obj.rotation_mode = "XYZ"
 
+    # Sync Base Color dari Principled BSDF ke diffuse_color (untuk mode Workbench)
+    for obj in new_objects:
+        if obj.type == "MESH" and obj.data:
+            for mat in obj.data.materials:
+                if mat and mat.use_nodes and mat.node_tree:
+                    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                    if bsdf and "Base Color" in bsdf.inputs:
+                        mat.diffuse_color = tuple(bsdf.inputs["Base Color"].default_value)
+
     parts = {}
     part_keywords = {
         "head": ["kepala", "head"],
@@ -293,7 +308,7 @@ for i, ec in enumerate(extra_characters):
     extra_char_rigs.append(ec_rig)
 
 # ============================================================
-# 4. Lighting Setup
+# 4. Lighting Setup (Hemat di CPU Cycles)
 # ============================================================
 bpy.ops.object.light_add(type='SUN', location=(4, -3, 8))
 sun = bpy.context.active_object
@@ -301,19 +316,13 @@ sun.data.energy = 3.2
 sun.data.color = (1.0, 0.96, 0.9)
 sun.rotation_euler = (math.radians(50), math.radians(15), math.radians(-30))
 
-bpy.ops.object.light_add(type='AREA', location=(-3, -4, 4))
-fill = bpy.context.active_object
-fill.data.energy = 120
-fill.data.size = 5
-fill.data.color = (0.75, 0.85, 1.0)
-fill.rotation_euler = (math.radians(60), 0, math.radians(45))
-
-bpy.ops.object.light_add(type='SPOT', location=(0, 5, 5))
-rim = bpy.context.active_object
-rim.data.energy = 220
-rim.data.color = (1.0, 0.9, 0.75)
-rim.data.spot_size = math.radians(60)
-rim.rotation_euler = (math.radians(-45), 0, math.radians(180))
+if scene.render.engine != "CYCLES":
+    bpy.ops.object.light_add(type='AREA', location=(-3, -4, 4))
+    fill = bpy.context.active_object
+    fill.data.energy = 120
+    fill.data.size = 5
+    fill.data.color = (0.75, 0.85, 1.0)
+    fill.rotation_euler = (math.radians(60), 0, math.radians(45))
 
 # ============================================================
 # 5. Camera Setup & Tracking Target
@@ -360,7 +369,7 @@ def animate_camera(cam_obj, motion_type, frames):
         cam_obj.location = (-2.0, -4.8, 1.7)
         cam_obj.keyframe_insert(data_path="location", frame=frames)
     elif motion_type == "orbit":
-        step = max(1, frames // 16)
+        step = max(1, frames // 12)
         for f in range(1, frames + 1, step):
             angle = (f / frames) * math.radians(40) - math.radians(20)
             radius = 5.0
@@ -410,7 +419,7 @@ def animate_character(char_rig, action_name, frames):
         up_axis = (inv_world @ Vector((0.0, 0.0, 1.0))).normalized()
         part_axes[k] = (right_axis, fwd_axis, up_axis)
 
-    step = max(1, FPS_VAL // 10)
+    step = max(1, FPS_VAL // 8)
 
     for f in range(1, frames + 1, step):
         t = (f - 1) / max(1, frames - 1)
@@ -549,7 +558,7 @@ elif environment in ("school_hallway", "night_city"):
         prop.data.materials.append(prop_mat)
 
 # ============================================================
-# 8. Engine-Specific Performance Settings
+# 8. Engine-Specific Ultra-Fast CPU Settings
 # ============================================================
 if scene.render.engine == "CYCLES":
     if not hasattr(scene, "cycles"):
@@ -557,43 +566,53 @@ if scene.render.engine == "CYCLES":
         addon_utils.enable("cycles", default_set=True)
     cycles_cfg = getattr(scene, "cycles", None)
     if cycles_cfg:
-        if hasattr(cycles_cfg, "device"):
-            cycles_cfg.device = "CPU"
-        if hasattr(cycles_cfg, "samples"):
-            cycles_cfg.samples = 6
-        if hasattr(cycles_cfg, "use_adaptive_sampling"):
-            cycles_cfg.use_adaptive_sampling = True
-        if hasattr(cycles_cfg, "adaptive_threshold"):
-            cycles_cfg.adaptive_threshold = 0.06
-        if hasattr(cycles_cfg, "max_bounces"):
-            cycles_cfg.max_bounces = 2
-        if hasattr(cycles_cfg, "diffuse_bounces"):
-            cycles_cfg.diffuse_bounces = 1
-        if hasattr(cycles_cfg, "glossy_bounces"):
-            cycles_cfg.glossy_bounces = 1
-        if hasattr(cycles_cfg, "transmission_bounces"):
-            cycles_cfg.transmission_bounces = 0
-        if hasattr(cycles_cfg, "transparent_max_bounces"):
-            cycles_cfg.transparent_max_bounces = 2
-        if hasattr(cycles_cfg, "use_denoising"):
-            cycles_cfg.use_denoising = False
+        for attr, val in [
+            ("device", "CPU"),
+            ("samples", 3),
+            ("use_adaptive_sampling", False),
+            ("max_bounces", 0),
+            ("diffuse_bounces", 0),
+            ("glossy_bounces", 0),
+            ("transmission_bounces", 0),
+            ("volume_bounces", 0),
+            ("transparent_max_bounces", 1),
+            ("use_denoising", False),
+        ]:
+            if hasattr(cycles_cfg, attr):
+                setattr(cycles_cfg, attr, val)
+
+elif scene.render.engine == "BLENDER_WORKBENCH":
+    world.use_nodes = False
+    world.color = env_cfg["sky_bottom"]
+    shading = scene.display.shading
+    for attr, val in [
+        ("light", "STUDIO"),
+        ("color_type", "MATERIAL"),
+        ("background_type", "WORLD"),
+        ("show_shadows", True),
+        ("show_object_outline", True),
+        ("show_cavity", True),
+    ]:
+        if hasattr(shading, attr):
+            setattr(shading, attr, val)
+
 else:
     eevee = getattr(scene, "eevee", None)
     if eevee:
-        if hasattr(eevee, "taa_render_samples"):
-            eevee.taa_render_samples = 16
-        if hasattr(eevee, "use_bloom"):
-            eevee.use_bloom = True
-            eevee.bloom_threshold = 0.8
-            eevee.bloom_intensity = 0.25
+        for attr, val in [
+            ("taa_render_samples", 4),
+            ("use_raytracing", False),
+            ("use_taa_reprojection", False),
+            ("shadow_step_count", 2),
+            ("gi_diffuse_bounces", 0),
+            ("use_bloom", False),
+        ]:
+            if hasattr(eevee, attr):
+                setattr(eevee, attr, val)
 
 # ============================================================
 # 9. RENDER!
 # ============================================================
-print(f"🎬 Rendering {total_frames} frames at {WIDTH}x{HEIGHT} {FPS_VAL}fps via {scene.render.engine}...")
-print(f"   Character: {character_name}, Action: {animation_action}, Parts: {list(main_char['parts'].keys())}")
-print(f"   Environment: {environment}, Camera: {camera_motion}")
-print(f"   Output: {scene.render.filepath}")
-
+print(f"🎬 Rendering {total_frames} frames at {WIDTH}x{HEIGHT} {FPS_VAL}fps via {scene.render.engine}...", flush=True)
 bpy.ops.render.render(animation=True)
-print(f"✅ Render complete: {OUTPUT_PATH}")
+print(f"✅ Render complete: {OUTPUT_PATH}", flush=True)

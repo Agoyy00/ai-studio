@@ -106,11 +106,12 @@ jobs:
 
       - name: 🚀 Jalankan Tim Karyawan AI Studio (3D Animation Pipeline)
         env:
+          PYTHONUNBUFFERED: "1"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || '9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0' }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '6690751848' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          python studio.py \
+          python -u studio.py \
             --mode "${{ github.event.inputs.mode || 'series' }}" \
             --series-id "${{ github.event.inputs.series_id || 'aura_kosong' }}" \
             --topic "${{ github.event.inputs.topic }}" \
