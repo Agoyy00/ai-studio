@@ -113,9 +113,11 @@ class AnimatorAgent:
                 "extra_characters": extra_chars,
             })
 
-            # Run Blender headless
+            # Run Blender headless with software OpenGL fallback for GitHub Actions CPU
+            env = os.environ.copy()
+            env["LIBGL_ALWAYS_SOFTWARE"] = "1"
             cmd = [
-                "xvfb-run", "-a",
+                "xvfb-run", "-a", "-s", "-screen 0 1280x1280x24",
                 "blender", "--background", "--python", self.render_script,
                 "--",
                 scene_json,
@@ -129,9 +131,10 @@ class AnimatorAgent:
             try:
                 result = subprocess.run(
                     cmd,
+                    env=env,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
-                    timeout=180  # Max 3 menit per scene
+                    timeout=240  # Max 4 menit per scene
                 )
 
                 sc_copy = dict(sc)

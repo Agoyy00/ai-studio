@@ -79,7 +79,7 @@ jobs:
       - name: 🎨 Install Blender & Xvfb (3D Rendering Engine)
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender xvfb fonts-dejavu-core fonts-liberation
+          sudo apt-get install -y blender xvfb libgl1-mesa-dri mesa-utils fonts-dejavu-core fonts-liberation
           blender --version
           echo "✅ Blender + Xvfb installed for headless 3D rendering"
 
