@@ -1,12 +1,13 @@
 # AI Script, QA & Voice Studio
 
-Studio otomatis untuk memproduksi **5 paket naskah cerita pendek berdurasi 1–2 menit** (**4 Naskah Standalone + 1 Naskah Series ber-Part / Full Arc**) lengkap dengan **Script QA**, **Hook 3 Detik**, **Konsep Visual**, **Prompt AI Video siap tap-copy**, dan **Audio Voiceover MP3 jernih**, dikirim langsung ke **Telegram**.
+Studio otomatis untuk memproduksi **3 paket naskah cerita pendek berdurasi 1–2 menit** (**2 Naskah Standalone Dual-Format + 1 Naskah Series ber-Part / Full Arc**) lengkap dengan **Script QA**, **Hook 3 Detik**, **Konsep Visual**, **Prompt AI Video siap tap-copy**, dan **Audio Voiceover MP3 jernih**, dikirim langsung ke **Telegram**.
 
 ## ✨ Fitur Utama
-- **Paket 4 Standalone + 1 Series (Total 5 Naskah/Batch):**
-  - **4 Standalone** (~1–1.5 menit): *Misteri Sci-Fi, Komedi Absurd, Thriller Sekolah/Kantor, Drama Twist* anti-duplikat.
+- **Paket 2 Standalone (2 Arah Berbeda) + 1 Series (Total 3 Naskah/Batch):**
+  - **Standalone Arah 1 — POV Orang Pertama (`"Gue"`):** Gaya cepat & enerjik (*Misteri Sci-Fi, Komedi Absurd, Plot Twist*) anti-duplikat.
+  - **Standalone Arah 2 — Narator Orang Ketiga (`"Nyeritain Seseorang"`):** Gaya narator sinematik dengan latar dunia lebih luas (*Thriller Psikologis, Survival Laut/Tambang, Drama Karma, Misteri Profesi & Sejarah*).
   - **1 Naskah Series** (~1.3–2 menit): Bisa dikirim **ber-Part bersambung** setiap 2 hari (`Part 1 -> Part 2 -> ...`) memakai teknik psikologi *Zeigarnik Open Loop & Cliffhanger*, atau **panjang utuh sekaligus** (`full_arc`) lewat input manual workflow.
-- **Agent Script QA (`agents/script_qa.py`):** Menilai & memoles setiap naskah (Skor `0–100`) untuk menjamin Hook 3 detik tajam, durasi 1–2 menit (10–12 adegan, >= 160 kata), eskalasi ketegangan, cliffhanger psikologis pada Series, dan detail prompt AI video.
+- **Agent Script QA (`agents/script_qa.py`):** Menilai & memoles setiap naskah (Skor `0–100`) untuk menjamin Hook 3 detik tajam, durasi 1–2 menit (10–12 adegan, >= 160 kata), konsistensi sudut pandang (POV vs Narator), eskalasi ketegangan, cliffhanger psikologis pada Series, dan detail prompt AI video.
 - **Voiceover MP3 Utuh (`Edge-TTS`):** Menggabungkan seluruh adegan tiap naskah menjadi 1 file `.mp3` jernih dengan jeda `0.30s` & timestamp `[MM:SS–MM:SS]`, dikirim lewat `sendAudio` Telegram.
 - **Jadwal Otomatis Jam 06:00 WIB (2 Hari Sekali):** Berjalan otomatis lewat GitHub Actions (`23:00 UTC`) dengan gate tanggal anchor `2026-11-26` WIB dan auto-commit progres serial di `history/series_state.json`.
 

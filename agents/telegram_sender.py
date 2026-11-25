@@ -2,10 +2,11 @@ import html
 import os
 import time
 import requests
+from config import STANDALONE_FORMAT_META, STANDALONE_FORMAT_POV
 
 
 class TelegramSenderAgent:
-    """Karyawan AI: Pengirim Paket 5 Naskah (4 Standalone + 1 Series) & Voiceover MP3 ke Telegram"""
+    """Karyawan AI: Pengirim Paket 3 Naskah (2 Standalone Dual-Arah + 1 Series) & Voiceover MP3 ke Telegram"""
 
     def __init__(self, bot_token: str = None, chat_id: str = None):
         self.role = "Telegram Dispatcher"
@@ -67,12 +68,16 @@ class TelegramSenderAgent:
 
     def send_batch_summary(self, scripts_preview: list, wib_date_label: str) -> bool:
         lines = [
-            f"☀️ <b>AI STUDIO — PAKET {len(scripts_preview)} NASKAH (1–2 MENIT) &amp; VOICEOVER</b>",
+            f"☀️ <b>AI STUDIO — PAKET {len(scripts_preview)} NASKAH (DUAL-ARAH + SERIES) &amp; VOICEOVER</b>",
             f"📅 <i>{html.escape(wib_date_label)}</i>\n",
-            "Semua naskah sudah melewati <b>Script QA</b> (Hook 3 Detik, Konsep Visual, Durasi 1–2m &amp; Prompt Tap-Copy siap pakai untuk AI Video luar):\n",
+            "Format kiriman: <b>POV Orang Pertama (\"Gue\")</b> + <b>Narator Orang Ketiga</b> + <b>Serial Bersambung</b>. Semua lolos <b>Script QA</b> siap produksi video AI:\n",
         ]
         for idx, item in enumerate(scripts_preview, start=1):
-            tag = "📺 SERIES" if item.get("is_series") else "🎬 STANDALONE"
+            if item.get("is_series"):
+                tag = "📺 SERIES"
+            else:
+                fmt = item.get("story_format", STANDALONE_FORMAT_POV)
+                tag = STANDALONE_FORMAT_META.get(fmt, {}).get("badge", "🎬 STANDALONE")
             lines.append(f"<b>{idx}. [{tag}] {html.escape(item['title'])}</b> — <i>{html.escape(item['niche'])}</i>")
         return self.send_html("\n".join(lines))
 
@@ -91,7 +96,11 @@ class TelegramSenderAgent:
         word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
 
         is_series = bool(script_data.get("is_series"))
-        badge = "📺 SERIAL BER-PART" if is_series else "🎬 STANDALONE"
+        if is_series:
+            badge = "📺 SERIAL FULL STORY" if script_data.get("series_format") == "full_arc" else "📺 SERIAL BER-PART"
+        else:
+            fmt = script_data.get("story_format", STANDALONE_FORMAT_POV)
+            badge = STANDALONE_FORMAT_META.get(fmt, {}).get("badge", "🎬 STANDALONE")
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
 
         header = [

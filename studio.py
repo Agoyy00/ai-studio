@@ -29,8 +29,8 @@ def is_scheduled_delivery_day(now_wib: datetime) -> tuple:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="AI Studio - 5 Scripts (1-2m + Series + QA) & Voiceover Studio")
-    parser.add_argument("--count", type=int, default=DEFAULT_BATCH_COUNT, help="Total naskah per kiriman (default: 5 = 4 standalone + 1 series)")
+    parser = argparse.ArgumentParser(description="AI Studio - 3 Scripts (2 Dual-Scope Standalone + 1 Series + QA) & Voiceover Studio")
+    parser.add_argument("--count", type=int, default=DEFAULT_BATCH_COUNT, help="Total naskah per kiriman (default: 3 = 2 standalone beda arah + 1 series)")
     parser.add_argument("--topic", type=str, default="", help="Topik khusus opsional untuk standalone")
     parser.add_argument("--voice", type=str, default="auto", help="Preset voiceover (auto / male_energetic / ...)")
     parser.add_argument("--series-format", type=str, default="per_part", choices=["per_part", "full_arc"], help="Format naskah series: per_part (bersambung tiap kiriman) atau full_arc (panjang utuh sekaligus)")
@@ -43,7 +43,7 @@ def main():
     wib_label = now_wib.strftime("%d %b %Y, %H:%M WIB")
 
     print("=" * 68, flush=True)
-    print(f"🎙️ AI SCRIPT, QA & VOICE STUDIO (1-2m + SERIES) | {wib_label}", flush=True)
+    print(f"🎙️ AI SCRIPT, QA & VOICE STUDIO (3 NASKAH: 2 ARAH + SERIES) | {wib_label}", flush=True)
     print("=" * 68, flush=True)
 
     history_mgr = HistoryManager()
@@ -81,7 +81,12 @@ def main():
 
     series_state = history_mgr.load_series_state() if include_series else None
     summary_items = [
-        {"title": idea["title"], "niche": idea["niche"], "is_series": False}
+        {
+            "title": idea["title"],
+            "niche": idea["niche"],
+            "is_series": False,
+            "story_format": idea.get("format", "pov_first"),
+        }
         for idea in standalone_ideas
     ]
     if include_series and series_state:

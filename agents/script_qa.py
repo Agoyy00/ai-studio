@@ -1,6 +1,8 @@
 import re
 from config import (
     MIN_QA_PASS_SCORE,
+    STANDALONE_FORMAT_NARRATOR,
+    STANDALONE_FORMAT_POV,
     TARGET_MAX_DURATION_SEC,
     TARGET_MIN_DURATION_SEC,
     TARGET_MIN_SCENES,
@@ -10,14 +12,15 @@ from agents.llm_client import LLMClient
 
 
 class ScriptQAAgent:
-    """Karyawan AI: Head of Script QA (Quality Assurance Naskah & Psikologi Penonton)
+    """Karyawan AI: Head of Script QA (Quality Assurance Naskah, Konsistensi Format & Psikologi Penonton)
 
     Memastikan setiap naskah memenuhi standar tinggi:
     1. Hook 3 detik pertama nendang (bukan pembuka klise)
     2. Durasi tepat di rentang 1 - 2 menit (60 - 125 detik, >= 160 kata, >= 10 adegan)
     3. Ada konflik bereskalasi & psikologi open-loop/cliffhanger (wajib pada Series)
-    4. Prompt AI video berbahasa Inggris detail, konsisten karakter, tanpa bocor teks Indo
-    5. Jika skor < MIN_QA_PASS_SCORE, otomatis diperbaiki sebelum masuk Voiceover!
+    4. Konsisten sudut pandang: POV Orang Pertama ('gue') atau Narator Orang Ketiga ('ia'/'dia'/nama tokoh)
+    5. Prompt AI video berbahasa Inggris detail, konsisten karakter, tanpa bocor teks Indo
+    6. Jika skor < MIN_QA_PASS_SCORE, otomatis diperbaiki sebelum masuk Voiceover!
     """
 
     def __init__(self, llm_client: LLMClient = None):
@@ -36,6 +39,7 @@ class ScriptQAAgent:
         scenes = script_data.get("scenes", [])
         is_series = bool(script_data.get("is_series"))
         series_format = script_data.get("series_format", "per_part")
+        story_format = script_data.get("story_format", STANDALONE_FORMAT_POV)
         words, est_sec = self._estimate_duration_seconds(scenes)
 
         issues = []
@@ -45,8 +49,14 @@ class ScriptQAAgent:
         hook_text = scenes[0].get("voiceover", "").strip() if scenes else ""
         weak_openers = ("halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang")
         hook_words = len(hook_text.split())
+        hook_signals = (
+            "!", "?", "kecuali", "tiba-tiba", "minus", "mati", "terlarang",
+            "rahasia", "aneh", "gila", "bohong", "hilang", "jam", "jangan",
+            "tak pernah", "mustahil", "tenggelam", "terbakar", "tersembunyi",
+            "sendirian", "terkunci", "darurat", "berhenti", "bukan",
+        )
         if hook_words >= 10 and not hook_text.lower().startswith(weak_openers):
-            if any(w in hook_text.lower() for w in ("!", "?", "kecuali", "tiba-tiba", "minus", "mati", "terlarang", "rahasia", "aneh", "gila", "bohong", "hilang", "jam", "jangan")):
+            if any(w in hook_text.lower() for w in hook_signals):
                 score += 25
             else:
                 score += 18
@@ -67,15 +77,13 @@ class ScriptQAAgent:
 
         # 3. Eskalasi Konflik & Nilai Cerita (20 poin)
         full_vo = " ".join(sc.get("voiceover", "") for sc in scenes).lower()
-        tension_hits = sum(
-            1
-            for kw in (
-                "tapi", "tiba-tiba", "mendadak", "panik", "rahasia", "gila",
-                "ternyata", "kaget", "bahaya", "aneh", "kutukan", "meledak",
-                "hancur", "mengancam", "berubah", "nekat", "terkejut",
-            )
-            if kw in full_vo
+        tension_kws = (
+            "tapi", "namun", "tiba-tiba", "mendadak", "panik", "rahasia", "gila",
+            "ternyata", "kaget", "bahaya", "aneh", "kutukan", "meledak", "hancur",
+            "mengancam", "berubah", "nekat", "nekad", "terkejut", "terungkap",
+            "terjebak", "gelap", "mengerikan", "membeku", "nyawa", "hilang",
         )
+        tension_hits = sum(1 for kw in tension_kws if kw in full_vo)
         if tension_hits >= 3:
             score += 20
         elif tension_hits >= 1:
@@ -95,7 +103,8 @@ class ScriptQAAgent:
                 score += 5
                 issues.append("Ending Series Part kurang menggantung (wajib dipotong di puncak cliffhanger agar penonton penasaran!).")
         else:
-            if "?" in last_vo or any(w in last_vo.lower() for w in ("komentar", "komen", "menurut", "pilih", "berani", "kalian")):
+            cta_markers = ("komentar", "komen", "menurut", "pilih", "berani", "kalian", "posisi", "pilihan", "percaya")
+            if "?" in last_vo or any(w in last_vo.lower() for w in cta_markers):
                 score += 15
             else:
                 score += 8
@@ -106,7 +115,7 @@ class ScriptQAAgent:
         valid_prompts = 0
         for sc in scenes:
             vp = sc.get("visual_prompt", "")
-            # Pastikan prompt Inggris detail (> 8 kata)
+            # Pastikan prompt Inggris detail (>= 10 kata)
             if len(vp.split()) >= 10:
                 valid_prompts += 1
         prompt_ratio = valid_prompts / max(1, len(scenes))
@@ -119,9 +128,16 @@ class ScriptQAAgent:
             score += 4
             issues.append("Prompt visual terlalu pendek untuk dipakai di AI video generator.")
 
+        # Penalti konsistensi format apabila naskah Narator Orang Ketiga bocor kata ganti orang pertama
+        if (not is_series) and story_format == STANDALONE_FORMAT_NARRATOR:
+            if re.search(r"\b(gue|aku)\b", full_vo):
+                score = max(0, score - 12)
+                issues.append("Naskah berformat Narator Orang Ketiga masih memakai kata ganti 'gue'/'aku'; wajib ubah menjadi sudut pandang orang ketiga ('ia'/'dia'/nama tokoh).")
+
+        final_score = max(0, min(100, score))
         return {
-            "score": min(100, score),
-            "passed": score >= MIN_QA_PASS_SCORE,
+            "score": final_score,
+            "passed": final_score >= MIN_QA_PASS_SCORE and not any("Narator Orang Ketiga" in i for i in issues),
             "est_duration_sec": est_sec,
             "word_count": words,
             "scene_count": len(scenes),
@@ -132,6 +148,7 @@ class ScriptQAAgent:
         """Menjalankan audit QA dan memperbaiki naskah bila belum memenuhi standar."""
         report = self.evaluate(script_data)
         title = script_data.get("title", "Naskah")
+        story_format = script_data.get("story_format", STANDALONE_FORMAT_POV)
         print(
             f"   🔍 [Script QA]: '{title}' -> Skor {report['score']}/100 "
             f"(~{report['est_duration_sec']}s, {report['word_count']} kata, {report['scene_count']} adegan)",
@@ -141,8 +158,14 @@ class ScriptQAAgent:
         # Jika skor belum lulus dan AI aktif -> minta AI perbaiki persis bagian yang dikritik QA
         if not report["passed"] and allow_ai:
             issues_str = "; ".join(report["issues"])
-            print(f"   🛠️ [Script QA]: Skor < {MIN_QA_PASS_SCORE}, memoles ulang via AI ({issues_str})...", flush=True)
+            print(f"   🛠️ [Script QA]: Perbaikan via AI ({issues_str})...", flush=True)
             is_series = bool(script_data.get("is_series"))
+            is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
+            pov_style_rule = (
+                "Sudut pandang NARATOR ORANG KETIGA ('ia'/'dia'/nama tokoh, DILARANG pakai 'gue'/'aku' di narasi!), gaya cerita film thriller/drama/survival dewasa."
+                if is_narrator
+                else "Sudut pandang POV orang pertama santai ('gue', 'lu', 'tiba-tiba')."
+            )
             series_rule = (
                 "Ini adalah NASKAH SERIES: gunakan teknik psikologi Zeigarnik Effect (open loop misteri baru sebelum pertanyaan lama tuntas) dan potong Adegan terakhir tepat di puncak CLIFFHANGER ekstrem agar penonton wajib nonton Part berikutnya!"
                 if (is_series and script_data.get("series_format", "per_part") == "per_part")
@@ -155,7 +178,7 @@ class ScriptQAAgent:
                 f"Konsep Visual: {script_data.get('visual_concept', '')}\n"
                 f"Adegan saat ini (JSON): {script_data.get('scenes', [])}\n\n"
                 f"Target wajib:\n"
-                f"1. Tepat 10 sampai 12 adegan; tiap adegan voiceover 16-24 kata Indonesia POV ('gue', 'lu', 'tiba-tiba') agar total durasi 1 - 2 MENIT (180-250 kata).\n"
+                f"1. Tepat 10 sampai 12 adegan; tiap adegan voiceover 16-24 kata Bahasa Indonesia agar total durasi 1 - 2 MENIT (180-250 kata). {pov_style_rule}\n"
                 f"2. Adegan 1 HARUS hook 3 detik yang bikin penonton langsung penasaran.\n"
                 f"3. {series_rule}\n"
                 f"4. Pertahankan & detailkan 'visual_prompt' BAHASA INGGRIS setiap adegan (shot kamera, lighting, aksi karakter).\n"

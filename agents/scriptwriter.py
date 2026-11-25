@@ -1,7 +1,8 @@
+from config import STANDALONE_FORMAT_NARRATOR, STANDALONE_FORMAT_POV
 from agents.llm_client import LLMClient
 
 
-# Bank 15 naskah terkurasi lengkap (10-11 adegan/cerita ~75-90 detik / 1.2-1.5 menit)
+# Bank 23 naskah terkurasi lengkap (15 POV "Gue" + 8 Narator Orang Ketiga, ~75-90 detik / 1.2-1.5 menit)
 CURATED_STORY_VAULT = {
     "aura_kosong": {
         "character_sheet": "Raka, an Indonesian teenage boy with messy black hair, oversized white hoodie",
@@ -262,6 +263,143 @@ CURATED_STORY_VAULT = {
             ("Sekarang gue naruh kotak hitam ini di depan mata lu. Kalau beneran dapet tawaran kayak gini, lu berani jual berapa tahun umur lu?", "intense moral-dilemma close-up pushing sleek black box toward viewer camera"),
         ],
     },
+    # === 8 NASKAH NARATOR ORANG KETIGA ("Nyeritain Seseorang" — Sinematik, Latar Luas & Dewasa) ===
+    "mercusuar_terakhir": {
+        "character_sheet": "Pak Darma, a weathered 58-year-old Indonesian lighthouse keeper wearing a thick yellow rain slicker and knit cap",
+        "hook_3s": "Selama tiga puluh tahun menjaga pulau karang sendirian, malam itu Pak Darma menerima sinyal darurat kapal yang sudah tenggelam di tahun sembilan empat!",
+        "visual_concept": "Sinematik badai lautan ganas di pulau karang malam hari; cahaya hangat lentera mercusuar beradu kabut biru es dan bangkai kapal berkarat raksasa.",
+        "scenes": [
+            ("Selama tiga puluh tahun menjaga menara mercusuar sendirian, malam itu Pak Darma melihat sinyal SOS dari kapal yang sudah tenggelam tiga dekade silam!", "dramatic wide shot of lonely stone lighthouse battered by towering dark ocean waves under lightning storm"),
+            ("Hujan badai menghantam kaca menara setebal kepalan tangan saat pria tua itu membungkuk menatap lautan hitam lewat teropong kuningan tuanya.", "intense close-up of grizzled lighthouse keeper peering through brass telescope amidst rain streaks"),
+            ("Di balik tirai kabut sekitar dua mil dari karang tajam, berkedip lampu sorot putih tepat tiga kali pendek, tiga panjang, tiga pendek secara teratur.", "ominous distant seascape shot showing faint Morse code light pulsing rhythmically through thick sea mist"),
+            ("Jantung Pak Darma berdegup kencang ketika mengecek buku catatan maritim berdebu dan menemukan pola lampu itu persis milik kapal penumpang Nusantara yang hilang!", "moody dim lantern desk close-up trembling fingers tracing faded handwritten 1994 ship registry"),
+            ("Namun radio pantai sudah mati terputus badai sejak sore, sementara siluet lambung baja raksasa perlahan muncul meluncur langsung menuju gugusan karang mematikan.", "epic suspense shot revealing ghostly rusted hull emerging silently out of churning mist toward jagged rocks"),
+            ("Jika lampu mercusuar tetap dibiarkan berputar normal, arah sorotnya justru bisa membutakan juru mudi atau membelokkan kapal tepat ke celah jurang batu.", "tense medium shot inside lighthouse lantern room watching spinning Fresnel lens cast blinding beams"),
+            ("Dengan napas memburu, Pak Darma nekad mematikan motor pemutar otomatis lalu menggeser cermin seberat dua ratus kilogram memakai tenaga tangannya sendiri!", "gritty strained close-up of weathered hands pulling rusted iron lever amidst flying oil sparks"),
+            ("Tepat lima meter sebelum lambung kapal menyentuh batu karang, sorot suar darurat berhasil menyorot alur selat dalam... lalu seluruh badan kapal menghilang jadi kabut!", "breathtaking supernatural climax as golden beam illuminates empty churning sea where ship stood seconds earlier"),
+            ("Keesokan paginya laut kembali tenang, tetapi di tangga batu dermaga Pak Darma menemukan pelampung tua bertuliskan Nusantara sembilan empat yang masih basah garam.", "quiet atmospheric morning wide shot standing puzzled beside rusted antique lifebuoy on misty pier steps"),
+            ("Ternyata malam itu bukan cuma menyelamatkan roh masa lalu, tapi menepati janji terakhir pada kakaknya di kapal tersebut. Berani jaga mercusuar sendirian?", "reflective closing portrait looking calmly out toward calm sunlit horizon"),
+        ],
+    },
+    "tukang_jam_stasiun": {
+        "character_sheet": "Pak Hendra, a gentle 65-year-old Indonesian watchmaker wearing brass spectacles and tweed vest inside a vintage train station",
+        "hook_3s": "Setiap kali Pak Hendra memutar mundur jarum jam menara stasiun itu satu menit, seluruh kereta ekspres di rel ikut berhenti di udara!",
+        "visual_concept": "Film animasi nostalgia bernuansa senja keemasan klasik; detail makro roda gigi kuningan raksasa berpadu ketegangan di peron kereta api.",
+        "scenes": [
+            ("Selama empat puluh tahun merawat menara jam stasiun kota kecil, Pak Hendra menyimpan rahasia gila: jarum kuningan raksasa itu ternyata mengendalikan waktu seluruh kereta!", "warm nostalgic close-up adjusting intricate spinning brass clockwork gears bathed in golden sunset"),
+            ("Penemuan tak masuk akal itu terjadi secara tidak sengaja saat ia menahan paksa roda gigi detik demi membantu seorang ibu hamil mengejar gerbong terakhir.", "gentle emotional medium shot watching clock hands freeze smoothly while passengers pause mid-stride below"),
+            ("Sejak sore itu, ia bersumpah tidak akan pernah menyalahgunakan keajaiban kuno menara jam tersebut kecuali nyawa manusia benar-benar berada di ujung bahaya.", "solemn close-up wiping antique glass pocket watch calmly inside dusty wooden tower workshop"),
+            ("Namun petang ini tepat pukul lima kurang dua menit, telegram darurat berbunyi nyaring di meja petugas: jembatan baja di kilometer empat belas baru saja runtuh!", "tense dramatic railway telegraph close-up flashing urgent crimson paper note beside vibrating clock"),
+            ("Masalahnya, kereta ekspres malam penuh ratusan keluarga sudah terlanjur melesat keluar dari tikungan bukit dan mustahil menerima sinyal rem tepat waktu!", "panicked wide view looking down from tower window as dark steam train speeds toward valley"),
+            ("Tanpa berpikir panjang, Pak Hendra melompat naik ke balok kayu tertinggi menara dan menarik rantai pemberat utama jam sekuat seluruh tenaganya!", "gritty action medium shot straining elderly arms around heavy rusted iron counterweight chain"),
+            ("Roda gigi raksasa menjerit nyaring memercikkan api biru hingga jari-jarinya berdarah, tetapi jarum menit akhirnya berhasil berhenti tepat di angka lima!", "intense dramatic macro shot of glowing antique gears locking tight amidst showering golden sparks"),
+            ("Sekejap seluruh penumpang, peluit kondektur, hingga asap lokomotif membeku diam memberi cukup celah bagi petugas peron berlari memasang suar merah darurat!", "spectacular wide railway vista bathed in frozen twilight dust as brave worker races down tracks"),
+            ("Saat Pak Hendra melepas rantai dengan napas tersengal, masinis langsung menarik rem darurat tepat tiga meter sebelum bibir jurang jembatan yang terputus.", "thrilling relief shot showing screeching train wheels halting safely inches from broken steel bridge"),
+            ("Keesokan harinya menara jam tua itu mati total selamanya untuk menebus keajaiban terakhirnya. Menurut kalian, pengorbanan Pak Hendra pantas dikenang sepanjang masa?", "touching warm closing shot showing smiling passengers gazing respectfully at silent sunlit clock tower"),
+        ],
+    },
+    "kurir_malam_alamat_kosong": {
+        "character_sheet": "Rian, a tired 24-year-old Indonesian night courier wearing a damp dark green jacket and open-face helmet",
+        "hook_3s": "Demi biaya obat adiknya malam itu, Rian nekad mengantar paket tunai bernilai tinggi ke rumah nomor tiga belas yang sudah hangus terbakar sepuluh tahun lalu!",
+        "visual_concept": "Thriller horor urban bernuansa malam pekat berkabut; kontras lampu motor tunggal di jalanan mati dengan reruntuhan rumah hangus.",
+        "scenes": [
+            ("Demi menebus resep obat adiknya sebelum fajar, Rian menerima order pengiriman larut malam ke komplek tua nomor tiga belas dengan bayaran lima kali lipat.", "gritty rainy midnight wide shot on solitary motorcycle illuminated by dim streetlight mist"),
+            ("Aplikasi peta di layar ponselnya terus berputar bingung saat ban motornya memasuki jalan berlubang yang tertutup ilalang setinggi pinggang orang dewasa.", "tense over-the-shoulder close-up of cracked glowing GPS screen flickering inside heavy fog"),
+            ("Warga warung di pertigaan sempat berteriak memperingatkan bahwa blok ujung itu sudah kosong tak berpenghuni sejak kebakaran mengerikan sepuluh tahun silam.", "eerie medium shot pausing at dark overgrown intersection flanked by boarded houses"),
+            ("Namun memikirkan adiknya yang menggigil demam di rumah kontrakan, Rian menarik napas panjang dan tetap memacu motor mendekati pagar besi berkarat.", "determined intense close-up gripping rain-soaked motorcycle handlebars moving slowly forward"),
+            ("Di balik gerbang yang setengah roboh berdiri bangunan dua lantai dengan dinding menghitam bekas jelaga api, gelap gulita tanpa satu pun bohlam menyala.", "chilling architectural thriller frame revealing charred skeletal ruins veiled in cold night mist"),
+            ("Anehnya, suara langkah kaki pelan tiba-tiba berderak dari balik jendela lantai satu yang pecah... diikuti ketukan tiga kali dari dalam pintu utama!", "suspenseful tight close-up turning helmet visor sharply toward shattered ground-floor window"),
+            ("Darah Rian mendadak terasa dingin saat pintu kayu rapuh itu berderit terbuka beberapa sentimeter, menyisakan celah gelap seukuran telapak tangan pucat.", "horrifying macro angle spotlighting pale motionless fingers resting silently on cracked doorframe edge"),
+            ("Dengan suara gemetar ia meletakkan kotak kardus bersegel di teras lalu melangkah mundur... sampai sebuah suara lirih berbisik: 'Terima kasih sudah tepat waktu.'", "dramatic shivering close-up backing hastily down mossy stone steps beneath swirling fog"),
+            ("Saat Rian menoleh dari atas jok motor sambil menyalakan mesin, seluruh rumah hangus itu kosong melompong... namun segepok uang tunai terikat rapi di keranjang depannya!", "shocking thriller reveal spotlighting neat stack of cash sitting inside wire basket beside empty ruins"),
+            ("Sampai pagi ini Rian gak pernah berani cerita ke siapa pun soal isi kotak itu. Kalo kalian butuh uang mendesak, berani ambil orderan tengah malam begini?", "ominous closing shot speeding away into brightening dawn highway looking anxiously in side mirror"),
+        ],
+    },
+    "pelukis_wajah_asing": {
+        "character_sheet": "Maya, a thoughtful 29-year-old Indonesian portrait artist wearing a mustard wool sweater and carrying a smudged charcoal sketchbook",
+        "hook_3s": "Setiap orang asing yang wajahnya tanpa sadar dilukis Maya di bangku pelabuhan tua selalu menghilang tanpa jejak... sampai pagi ini ia melukis suaminya sendiri!",
+        "visual_concept": "Drama misteri bergaya lukisan arang & cat minyak di pelabuhan berkabut pagi; transisi artistik antara goresan sketsa hitam-putih dan realita mencekam.",
+        "scenes": [
+            ("Di bangku kayu pelabuhan tua yang berkabut, tangan Maya punya kebiasaan aneh menggambar sketsa wajah orang asing sambil melamun tanpa melihat kertasnya.", "painterly atmospheric wide shot of young woman sketching intently on wooden dock beside misty sea"),
+            ("Awalnya ia mengira itu sekadar bakat alam biasa, hingga berita televisi malam menampilkan foto nelayan hilang yang persis sama dengan lukisannya kemarin pagi!", "shocked apartment living room close-up freezing with teacup in hand staring at evening news broadcast"),
+            ("Ketakutannya berubah jadi teror nyata ketika korban kedua dan ketiga di surat kabar kota ternyata juga orang-orang yang baru saja masuk ke buku sketsanya.", "tense desk montage flipping rapidly through haunted charcoal portraits matched beside clipped newspaper articles"),
+            ("Maya langsung melempar semua pensil arangnya ke dalam tempat sampah besi dan bersumpah tidak akan pernah lagi menyentuh kertas gambar seumur hidupnya.", "dramatic close-up slamming black charcoal pencils forcefully into metal trash bin under cold light"),
+            ("Namun keesokan subuh ia terbangun duduk tegak di meja makan dengan jemari penuh debu hitam arang... dan satu lembar sketsa basah keringat tergeletak di depannya!", "chilling pre-dawn bedroom thriller shot waking suddenly in cold sweat gripping trembling dark hands"),
+            ("Napas Maya seolah putus seketika saat menunduk melihat garis wajah tegas di kertas itu: pria berkacamata bulat yang sedang tersenyum adalah suaminya sendiri, Bram!", "heartbreaking horrified macro close-up illuminating crisp detailed charcoal portrait of loving husband"),
+            ("Di sebelah sketsa itu terdapat detail latar belakang yang tidak seharusnya ada — jam dinding stasiun kapal feri menunjukkan pukul tujuh lewat lima belas pagi.", "urgent over-the-shoulder focusing on faint background clock details drawn behind figure shoulders"),
+            ("Saat menoleh panik ke kamar tidur yang sudah kosong, pesan singkat masuk dari Bram: ia baru saja naik kapal penyeberangan pagi demi mengejar rapat mendadak!", "panicked sprinting shot checking empty hallway then slamming front door rushing outside"),
+            ("Maya mengebut menembus kabut dermaga dan menarik paksa lengan suaminya keluar dari antrean dek kapal... tepat lima menit sebelum kapal tersebut mengalami kebocoran mesin!", "emotional high-stakes dock climax clinging tightly to bewildered husband while distant ferry horn blares"),
+            ("Ternyata bakatnya bukanlah kutukan pembawa sial, melainkan peringatan terakhir untuk menyelamatkan nyawa. Kalau dikasih firasat lewat mimpi atau lukisan, bakal kalian percaya?", "touching calm sunlit harbor shot holding trembling husband hand while watching distant mist clear"),
+        ],
+    },
+    "masinis_kereta_terakhir": {
+        "character_sheet": "Bagus, a sharp-eyed 36-year-old Indonesian train driver wearing crisp dark blue railway uniform and headset",
+        "hook_3s": "Gerbong paling belakang kereta malam lintas gunung itu selalu dikunci gelap tanpa penumpang... sampai kamera pengawas menangkap seseorang mengetuk kaca dari dalam!",
+        "visual_concept": "Thriller aksi penuh ketegangan di dalam lorong kereta malam menembus terowongan pegunungan; dominan lampu indikator merah dan bayangan sempit.",
+        "scenes": [
+            ("Sesuai prosedur ketat jalur pegunungan larut malam, Bagus selalu mengunci mati gerbong kedelapan di paling belakang tanpa penerangan sebelum lokomotif berangkat.", "moody atmospheric railway depot wide shot closing dark rear carriage door under flickering platform lamps"),
+            ("Jalur tua yang membelah hutan pinus dan terowongan batu itu terkenal rawan longsor, sehingga setiap masinis wajib fokus penuh memantau layar sensor depan.", "sleek dramatic train cab interior framing focused driver silhouetted against glowing green instrument cluster"),
+            ("Namun pukul dua belas lewat seperempat, tepat saat kereta meluncur masuk ke terowongan buntu sepanjang tiga kilometer, lampu indikator gerbong delapan mendadak berkedip merah!", "suspenseful close-up of red warning bulb pulsing sharply inside dim speeding locomotive cabin"),
+            ("Ketika Bagus menajamkan mata menatap monitor kamera pengawas hitam-putih, bulu kuduknya berdiri: seorang pria berbaju putih berdiri persis menempel di kaca pintu penyekat!", "chilling macro monitor shot showing blurry eerie silhouette pressing palm against dark glass corridor door"),
+            ("Ia segera menghubungi kondektur lewat radio panggil untuk memeriksa kemungkinan penumpang gelap yang tersesat atau penjahat yang menyusup dari stasiun sebelumnya.", "tense two-way radio check under harsh passing tunnel lights strobing violently across driver face"),
+            ("Tetapi sesaat setelah kondektur berjalan mendekat ke gerbong tujuh, suara radio mendadak terputus desis statis dan pria di layar kamera menunjuk panik ke arah depan terowongan!", "urgent escalating action framing inside shadowy corridor as flashlight beam shakes amidst howling train wind"),
+            ("Baru saja Bagus heran kenapa sosok misterius itu memberi isyarat tangan menyilang kuat-kuat, lampu sorot utama lokomotif menembus tikungan gelap di depannya...", "dramatic over-the-shoulder cab windshield reveal slicing piercing halogen beams through dusty tunnel air"),
+            ("Jantung Bagus langsung copot! Batuan tebing raksasa baru saja runtuh menutup seluruh rel baja hanya berjarak seratus meter di muka hidung kereta!", "shocking high-stakes wide tunnel climax revealing massive collapsed boulder mound blocking steel railway tracks"),
+            ("Ia langsung membanting tuas rem darurat sekuat tenaga hingga percikan api menerangi terowongan dan seluruh rangkaian berhenti aman tepat lima meter di depan batu!", "explosive sparks visual along grinding iron train wheels screeching fiercely inside dark stone cavern"),
+            ("Saat polisi kereta membuka paksa gerbong delapan sesudahnya, ruangan itu kosong berdebu tanpa satu pun jejak kaki. Menurut kalian, sosok penjaga terowongan itu nyata atau ilusi?", "eerie lingering dawn shot standing beside silent empty carriage peering quietly down mountain tracks"),
+        ],
+    },
+    "pembuat_roti_tengah_malam": {
+        "character_sheet": "Bu Sari, a warm-hearted 52-year-old Indonesian baker wearing a flour-dusted cream apron inside a cozy wooden bakery",
+        "hook_3s": "Tetangga selalu heran kenapa toko roti tua di ujung jembatan sungai ini baru buka jam satu pagi—padahal hampir gak ada satu pun pembeli lewat di jam segitu!",
+        "visual_concept": "Animasi malam hangat bergaya Ghibli di tepi jembatan hujan; kontras jendela toko roti keemasan lembut dengan gelap dinginnya jembatan sungai.",
+        "scenes": [
+            ("Selama tujuh tahun terakhir, warga kota selalu heran kenapa toko roti kecil milik Bu Sari baru menyalakan lampu neonnya tepat pukul satu dini hari.", "cozy atmospheric midnight street shot as glowing amber bakery sign illuminates empty rainy cobblestone corner"),
+            ("Semua etalase lain sudah tutup rapat berjam-jam lalu, tetapi dari cerobong kayu toko mungil itu selalu mengepul aroma mentega hangat dan roti panggang manis.", "warm golden window macro showing steaming fresh croissants and rustic bread loaves glistening neatly"),
+            ("Orang luar mengira Bu Sari wanita kesepian yang kurang kerjaan, tanpa ada satu pun yang tahu masa lalu kelam jembatan besi besar tepat di seberang tokonya.", "moody contrasting wide frame panning from inviting bakery door toward misty gloomy iron river bridge"),
+            ("Sepuluh tahun silam di jembatan dingin itu, putranya pernah hampir mengambil keputusan mengakhiri hidup sendirian karena merasa dunia tak lagi menyisakan kehangatan.", "bittersweet emotional flashback silhouette standing helplessly on wet bridge railing under pouring rain"),
+            ("Malam ini pukul dua lewat sepuluh di tengah gerimis menusuk, lonceng kuningan pintu toko berdenting pelan saat seorang pemuda bermantel basah melangkah masuk tertunduk.", "gentle emotional interior shot as soaked tired young man hesitates stepping into warm sunlit bakery aura"),
+            ("Tanpa menanyakan uang atau alasan apa pun, Bu Sari tersenyum lembut lalu mengangsurkan sepotong roti sobek hangat dan segelas cokelat panas yang masih berasap.", "heartwarming two-shot framing kind elderly baker sliding comforting steaming cocoa mug across wooden counter"),
+            ("Di gigitan pertama roti lembut itu, pertahanan tegar si pemuda langsung runtuh; ia menangis tersedu menceritakan utang usaha dan surat pengusiran di saku celananya.", "touching emotional close-up wiping warm tears beneath cozy hanging bulb light inside quiet shop"),
+            ("Bu Sari hanya duduk mendengar dengan sabar hingga subuh menjelang, lalu menyelipkan selembar amplop kecil berisi alamat kerja kenalan bengkel untuknya.", "inspiring gentle dawn conversation across wooden table as morning blue sky begins glowing outside"),
+            ("Pemuda itu pergi menatap matahari terbit dengan bahu tegak, sementara di dinding belakang toko ternyata tertempel puluhan foto pelanggan yang kini sukses bertahan hidup.", "deeply moving reveal panning across wooden memory wall filled with grateful smiling Polaroid portraits"),
+            ("Ternyata satu potongan roti hangat di jam paling sunyi bisa mengalahkan dinginnya dunia. Menurut kalian, siapa sosok paling berjasa yang diam-diam menyelamatkan orang lain?", "peaceful sunlit closing portrait wiping flour hands cheerfully inside doorway"),
+        ],
+    },
+    "restorator_lukisan_tua": {
+        "character_sheet": "Laras, a meticulous 27-year-old Indonesian art restorer wearing magnification visor and crisp white lab gloves",
+        "hook_3s": "Saat membersihkan lapisan kotoran lukisan bangsawan berusia seratus tahun di ruang arsip museum, Laras justru menemukan sepasang mata melotot mengintip di balik kanvas!",
+        "visual_concept": "Thriller misteri ruang konservasi museum sunyi; lampu sorot meja fokus tajam ke permukaan retak cat minyak tua penuh detail mengerikan.",
+        "scenes": [
+            ("Tengah malam di ruang konservasi bawah tanah museum, Laras mendapat tugas merestorasi lukisan potret bangsawan kolonial tahun seribu delapan ratus sembilan puluh.", "quiet eerie museum restoration studio shot illuminated solely by focused halogen desk lamp"),
+            ("Kanvas berbingkai emas besar itu konon tidak pernah laku dilelang karena semua pemilik sebelumnya selalu mengeluhkan suara garukan halus di malam hari.", "moody close-up examining ornate carved golden picture frame resting delicately on wooden easel"),
+            ("Menganggap rumor itu sekadar takhayul kuno, Laras mengenakan kaca pembesar lalu mulai menyapu perlahan lapisan pernis kusam menggunakan cairan pelarut khusus.", "precision detail macro angle holding fine cotton swab brushing yellow varnish off dark oil paint"),
+            ("Namun begitu debu cokelat di sudut kanan bawah lukisan terangkat bersih, tangan Laras mendadak membeku kaku di udara!", "tense reaction shot freezing mid-motion beneath stark surgical white lamp shadows"),
+            ("Di balik gambar tirai beludru merah yang seharusnya gelap kosong, mulai muncul guratan jelas jari-jari tangan pucat yang mencengkeram bingkai dari sisi dalam kanvas!", "chilling visual reveal exposing faint hidden pale skeletal fingers painted underneath dark curtains"),
+            ("Rasa penasaran profesional mengalahkan ketakutannya; Laras segera menyalakan pemindai sinar X portabel untuk menembus seluruh lapisan cat asli seratus tahun silam.", "suspenseful high-tech thriller scene gliding portable X-ray scanner smoothly across antique surface"),
+            ("Layar laptop di samping meja mendadak memutih dan menampilkan fakta mengerikan: terdapat dua lapisan gambar yang sengaja ditimpa paksa oleh pelukis aslinya!", "shocked close-up staring wide-eyed at glowing monochrome X-ray blueprint on computer monitor"),
+            ("Di lapisan paling bawah tersembunyi denah ruang bawah tanah terlarang gedung museum ini... beserta potret sosok korban yang terkunci hidup-hidup di balik dinding batu!", "horrifying forensic reveal highlighting faint hidden architectural map and terrified painted face"),
+            ("Belum sempat ia melapor ke kepala kurator, bunyi ketukan berirama tiba-tiba terdengar persis dari balik dinding bata tua tepat di belakang rak lukisan tersebut!", "intense thriller climax turning sharply with flashlight toward faint cracks in stone museum wall"),
+            ("Keesokan harinya tim arkeolog membongkar tembok itu dan membongkar skandal kejahatan abad lalu yang terkubur sunyi. Berani kerja lembur sendirian di arsip museum?", "chilling closing shot glancing cautiously back toward dark museum gallery hallway"),
+        ],
+    },
+    "penyelam_palung_gelap": {
+        "character_sheet": "Arman, a seasoned 34-year-old Indonesian commercial diver wearing a heavy yellow diving helmet and black wetsuit",
+        "hook_3s": "Di kedalaman empat puluh meter dasar waduk bekas desa tenggelam, kabel oksigen Arman putus tepat saat lonceng gereja tua di bawah air berbunyi sendiri!",
+        "visual_concept": "Thriller survival bawah air bernuansa hijau-biru pekat penuh partikel lumpur; sorot tunggal senter helm membelah reruntuhan desa tenggelam.",
+        "scenes": [
+            ("Tugas inspeksi retakan turbin di kedalaman empat puluh meter waduk tua hari itu awalnya tampak seperti pekerjaan rutin biasa bagi Arman.", "ominous deep emerald underwater wide shot descending along murky steel dam wall with glowing helmet beam"),
+            ("Di balik kaca tebal helm selamnya, jarak pandang hanya tersisa dua meter tertutup lumpur pekat di atas bekas desa yang sengaja ditenggelamkan lima puluh tahun lalu.", "claustrophobic POV underwater shot slicing single bright flashlight cone across eerie floating silt"),
+            ("Namun baru saja senternya menyapu dasar lumpur beton, arus air mendadak berputar liar menarik kakinya terperosok masuk ke alun-alun bangunan batu tua!", "dramatic swirling water turbulence engulfing heavily weighted diver drifting off safety line"),
+            ("Lebih gilanya lagi, tepat ketika ia berusaha melepaskan jepitan batu dari selang udaranya, suara dentang lonceng besi berat terdengar menggema membelah keheningan air!", "chilling underwater spectacle revealing looming mossy stone bell tower vibrating faintly in murky deep"),
+            ("Selang komunikasi kabel di bahunya mendadak putus tersangkut besi tua hingga suara mandor di atas permukaan hilang total menjadi sunyi yang mematikan!", "panicked tight close-up inside diving helmet as oxygen bubbles trickle weakly past wide terrified eyes"),
+            ("Alarm merah cadangan tangki darurat mulai berkedip di dalam visornya: Arman hanya punya waktu sisa udara maksimal enam menit sebelum paru-parunya menyerah!", "intense red dashboard reflection flashing inside dark underwater visor above trembling gauge needle"),
+            ("Mengandalkan insting dingin dan ketenangan, ia mencabut pisau selam baja dari betis lalu mulai memotong paksa belitan kabel besi yang menjerat tangki punggungnya.", "gritty high-stakes action shot sawing rusted metal wire fiercely while dark silt clouds swirl"),
+            ("Saat tali terakhir putus, dentang lonceng kedua justru menyemburkan pusaran gelembung besar dari dasar menara — pusaran arus keluar menuju lubang pembuangan aman!", "breathless dramatic escape riding massive rising column of silver bubbles upward out of ruins"),
+            ("Ketika helmnya akhirnya muncul menembus permukaan air dan ditarik tim penyelamat ke perahu, pengukur oksigennya tercatat tinggal tersisa satu persen!", "exhausted gasping close-up breaking dark lake surface under bright rescue boat spotlights"),
+            ("Sejak sore itu tidak ada lagi penyelam yang berani turun mendekati menara lonceng dasar waduk. Kalau nyawa tinggal enam menit di bawah air, apa masih bisa tenang?", "reflective gripping portrait sitting wrapped in emergency blanket staring silently at dark calm reservoir"),
+        ],
+    },
 }
 
 
@@ -399,26 +537,34 @@ class ScriptwriterAgent:
         return formatted
 
     def write_standalone_script(self, idea: dict, sent_titles: list = None, allow_ai: bool = True) -> dict:
-        """Membuat 1 naskah standalone lengkap berdurasi 1-2 menit (10-12 adegan)."""
+        """Membuat 1 naskah standalone lengkap berdurasi 1-2 menit (Dual-Scope: POV 'Gue' atau Narator Orang Ketiga)."""
         idea_id = idea["id"]
         title = idea["title"]
         niche = idea["niche"]
         premise = idea["premise"]
-        voice_preset = idea.get("default_voice", "male_energetic")
+        story_format = idea.get("format", STANDALONE_FORMAT_POV)
+        voice_preset = idea.get("default_voice", "male_narrator" if story_format == STANDALONE_FORMAT_NARRATOR else "male_energetic")
         style_desc = idea.get("visual_style", "3D Pixar-style animated short film, dramatic lighting")
         visual_concept = idea.get("visual_concept", "")
         avoid_ctx = ", ".join((sent_titles or [])[-15:])
+        is_narrator = story_format == STANDALONE_FORMAT_NARRATOR
 
         if allow_ai:
+            pov_rule = (
+                "1. Durasi 1-2 menit WAJIB berisi tepat 10 sampai 12 adegan, masing-masing 'voiceover' 16-24 kata Bahasa Indonesia sudut pandang ORANG KETIGA / NARATOR SINEMATIK ('nyeritain seseorang': sebut nama tokoh + kata ganti 'ia'/'dia'/'mereka'; DILARANG KERAS memakai kata 'gue' atau 'lu' di narasi cerita!) — total minimal 185 kata.\n"
+                if is_narrator
+                else "1. Durasi 1-2 menit WAJIB berisi tepat 10 sampai 12 adegan, masing-masing 'voiceover' 16-24 kata Bahasa Indonesia santai POV orang pertama ('gue', 'lu', 'tiba-tiba') — total minimal 185 kata.\n"
+            )
             prompt = (
                 f"Buat 1 NASKAH SHORT MOVIE berdurasi 1 sampai 2 MENIT (~75-100 detik) yang SANGAT SERU, "
-                f"emosional/tegang/lucu, dan punya HOOK KUAT untuk YouTube Shorts / TikTok.\n"
+                f"emosional/tegang/menyentuh, dan punya HOOK KUAT untuk YouTube Shorts / TikTok.\n"
+                f"Format Penceritaan: {'NARATOR ORANG KETIGA (Menceritakan Kisah Seseorang)' if is_narrator else 'POV ORANG PERTAMA (Gue)'}\n"
                 f"Tema: {title} ({niche}) — {premise}\n"
                 + (f"Hindari meniru cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
                 + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
                 + "Aturan KETAT kualitas tinggi:\n"
-                "1. Durasi 1-2 menit WAJIB berisi tepat 10 sampai 12 adegan, masing-masing 'voiceover' 16-24 kata Bahasa Indonesia santai POV orang pertama ('gue', 'lu', 'tiba-tiba') — total minimal 185 kata.\n"
-                "2. Adegan 1 WAJIB 'hook_3s': kalimat pembuka ekstrem/mengejutkan yang bikin orang berhenti scroll dalam 3 detik pertama (jangan basa-basi!).\n"
+                + pov_rule
+                + "2. Adegan 1 WAJIB 'hook_3s': kalimat pembuka ekstrem/mengejutkan yang bikin orang berhenti scroll dalam 3 detik pertama (jangan basa-basi!).\n"
                 "3. Sertakan 'visual_concept' (1-2 kalimat Bahasa Indonesia menjelaskan arah visual/palet warna/gaya video yang harus dibuat user di AI video generator).\n"
                 "4. Sertakan 'character_sheet' (Bahasa Inggris, deskripsi konsisten karakter utama).\n"
                 "5. Setiap adegan punya 'visual_prompt' BAHASA INGGRIS detail (camera angle, action, lighting, setting) siap copy-paste ke Kling/Veo/Runway.\n"
@@ -428,12 +574,13 @@ class ScriptwriterAgent:
             )
             ai_res = self.llm.call_json(prompt)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 9:
-                char_sheet = str(ai_res.get("character_sheet") or "an expressive young Indonesian protagonist").strip()
+                char_sheet = str(ai_res.get("character_sheet") or "an expressive Indonesian protagonist").strip()
                 scenes = self._format_scenes(ai_res["scenes"][:12], char_sheet, style_desc)
                 final_title = str(ai_res.get("title") or title).strip()
-                print(f"   ✅ Naskah Standalone AI selesai: '{final_title}' ({len(scenes)} adegan)", flush=True)
+                print(f"   ✅ Naskah Standalone AI selesai: '{final_title}' ({len(scenes)} adegan, {story_format})", flush=True)
                 return {
                     "idea_id": idea_id,
+                    "story_format": story_format,
                     "title": final_title,
                     "niche": niche,
                     "premise": str(ai_res.get("premise") or premise).strip(),
@@ -450,9 +597,10 @@ class ScriptwriterAgent:
         if vault_entry:
             char_sheet = vault_entry["character_sheet"]
             scenes = self._format_scenes(vault_entry["scenes"], char_sheet, style_desc)
-            print(f"   ℹ️ Memakai naskah terkurasi (1-2m): '{title}' ({len(scenes)} adegan)", flush=True)
+            print(f"   ℹ️ Memakai naskah terkurasi (1-2m, {story_format}): '{title}' ({len(scenes)} adegan)", flush=True)
             return {
                 "idea_id": idea_id,
+                "story_format": story_format,
                 "title": title,
                 "niche": niche,
                 "premise": premise,
@@ -465,24 +613,40 @@ class ScriptwriterAgent:
                 "source": "Vault",
             }
 
-        # Fallback custom topic 10 adegan (~75-85 detik)
+        # Fallback custom topic 10 adegan (~75-85 detik) sesuai format (Narator vs POV)
         topic_clean = idea.get("custom_topic") or title
-        char_sheet = "Raka, an Indonesian teenager wearing a modern casual hoodie"
-        beats = [
-            (f"Kejadian ini beneran di luar akal sehat... semua orang biasa aja, tapi gue kena kutukan {topic_clean}!", "medium close-up staring utterly shocked at bedroom mirror while strange energy shimmers"),
-            (f"Awalnya gue kira cuma efek ngantuk semalam, tapi begitu keluar kamar, keanehan {topic_clean} beneran ngikutin ke mana-mana!", "nervous wide hallway walk looking cautiously over shoulder under morning sunlight"),
-            ("Pas nyampe di depan sekolah, temen-temen gue langsung berhenti jalan sambil bisik-bisik ngeliat hal gila yang kejadian di sekitar gue.", "crowded school courtyard as startled classmates point and whisper urgently"),
-            ("Ketua geng paling sombong malah ngerekam pake HP sambil ketawa ngejek di depan satu lapangan!", "arrogant bully holding up smartphone laughing loudly while mocking protagonist"),
-            ("Gue cuma bisa ngepalin tangan nahan emosi, gak sadar kalau bahaya sebenernya baru aja mulai muncul dari langit.", "tight emotional close-up clenching fist beneath darkening dramatic shadow"),
-            ("Menit berikutnya seluruh alarm gedung bunyi nyaring dan angin kenceng mendadak muter narik debu ke tengah lapangan!", "chaotic wide shot as emergency lights strobe red and gusty wind scatters papers everywhere"),
-            ("Semua orang lari tunggang-langgang panik nyari selamat pas pusaran gelap gede banget kebentuk persis di depan gerbang.", "panicked crowd fleeing toward school building away from ominous glowing vortex"),
-            (f"Anehnya, pas gue maju selangkah, cuma efek dari {topic_clean} di badan gue yang malah sanggup nahan energi gila itu!", "heroic over-the-shoulder stepping bravely toward swirling vortex as glowing barrier forms"),
-            ("Satu ledakan cahaya terang langsung nyapu bersih seluruh pusaran tadi dalam hitungan detik sampai langit cerah lagi!", "epic low-angle light explosion clearing storm clouds into crisp warm golden sunlight"),
-            ("Sekarang semua yang barusan ketawain cuma bisa melongo diam gak berkutik. Menurut lu, kejadian kayak gini berkah atau malah musibah?", "confident cool front medium shot while stunned classmates stare in awe"),
-        ]
+        if is_narrator:
+            char_sheet = "Arif, a calm 32-year-old Indonesian investigator wearing a weathered dark trench coat"
+            beats = [
+                (f"Tak ada satu pun warga yang percaya ketika Arif melaporkan kejadian gila soal {topic_clean} tengah malam itu!", "moody cinematic wide shot under pouring rain outside quiet small-town station"),
+                (f"Selama bertahun-tahun Arif bekerja sendirian tanpa mengenal takut, namun fenomena {topic_clean} kali ini benar-benar di luar nalar!", "intense close-up illuminating weathered face with warm flashlight beam in fog"),
+                (f"Di balik catatan lama yang tersembunyi di ruang arsip kota, ia menemukan pola misterius yang menghubungkan {topic_clean} dengan peristiwa tiga dekade silam.", "suspenseful desk close-up examining dusty archive documents with yellow lamp light"),
+                ("Namun baru saja ia mencatat koordinat lokasi terbaru, seluruh lampu gedung mendadak padam meninggalkan ruangan dalam kegelapan pekat!", "dramatic sudden blackout framing glowing lantern sparks inside shadowy archive room"),
+                ("Suara langkah kaki berat terdengar berderak pelan dari ujung koridor batu sebelum pintu besi di belakangnya terbanting terkunci rapat!", "chilling over-the-shoulder stare down dark stone corridor bathed in faint cold moonlight"),
+                ("Dengan napas tertahan, Arif merogoh senter darurat lalu menyorot ke sudut ruangan yang selama ini tertutup tirai beludru tua.", "tense low-angle reveal sweeping dusty red curtain aside into hidden compartment"),
+                (f"Ternyata sosok yang selama ini mengendalikan rahasia {topic_clean} bukanlah orang asing, melainkan rekan kerjanya sendiri yang dikira sudah menghilang!", "shocked dramatic two-shot illuminating stunned traitor silhouette framed in silver mist"),
+                ("Tanpa ragu Arif melompat merebut berkas bukti asli sebelum lawan sempat melepaskan pemicu alarm penghancur ruangan.", "dynamic high-stakes action dive across wooden table amid flying papers"),
+                ("Satu cahaya suar terang berhasil menembus jendela atas tepat saat tim penyelamat mendobrak masuk menyingkirkan ancaman besar tersebut.", "epic bright dawn beam shattering stormy darkness across courtyard"),
+                ("Keesokan paginya misteri itu akhirnya terungkap tuntas. Menurut kalian, kalau berada di posisi Arif malam itu, masih berani mengungkap kebenaran?", "reflective sunlit closing portrait looking calmly along peaceful morning boulevard"),
+            ]
+        else:
+            char_sheet = "Raka, an Indonesian teenager wearing a modern casual hoodie"
+            beats = [
+                (f"Kejadian ini beneran di luar akal sehat... semua orang biasa aja, tapi gue kena kutukan {topic_clean}!", "medium close-up staring utterly shocked at bedroom mirror while strange energy shimmers"),
+                (f"Awalnya gue kira cuma efek ngantuk semalam, tapi begitu keluar kamar, keanehan {topic_clean} beneran ngikutin ke mana-mana!", "nervous wide hallway walk looking cautiously over shoulder under morning sunlight"),
+                ("Pas nyampe di depan sekolah, temen-temen gue langsung berhenti jalan sambil bisik-bisik ngeliat hal gila yang kejadian di sekitar gue.", "crowded school courtyard as startled classmates point and whisper urgently"),
+                ("Ketua geng paling sombong malah ngerekam pake HP sambil ketawa ngejek di depan satu lapangan!", "arrogant bully holding up smartphone laughing loudly while mocking protagonist"),
+                ("Gue cuma bisa ngepalin tangan nahan emosi, gak sadar kalau bahaya sebenernya baru aja mulai muncul dari langit.", "tight emotional close-up clenching fist beneath darkening dramatic shadow"),
+                ("Menit berikutnya seluruh alarm gedung bunyi nyaring dan angin kenceng mendadak muter narik debu ke tengah lapangan!", "chaotic wide shot as emergency lights strobe red and gusty wind scatters papers everywhere"),
+                ("Semua orang lari tunggang-langgang panik nyari selamat pas pusaran gelap gede banget kebentuk persis di depan gerbang.", "panicked crowd fleeing toward school building away from ominous glowing vortex"),
+                (f"Anehnya, pas gue maju selangkah, cuma efek dari {topic_clean} di badan gue yang malah sanggup nahan energi gila itu!", "heroic over-the-shoulder stepping bravely toward swirling vortex as glowing barrier forms"),
+                ("Satu ledakan cahaya terang langsung nyapu bersih seluruh pusaran tadi dalam hitungan detik sampai langit cerah lagi!", "epic low-angle light explosion clearing storm clouds into crisp warm golden sunlight"),
+                ("Sekarang semua yang barusan ketawain cuma bisa melongo diam gak berkutik. Menurut lu, kejadian kayak gini berkah atau malah musibah?", "confident cool front medium shot while stunned classmates stare in awe"),
+            ]
         scenes = self._format_scenes(beats, char_sheet, style_desc)
         return {
             "idea_id": idea_id,
+            "story_format": story_format,
             "title": title,
             "niche": niche,
             "premise": premise,

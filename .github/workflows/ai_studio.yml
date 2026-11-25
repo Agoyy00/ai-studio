@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       count:
-        description: 'Jumlah naskah + voice yang dibuat (default: 5 = 4 Standalone + 1 Series)'
+        description: 'Jumlah naskah + voice yang dibuat (default: 3 = 2 Standalone [POV + Narator] + 1 Series)'
         required: false
-        default: '5'
+        default: '3'
       series_format:
         description: 'Format Naskah Series (per_part = bersambung tiap 2 hari, full_arc = cerita series panjang utuh sekaligus)'
         type: choice
@@ -65,7 +65,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 🚀 Produksi 5 Naskah (QA Checked) & Voiceover -> Telegram
+      - name: 🚀 Produksi 3 Naskah (QA Checked) & Voiceover -> Telegram
         env:
           PYTHONUNBUFFERED: "1"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || '9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0' }}
@@ -77,7 +77,7 @@ jobs:
             SCHEDULE_FLAG="--scheduled"
           fi
           python -u studio.py \
-            --count "${{ github.event.inputs.count || '5' }}" \
+            --count "${{ github.event.inputs.count || '3' }}" \
             --series-format "${{ github.event.inputs.series_format || 'per_part' }}" \
             --topic "${{ github.event.inputs.topic }}" \
             --voice "${{ github.event.inputs.voice || 'auto' }}" \

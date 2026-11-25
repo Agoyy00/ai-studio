@@ -3,7 +3,24 @@ import os
 # Jadwal Pengiriman Otomatis: Jam 06:00 WIB setiap 2 hari sekali mulai 2026-11-26
 SCHEDULE_ANCHOR_WIB = "2026-11-26"
 SCHEDULE_INTERVAL_DAYS = 2
-DEFAULT_BATCH_COUNT = 5
+# Paket default: 3 naskah (2 Standalone beda arah + 1 Series)
+DEFAULT_BATCH_COUNT = 3
+
+# Format Standalone (Opsi 1: Dual-Scope Storytelling)
+STANDALONE_FORMAT_POV = "pov_first"
+STANDALONE_FORMAT_NARRATOR = "narrator_third"
+STANDALONE_FORMAT_META = {
+    STANDALONE_FORMAT_POV: {
+        "badge": "🎬 STANDALONE · POV \"Gue\"",
+        "short_label": "POV Orang Pertama (\"Gue\")",
+        "description": "Cerita imajinatif/komedi/sci-fi sudut pandang 'gue' yang cepat, personal, dan relatable.",
+    },
+    STANDALONE_FORMAT_NARRATOR: {
+        "badge": "🎥 STANDALONE · Narator Kisah",
+        "short_label": "Narator Orang Ketiga (\"Nyeritain Seseorang\")",
+        "description": "Cerita sinematik tokoh lain/latar luas (thriller, survival, drama karma, misteri profesi) dengan gaya narator.",
+    },
+}
 
 # Target Kualitas & Durasi Naskah (1 - 2 menit)
 TARGET_MIN_DURATION_SEC = 60.0
