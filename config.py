@@ -6,7 +6,7 @@ VIDEO_HEIGHT = 1280
 FPS = 30
 
 # === KARAKTER 3D (GLB Models) ===
-CHAR_DIR = os.path.join(os.path.dirname(__file__), "assets", "characters")
+CHAR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "characters")
 
 # Daftar karakter tersedia (nama file tanpa .glb)
 CHARACTERS = {

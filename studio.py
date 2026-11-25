@@ -197,6 +197,7 @@ def run_standalone_mode(args):
         char_sheet=char_sheet
     )
     if not final_video:
+        TelegramSenderAgent().send_text("⚠️ Produksi video 3D gagal di tahap render. Cek log GitHub Actions untuk detail error.")
         sys.exit(1)
 
 
@@ -205,7 +206,7 @@ def main():
     parser.add_argument("--mode", type=str, default="series", choices=["series", "standalone"], help="Mode produksi: series (ber-part + draft Telegram) atau standalone")
     parser.add_argument("--series-id", type=str, default="aura_kosong", help="ID serial untuk mode series (contoh: aura_kosong)")
     parser.add_argument("--topic", type=str, default=None, help="Topik cerita (untuk serial baru atau video standalone)")
-    parser.add_argument("--style", type=str, default="sabian-3d", help="Gaya visual")
+    parser.add_argument("--style", type=str, default="blender-3d", help="Gaya visual")
     parser.add_argument("--voice", type=str, default="male_energetic", help="Preset dubbing")
     parser.add_argument("--draft-choice", type=str, default="auto_telegram", help="Pilihan draft manual (auto_telegram, 1, 2, 3)")
     parser.add_argument("--wait-approval", type=int, default=300, help="Detik standby menunggu pilihan draft di Telegram")

@@ -1,10 +1,12 @@
 """
 Blender Headless 3D Scene Renderer for AI Animation Studio
-Dijalankan oleh Blender: blender --background --python scripts/render_scene.py -- <args>
+Dijalankan oleh Blender:
+  blender --background --python-exit-code 1 --python scripts/render_scene.py -- <args>
 
-Render animasi 3D pendek (5-7 detik) per adegan menggunakan karakter GLB kotak-kotak
-(dengan animasi terpisah untuk Kepala, Badan, TanganKiri/Kanan, KakiKiri/Kanan)
-dan environment 3D sederhana. Output: video MP4 per scene.
+Render animasi 3D per adegan menggunakan karakter GLB kotak-kotak
+(animasi terpisah untuk Kepala, Badan, TanganKiri/Kanan, KakiKiri/Kanan).
+Mendukung output PNG sequence (stabil di semua build Blender) maupun MP4 langsung,
+serta mendukung engine EEVEE dan fallback CYCLES CPU tanpa X11/OpenGL.
 """
 import bpy
 import sys
@@ -22,8 +24,8 @@ if "--" in argv:
 else:
     argv = []
 
-SCENE_JSON = argv[0] if len(argv) > 0 else ""
-OUTPUT_PATH = argv[1] if len(argv) > 1 else "/tmp/scene_render.mp4"
+SCENE_JSON = argv[0] if len(argv) > 0 else "{}"
+OUTPUT_PATH = argv[1] if len(argv) > 1 else "/tmp/scene_frames/frame_"
 CHAR_DIR = argv[2] if len(argv) > 2 else "assets/characters"
 WIDTH = int(argv[3]) if len(argv) > 3 else 720
 HEIGHT = int(argv[4]) if len(argv) > 4 else 1280
@@ -36,13 +38,21 @@ animation_action = scene_data.get("animation_action", "idle")
 character_name = scene_data.get("character_model", "Kotak_Bimo")
 environment = scene_data.get("environment", "outdoor_courtyard")
 extra_characters = scene_data.get("extra_characters", [])
+requested_engine = scene_data.get("render_engine", "eevee")
+probe_frames = int(scene_data.get("probe_frames", 0))
 
-total_frames = max(30, int(duration * FPS_VAL))
+total_frames = probe_frames if probe_frames > 0 else max(30, int(round(duration * FPS_VAL)))
 
 # ============================================================
-# 1. Reset Scene & Compatible Render Engine
+# 1. Reset Scene & Enable Addons
 # ============================================================
 bpy.ops.wm.read_factory_settings(use_empty=True)
+
+# Pastikan glTF importer aktif setelah read_factory_settings
+if not hasattr(bpy.ops.import_scene, "gltf"):
+    import addon_utils
+    addon_utils.enable("io_scene_gltf2", default_set=True)
+
 scene = bpy.context.scene
 scene.frame_start = 1
 scene.frame_end = total_frames
@@ -51,23 +61,43 @@ scene.render.resolution_x = WIDTH
 scene.render.resolution_y = HEIGHT
 scene.render.resolution_percentage = 100
 
-# Auto-detect EEVEE engine name across Blender 3.x, 4.0-4.1, and 4.2+
+# Pilih render engine
 available_engines = {e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
-if "BLENDER_EEVEE_NEXT" in available_engines:
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
-elif "BLENDER_EEVEE" in available_engines:
-    scene.render.engine = "BLENDER_EEVEE"
-else:
+if requested_engine == "cycles":
     scene.render.engine = "CYCLES"
+else:
+    if "BLENDER_EEVEE_NEXT" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    elif "BLENDER_EEVEE" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE"
+    else:
+        scene.render.engine = "CYCLES"
 
-os.makedirs(os.path.dirname(os.path.abspath(OUTPUT_PATH)), exist_ok=True)
-scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.ffmpeg.format = 'MPEG4'
-scene.render.ffmpeg.codec = 'H264'
-scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
-scene.render.ffmpeg.audio_codec = 'NONE'
-scene.render.filepath = OUTPUT_PATH
-scene.render.use_file_extension = False
+# Output settings: jika OUTPUT_PATH berakhiran .mp4 -> FFMPEG, selainnya -> PNG sequence
+if OUTPUT_PATH.lower().endswith(".mp4"):
+    os.makedirs(os.path.dirname(os.path.abspath(OUTPUT_PATH)), exist_ok=True)
+    scene.render.image_settings.file_format = 'FFMPEG'
+    scene.render.ffmpeg.format = 'MPEG4'
+    scene.render.ffmpeg.codec = 'H264'
+    scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
+    scene.render.ffmpeg.audio_codec = 'NONE'
+    scene.render.filepath = OUTPUT_PATH
+    scene.render.use_file_extension = False
+else:
+    os.makedirs(OUTPUT_PATH, exist_ok=True)
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.image_settings.color_mode = 'RGB'
+    scene.render.filepath = os.path.join(OUTPUT_PATH, "frame_")
+    scene.render.use_file_extension = True
+
+
+def set_principled_material(mat, base_color, roughness=0.85):
+    mat.use_nodes = True
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = base_color
+        bsdf.inputs["Roughness"].default_value = roughness
+
 
 # ============================================================
 # 2. Environment / Background Setup
@@ -133,7 +163,6 @@ mapping_node = nodes.new("ShaderNodeMapping")
 coord_node = nodes.new("ShaderNodeTexCoord")
 ramp_node = nodes.new("ShaderNodeValToRGB")
 
-# Rotate gradient 90 deg on Y so it goes vertically Z bottom->top
 mapping_node.inputs["Rotation"].default_value = (0, math.radians(90), 0)
 links.new(coord_node.outputs["Generated"], mapping_node.inputs["Vector"])
 links.new(mapping_node.outputs["Vector"], grad_node.inputs["Vector"])
@@ -150,16 +179,12 @@ bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0))
 ground = bpy.context.active_object
 ground.name = "Ground"
 ground_mat = bpy.data.materials.new("GroundMat")
-ground_mat.use_nodes = True
-ground_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = env_cfg["ground_color"]
-ground_mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
+set_principled_material(ground_mat, env_cfg["ground_color"], roughness=0.9)
 ground.data.materials.append(ground_mat)
 
 if env_cfg["has_walls"]:
     wall_mat = bpy.data.materials.new("WallMat")
-    wall_mat.use_nodes = True
-    wall_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = env_cfg["wall_color"]
-    wall_mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.85
+    set_principled_material(wall_mat, env_cfg["wall_color"], roughness=0.85)
 
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 7, 3.5))
     back_wall = bpy.context.active_object
@@ -179,7 +204,6 @@ if env_cfg["has_walls"]:
 # 3. Import GLB Character(s) + Find Limbs + Grounding
 # ============================================================
 def get_mesh_bounds(objects):
-    """Hitung min_z dan max_z world-space dari semua mesh dalam objects."""
     min_z = float("inf")
     max_z = float("-inf")
     found = False
@@ -198,7 +222,6 @@ def get_mesh_bounds(objects):
 
 
 def import_character(char_name, position=(0, 0, 0)):
-    """Import GLB character, normalize tinggi ke 1.8m, napak di Z=0, dan deteksi bagian tubuh."""
     glb_file = os.path.join(CHAR_DIR, f"{char_name}.glb")
     if not os.path.exists(glb_file) and os.path.isdir(CHAR_DIR):
         for f in sorted(os.listdir(CHAR_DIR)):
@@ -218,7 +241,6 @@ def import_character(char_name, position=(0, 0, 0)):
     after = set(bpy.data.objects)
     new_objects = list(after - before)
 
-    # Buat Empty parent sebagai rig kontrol utama
     bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0, 0, 0))
     rig_root = bpy.context.active_object
     rig_root.name = f"Rig_{char_name}"
@@ -234,12 +256,10 @@ def import_character(char_name, position=(0, 0, 0)):
     rig_root.scale = (scale_factor, scale_factor, scale_factor)
     bpy.context.view_layer.update()
 
-    # Geser Z supaya kaki tepat menyentuh lantai (Z = 0)
     min_z_scaled, _ = get_mesh_bounds(new_objects)
     rig_root.location = (position[0], position[1], position[2] - min_z_scaled)
     bpy.context.view_layer.update()
 
-    # Deteksi bagian tubuh karakter kotak (Badan, Kepala, TanganKiri, TanganKanan, KakiKiri, KakiKanan)
     parts = {}
     part_keywords = {
         "head": ["kepala", "head"],
@@ -264,7 +284,6 @@ extra_char_rigs = []
 for i, ec in enumerate(extra_characters):
     x_offset = (i + 1) * 1.6 * (1 if i % 2 == 0 else -1)
     ec_rig = import_character(ec, position=(x_offset, 0.8, 0))
-    # Hadapkan sedikit ke karakter utama
     ec_rig["root"].rotation_euler.z = math.radians(-20 if x_offset > 0 else 20)
     extra_char_rigs.append(ec_rig)
 
@@ -273,8 +292,8 @@ for i, ec in enumerate(extra_characters):
 # ============================================================
 bpy.ops.object.light_add(type='SUN', location=(4, -3, 8))
 sun = bpy.context.active_object
-sun.data.energy = 3.0
-sun.data.color = (1.0, 0.95, 0.88)
+sun.data.energy = 3.2
+sun.data.color = (1.0, 0.96, 0.9)
 sun.rotation_euler = (math.radians(50), math.radians(15), math.radians(-30))
 
 bpy.ops.object.light_add(type='AREA', location=(-3, -4, 4))
@@ -312,30 +331,29 @@ track_constraint.up_axis = "UP_Y"
 
 
 def animate_camera(cam_obj, motion_type, frames):
+    if frames <= 1:
+        cam_obj.location = (0, -5.0, 1.7)
+        return
     if motion_type == "zoom_in":
         cam_obj.location = (0, -6.0, 1.9)
         cam_obj.keyframe_insert(data_path="location", frame=1)
         cam_obj.location = (0, -3.6, 1.5)
         cam_obj.keyframe_insert(data_path="location", frame=frames)
-
     elif motion_type == "zoom_out":
         cam_obj.location = (0, -3.6, 1.5)
         cam_obj.keyframe_insert(data_path="location", frame=1)
         cam_obj.location = (0, -6.0, 1.9)
         cam_obj.keyframe_insert(data_path="location", frame=frames)
-
     elif motion_type == "pan_right":
         cam_obj.location = (-2.0, -4.8, 1.7)
         cam_obj.keyframe_insert(data_path="location", frame=1)
         cam_obj.location = (2.0, -4.8, 1.7)
         cam_obj.keyframe_insert(data_path="location", frame=frames)
-
     elif motion_type == "pan_left":
         cam_obj.location = (2.0, -4.8, 1.7)
         cam_obj.keyframe_insert(data_path="location", frame=1)
         cam_obj.location = (-2.0, -4.8, 1.7)
         cam_obj.keyframe_insert(data_path="location", frame=frames)
-
     elif motion_type == "orbit":
         step = max(1, frames // 16)
         for f in range(1, frames + 1, step):
@@ -369,7 +387,6 @@ def smooth_fcurves(obj):
 
 
 def animate_character(char_rig, action_name, frames):
-    """Animasikan root + bagian tubuh (kepala, tangan, kaki) secara prosedural."""
     root = char_rig.get("root")
     parts = char_rig.get("parts", {})
     if root is None:
@@ -379,17 +396,14 @@ def animate_character(char_rig, action_name, frames):
     base_rot = list(root.rotation_euler)
     part_base_rot = {k: list(p.rotation_euler) for k, p in parts.items()}
 
-    step = max(1, FPS_VAL // 10)  # ~3 frame sekali
+    step = max(1, FPS_VAL // 10)
 
     for f in range(1, frames + 1, step):
         t = (f - 1) / max(1, frames - 1)
         sec = (f - 1) / FPS_VAL
 
-        # Default offsets
-        dz = 0.0
-        dy = 0.0
-        root_rx = 0.0
-        root_rz = 0.0
+        dz, dy = 0.0, 0.0
+        root_rx, root_rz = 0.0, 0.0
         head_rx, head_rz = 0.0, 0.0
         arm_l_rx, arm_r_rx = 0.0, 0.0
         arm_l_ry, arm_r_ry = 0.0, 0.0
@@ -404,19 +418,16 @@ def animate_character(char_rig, action_name, frames):
             arm_l_rx = -math.sin(phase) * 0.45
             arm_r_rx = math.sin(phase) * 0.45
             head_rz = math.sin(phase * 0.5) * 0.08
-
         elif action_name == "run":
             phase = sec * 11.0
             dy = (t - 0.5) * 3.0
             dz = abs(math.sin(phase)) * 0.14
-            root_rx = 0.12  # Condong ke depan
+            root_rx = 0.12
             leg_l_rx = math.sin(phase) * 0.85
             leg_r_rx = -math.sin(phase) * 0.85
             arm_l_rx = -math.sin(phase) * 0.8
             arm_r_rx = math.sin(phase) * 0.8
-
         elif action_name == "shocked":
-            # Lompat kaget di awal lalu gemetar
             if t < 0.25:
                 dz = math.sin((t / 0.25) * math.pi) * 0.35
                 root_rx = -0.15 * math.sin((t / 0.25) * math.pi)
@@ -427,7 +438,6 @@ def animate_character(char_rig, action_name, frames):
             arm_l_ry = -0.35
             arm_r_ry = 0.35
             head_rx = -0.15
-
         elif action_name == "talking":
             phase = sec * 5.0
             dz = math.sin(phase * 0.6) * 0.03
@@ -435,7 +445,6 @@ def animate_character(char_rig, action_name, frames):
             head_rz = math.sin(phase * 0.7) * 0.15
             arm_l_rx = -0.35 + math.sin(phase) * 0.25
             arm_r_rx = -0.35 + math.cos(phase) * 0.25
-
         elif action_name == "angry":
             phase = sec * 8.0
             dz = abs(math.sin(phase)) * 0.05
@@ -443,7 +452,6 @@ def animate_character(char_rig, action_name, frames):
             head_rx = 0.12
             arm_l_rx = -0.8 + math.sin(phase) * 0.3
             arm_r_rx = -0.8 - math.sin(phase) * 0.3
-
         elif action_name == "heroic_pose":
             phase = sec * 2.5
             dz = 0.1 + math.sin(phase) * 0.08
@@ -452,54 +460,40 @@ def animate_character(char_rig, action_name, frames):
             arm_l_rx = -0.3
             arm_r_rx = -0.3
             head_rx = -0.1
-
         elif action_name == "look_around":
             phase = sec * 2.5
             head_rz = math.sin(phase) * 0.45
             root_rz = math.sin(phase * 0.5) * 0.12
             dz = math.sin(phase * 2.0) * 0.02
-
         elif action_name == "celebrate":
             phase = sec * 8.0
             dz = abs(math.sin(phase)) * 0.32
             arm_l_rx = -2.3 + math.sin(phase) * 0.2
             arm_r_rx = -2.3 - math.sin(phase) * 0.2
             head_rx = -0.15
-
-        else:  # idle / sitting
+        else:
             phase = sec * 2.5
             dz = math.sin(phase) * 0.03
             head_rz = math.sin(phase * 0.6) * 0.06
             arm_l_rx = math.sin(phase) * 0.05
             arm_r_rx = -math.sin(phase) * 0.05
 
-        # Apply to root
         root.location = (base_loc[0], base_loc[1] + dy, base_loc[2] + dz)
         root.rotation_euler = (base_rot[0] + root_rx, base_rot[1], base_rot[2] + root_rz)
         root.keyframe_insert(data_path="location", frame=f)
         root.keyframe_insert(data_path="rotation_euler", frame=f)
 
-        # Apply to limbs if detected
-        if "head" in parts:
-            br = part_base_rot["head"]
-            parts["head"].rotation_euler = (br[0] + head_rx, br[1], br[2] + head_rz)
-            parts["head"].keyframe_insert(data_path="rotation_euler", frame=f)
-        if "arm_l" in parts:
-            br = part_base_rot["arm_l"]
-            parts["arm_l"].rotation_euler = (br[0] + arm_l_rx, br[1] + arm_l_ry, br[2])
-            parts["arm_l"].keyframe_insert(data_path="rotation_euler", frame=f)
-        if "arm_r" in parts:
-            br = part_base_rot["arm_r"]
-            parts["arm_r"].rotation_euler = (br[0] + arm_r_rx, br[1] + arm_r_ry, br[2])
-            parts["arm_r"].keyframe_insert(data_path="rotation_euler", frame=f)
-        if "leg_l" in parts:
-            br = part_base_rot["leg_l"]
-            parts["leg_l"].rotation_euler = (br[0] + leg_l_rx, br[1], br[2])
-            parts["leg_l"].keyframe_insert(data_path="rotation_euler", frame=f)
-        if "leg_r" in parts:
-            br = part_base_rot["leg_r"]
-            parts["leg_r"].rotation_euler = (br[0] + leg_r_rx, br[1], br[2])
-            parts["leg_r"].keyframe_insert(data_path="rotation_euler", frame=f)
+        for key, (dx, dy_r, dz_r) in [
+            ("head", (head_rx, 0.0, head_rz)),
+            ("arm_l", (arm_l_rx, arm_l_ry, 0.0)),
+            ("arm_r", (arm_r_rx, arm_r_ry, 0.0)),
+            ("leg_l", (leg_l_rx, 0.0, 0.0)),
+            ("leg_r", (leg_r_rx, 0.0, 0.0)),
+        ]:
+            if key in parts:
+                br = part_base_rot[key]
+                parts[key].rotation_euler = (br[0] + dx, br[1] + dy_r, br[2] + dz_r)
+                parts[key].keyframe_insert(data_path="rotation_euler", frame=f)
 
     smooth_fcurves(root)
     for p in parts.values():
@@ -521,8 +515,7 @@ if environment == "classroom":
     desk.scale = (1.6, 0.8, 0.08)
     desk.name = "Desk"
     desk_mat = bpy.data.materials.new("DeskMat")
-    desk_mat.use_nodes = True
-    desk_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.45, 0.3, 0.15, 1)
+    set_principled_material(desk_mat, (0.45, 0.3, 0.15, 1), roughness=0.7)
     desk.data.materials.append(desk_mat)
 
 elif environment in ("school_hallway", "night_city"):
@@ -532,30 +525,41 @@ elif environment in ("school_hallway", "night_city"):
         prop.scale = (0.7, 0.4, 2.4)
         prop.name = f"Prop_{i}"
         prop_mat = bpy.data.materials.new(f"PropMat_{i}")
-        prop_mat.use_nodes = True
         colors = [(0.3, 0.35, 0.5, 1), (0.5, 0.3, 0.3, 1), (0.3, 0.5, 0.35, 1)]
-        prop_mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = colors[i % 3]
+        set_principled_material(prop_mat, colors[i % 3], roughness=0.7)
         prop.data.materials.append(prop_mat)
 
 # ============================================================
-# 8. EEVEE Render Settings (Version-Safe)
+# 8. Engine-Specific Performance Settings
 # ============================================================
-eevee = getattr(scene, "eevee", None)
-if eevee:
-    if hasattr(eevee, "taa_render_samples"):
-        eevee.taa_render_samples = 16
-    if hasattr(eevee, "use_bloom"):
-        eevee.use_bloom = True
-        eevee.bloom_threshold = 0.8
-        eevee.bloom_intensity = 0.25
+if scene.render.engine == "CYCLES":
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 6
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.adaptive_threshold = 0.06
+    scene.cycles.max_bounces = 2
+    scene.cycles.diffuse_bounces = 1
+    scene.cycles.glossy_bounces = 1
+    scene.cycles.transmission_bounces = 0
+    scene.cycles.transparent_max_bounces = 2
+    scene.cycles.use_denoising = False
+else:
+    eevee = getattr(scene, "eevee", None)
+    if eevee:
+        if hasattr(eevee, "taa_render_samples"):
+            eevee.taa_render_samples = 16
+        if hasattr(eevee, "use_bloom"):
+            eevee.use_bloom = True
+            eevee.bloom_threshold = 0.8
+            eevee.bloom_intensity = 0.25
 
 # ============================================================
 # 9. RENDER!
 # ============================================================
-print(f"🎬 Rendering {total_frames} frames ({duration}s) at {WIDTH}x{HEIGHT} {FPS_VAL}fps via {scene.render.engine}...")
+print(f"🎬 Rendering {total_frames} frames at {WIDTH}x{HEIGHT} {FPS_VAL}fps via {scene.render.engine}...")
 print(f"   Character: {character_name}, Action: {animation_action}, Parts: {list(main_char['parts'].keys())}")
 print(f"   Environment: {environment}, Camera: {camera_motion}")
-print(f"   Output: {OUTPUT_PATH}")
+print(f"   Output: {scene.render.filepath}")
 
 bpy.ops.render.render(animation=True)
 print(f"✅ Render complete: {OUTPUT_PATH}")
