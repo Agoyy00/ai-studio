@@ -1,30 +1,111 @@
-# 🎬 AI Studio - Automated 1-Minute & Multi-Part Short Movie Generator (100% Free)
+# AI Animation Studio - 3D Blender Pipeline
 
-AI Studio otomatis untuk memproduksi film animasi pendek (~1 menit) maupun **serial bersambung ber-part** bergaya storytelling POV viral seperti **Sabian Clips**, lengkap dengan **sistem approval draft interaktif via Telegram**.
+Automated 3D animated short movie generator (~1 minute) using **Blender headless rendering** with blocky cubic characters (dikotaku style).
 
----
+## 🏗️ Architecture
 
-## 👥 Tim Karyawan AI di Studio Anda
+```
+GitHub Actions (Ubuntu)
+├── Blender 3.x (headless via xvfb-run)
+│   ├── Import GLB character models
+│   ├── Setup 3D environment (walls, ground, lighting)
+│   ├── Procedural character animation (walk, talk, shocked, etc.)
+│   ├── Camera animation (zoom, pan, orbit)
+│   └── Render to MP4 clip per scene (EEVEE engine)
+├── Edge-TTS (Indonesian voiceover)
+├── Procedural BGM generator (WAV)
+├── FFmpeg (subtitle burn, audio mix, concat)
+└── Telegram Bot (deliver video + draft approval)
+```
 
-1. **Series Showrunner (`agents/series_manager.py`)**: Mengelola memori serial ber-part (`series/*.json`) berisi *character bible*, ringkasan cerita, cliffhanger terakhir, dan draft tertunda.
-2. **Creative Director (`agents/ideator.py`)**: Meriset ide high-concept viral & mengunci desain karakter utama.
-3. **Head Screenwriter (`agents/scriptwriter.py`)**: Menyusun 3 alternatif draft naskah 10-adegan (~60 detik) yang menyambung dari part sebelumnya + menerima revisi sutradara.
-4. **Art Director (`agents/art_director.py`)**: Mengunci konsistensi wajah, pakaian, dan gaya 3D karakter di seluruh adegan.
-5. **Voice Actor & Engineer (`agents/voiceover.py`)**: Dubbing Bahasa Indonesia cepat ala Shorts (`edge-tts` Gratis) + presisi durasi `ffprobe`.
-6. **Sound Designer (`agents/sound_designer.py`)**: Backsound atmosferik bebas hak cipta (`bgm.wav`).
-7. **Lead Animator (`agents/animator.py`)**: Render visual 9:16 dengan jeda kuota gratis otomatis + backup Stable Horde.
-8. **Post-Production Editor (`agents/video_editor.py`)**: Subtitle pop kuning dinamis, 4 variasi gerak kamera 2x upscale, dan mixing audio via **FFmpeg**.
-9. **Telegram Dispatcher (`agents/telegram_sender.py`)**: Mengirimkan 3 opsi draft naskah lengkap dengan tombol pilihan ke Telegram, menerima instruksi revisi, dan mengirim video final `.mp4`.
+## 🎮 Characters (GLB Models)
 
----
+| Character | Description |
+|-----------|-------------|
+| Kotak_Bimo | Main male character (blocky boy) |
+| Kotak_Boti | Robot sidekick |
+| Kotak_Oyen | Orange cat (comic relief) |
+| Kotak_PakJoko | Teacher / adult figure |
+| Kotak_Sari | Female character (blocky girl) |
 
-## 📲 Alur Kerja Mode Serial (Ber-Part + Draft Approval Telegram)
+## 🎬 How It Works
 
-1. Buka tab **Actions** $\rightarrow$ **AI Studio 24/7 Video Generator** $\rightarrow$ **Run workflow**.
-2. Pilih mode **`series`** dan `series_id` (default: `aura_kosong`, atau ketik nama baru + isi `topic` untuk serial baru).
-3. Dalam ~20 detik, bot **`@vid_short_bot`** di Telegram akan mengirimkan **3 Alternatif Draft Naskah** untuk Part tersebut lengkap dengan premis, naskah 10 adegan, cliffhanger, dan tombol pilihan.
-4. Anda bisa:
-   - Langsung tap tombol **`🎬 Eksekusi Draft 1 / 2 / 3`** di Telegram (studio standby 5 menit dan langsung mulai render ~8 menit!).
-   - Atau balas chat dengan revisi: **`revisi: tambahkan karakter cewek misterius berpedang`** untuk dibuatkan 3 opsi baru sesuai selera Anda.
-   - Jika Anda belum sempat membalas dalam 5 menit, draft otomatis tersimpan di GitHub—kapanpun Anda sudah membalas/memilih di Telegram, jalankan **Run workflow** lagi dan studio langsung lanjut eksekusi!
-5. Begitu selesai, video `.mp4` dikirim ke Telegram dan memori cerita otomatis naik ke Part berikutnya!
+1. **Scriptwriter** generates 10-scene story (AI or curated)
+2. **Art Director** locks visual consistency
+3. **Voiceover** generates Indonesian narration (Edge-TTS)
+4. **3D Animator** renders each scene in Blender:
+   - Auto-detects animation action from visual prompt
+   - Auto-detects environment from scene description
+   - Auto-selects characters based on context
+   - Renders 5-7 second 3D video clip per scene
+5. **Sound Designer** creates procedural BGM
+6. **Video Editor** burns subtitles, mixes audio, concatenates
+7. **Telegram Sender** delivers final video
+
+## 🚀 Usage
+
+### Run Workflow (GitHub Actions)
+
+1. Go to **Actions** tab → **AI Studio 24/7 Video Generator**
+2. Click **Run workflow**
+3. Choose mode:
+   - `series` → Multi-part with draft approval via Telegram
+   - `standalone` → Single video, auto-generated
+4. Select style `blender-3d` for 3D animation
+5. Wait ~10-15 minutes for rendering
+
+### Series Mode (Ber-Part)
+
+- Bot sends 3 draft script options to Telegram
+- User picks one via inline buttons
+- Video is produced and sent back to Telegram
+- Story memory is saved for continuity
+
+## 📁 Project Structure
+
+```
+AI Studio/
+├── .github/workflows/ai_studio.yml    # GitHub Actions workflow
+├── scripts/
+│   └── render_scene.py                # Blender headless 3D render script
+├── assets/
+│   └── characters/                    # GLB 3D models
+│       ├── Kotak_Bimo.glb
+│       ├── Kotak_Boti.glb
+│       ├── Kotak_Oyen.glb
+│       ├── Kotak_PakJoko.glb
+│       └── Kotak_Sari.glb
+├── agents/
+│   ├── ideator.py                     # Story idea generator
+│   ├── scriptwriter.py                # Script writer (AI + curated)
+│   ├── art_director.py                # Visual consistency lock
+│   ├── voiceover.py                   # Edge-TTS dubbing
+│   ├── animator.py                    # 3D Blender renderer
+│   ├── sound_designer.py              # Procedural BGM
+│   ├── video_editor.py                # FFmpeg post-production
+│   ├── telegram_sender.py             # Telegram delivery
+│   └── series_manager.py              # Serial memory management
+├── config.py                          # Configuration & presets
+├── studio.py                          # Main orchestrator
+├── series/                            # Serial memory files
+│   └── aura_kosong.json
+└── requirements.txt
+```
+
+## ⚙️ Configuration
+
+- **Resolution:** 720x1280 (9:16 portrait)
+- **FPS:** 30
+- **Render Engine:** EEVEE (fast, GPU-free)
+- **Render Quality:** 32 TAA samples
+- **Per-scene render time:** ~15-30 seconds on GitHub Actions
+- **Total pipeline time:** ~10-15 minutes for 10 scenes
+
+## 💰 Cost
+
+**100% FREE** — No paid APIs, no subscriptions.
+- Blender: Open source
+- Edge-TTS: Free Microsoft service
+- FFmpeg: Open source
+- GitHub Actions: Free tier (2000 min/month)
+- Telegram Bot: Free

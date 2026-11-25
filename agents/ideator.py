@@ -10,24 +10,24 @@ VIRAL_PRESET_STORIES = [
         "title": "Semua Orang Punya Aura Kecuali Aku",
         "niche": "Fantasi Sekolah / Plot Twist",
         "logline": "Di dunia ini semua orang lahir dengan warna aura bersinar di kepalanya, tapi pas gue ngaca, kepala gue kosong melompong... sampai monster bayangan muncul!",
-        "style": "sabian-3d",
-        "character_sheet": "Raka, an Indonesian teenage boy with messy black hair, big expressive eyes, wearing a white oversized hoodie and dark pants"
+        "style": "blender-3d",
+        "character_sheet": "blocky cubic character Kotak_Bimo, simple geometric dikotaku style"
     },
     {
         "id": "angka_umur",
         "title": "Semua Orang Punya Angka Keberuntungan Kecuali Aku",
         "niche": "Misteri Sci-Fi / Sekolah",
         "logline": "Setiap orang punya angka keberuntungan dari 1 sampai 99 di atas kepala mereka. Angka gue minus 999, bikin satu sekolah menjauh... tapi ternyata angka itu bukan kesialan!",
-        "style": "sabian-3d",
-        "character_sheet": "Bima, an Indonesian teenage boy with short spiky black hair, expressive eyebrows, wearing a dark blue jacket over a white t-shirt"
+        "style": "blender-3d",
+        "character_sheet": "blocky cubic character Kotak_Bimo, simple geometric dikotaku style"
     },
     {
         "id": "dunia_bohong",
         "title": "Setiap Gue Bohong, Dunia Berubah Nyata",
         "niche": "Komedi Absurd / Plot Twist",
         "logline": "Awalnya gue kira cuma halusinasi, tapi setiap kali gue ngasal bohong ke temen, kebohongan itu beneran kejadian detik itu juga!",
-        "style": "sabian-3d",
-        "character_sheet": "Doni, a cheerful Indonesian high school boy with neat black hair, round glasses, wearing a red varsity jacket and jeans"
+        "style": "blender-3d",
+        "character_sheet": "blocky cubic character Kotak_Bimo, simple geometric dikotaku style"
     }
 ]
 
@@ -47,8 +47,8 @@ class IdeatorAgent:
                 "title": clean_topic,
                 "niche": "Storytelling Animasi 1 Menit",
                 "logline": f"Kisah POV orang pertama yang seru dan penuh plot twist tentang: {clean_topic}.",
-                "style": "sabian-3d",
-                "character_sheet": "an Indonesian teenage boy with messy black hair, big expressive eyes, wearing a casual white hoodie and dark pants",
+                "style": "blender-3d",
+                "character_sheet": "blocky cubic character Kotak_Bimo, simple geometric dikotaku style",
                 "is_custom": True
             }
 

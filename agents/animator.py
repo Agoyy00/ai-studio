@@ -1,119 +1,164 @@
 import os
+import json
+import subprocess
 import random
-import re
-import time
-import urllib.parse
-import requests
-from config import SCENES_DIR, VIDEO_WIDTH, VIDEO_HEIGHT
+from config import SCENES_DIR, VIDEO_WIDTH, VIDEO_HEIGHT, FPS, CHAR_DIR, ANIMATION_PRESETS, ENVIRONMENT_MAP
+
 
 class AnimatorAgent:
-    """Karyawan AI: Lead Visual Animator (Smart Rate-Limit Cooldown + Backup Generator)"""
+    """Karyawan AI: Lead 3D Animator (Blender Headless Renderer)
+    
+    Menggantikan pipeline download gambar statis dengan render 3D Blender
+    menggunakan karakter GLB kotak-kotak gaya Dikotaku.
+    """
+
     def __init__(self):
-        self.role = "Lead Visual Animator"
+        self.role = "Lead 3D Animator"
+        self.render_script = os.path.join(os.path.dirname(os.path.dirname(__file__)), "scripts", "render_scene.py")
 
-    def _download_pollinations(self, prompt: str, image_path: str, seed: int) -> bool:
-        encoded_prompt = urllib.parse.quote(prompt)
-        image_url = (
-            f"https://image.pollinations.ai/prompt/{encoded_prompt}"
-            f"?width={VIDEO_WIDTH}&height={VIDEO_HEIGHT}&nologo=true&seed={seed}"
-        )
+    def _detect_animation(self, visual_prompt: str) -> str:
+        """Deteksi aksi animasi dari visual_prompt menggunakan keyword matching."""
+        prompt_lower = visual_prompt.lower()
 
-        for attempt in range(1, 5):
-            try:
-                response = requests.get(image_url, timeout=45)
-                content_type = response.headers.get("content-type", "")
-                if response.status_code == 200 and content_type.startswith("image/") and len(response.content) > 5000:
-                    with open(image_path, "wb") as f:
-                        f.write(response.content)
-                    return True
-
-                # Tangani rate limit Pollinations (1 gambar per 45 detik per IP)
-                if response.status_code in (402, 429):
-                    wait_sec = 46
-                    match = re.search(r'Retry after (\d+)s', response.text)
-                    if match:
-                        wait_sec = int(match.group(1)) + 3
-                    print(f"   ⏳ Batas kuota gratis tercapai, menunggu jeda {wait_sec} detik (Percobaan {attempt}/4)...")
-                    time.sleep(wait_sec)
-                else:
-                    print(f"   ⚠️ Status {response.status_code}, coba ulang dalam 5 detik...")
-                    time.sleep(5)
-            except Exception as e:
-                print(f"   ⚠️ Error koneksi: {e}, coba ulang dalam 5 detik...")
-                time.sleep(5)
-
-        return False
-
-    def _download_stable_horde_backup(self, prompt: str, image_path: str) -> bool:
-        """Backup generator 100% gratis via Stable Horde (anonymous key)."""
-        print("   🔄 Mengalihkan ke generator cadangan (Stable Horde)...")
-        headers = {"apikey": "0000000000", "Content-Type": "application/json"}
-        payload = {
-            "prompt": prompt,
-            "params": {
-                "width": 576,
-                "height": 1024,
-                "steps": 22,
-                "n": 1,
-                "cfg_scale": 7.0
-            },
-            "models": ["AlbedoBase XL 3.1", "Dreamshaper", "Deliberate", "Rev Animated"],
-            "nsfw": False,
-            "censor_nsfw": True
+        keyword_map = {
+            "run": ["running", "sprinting", "fleeing", "chasing", "ran", "run away", "kabur"],
+            "walk": ["walking", "walk", "stepping", "pacing"],
+            "shocked": ["shocked", "surprised", "stunned", "terrified", "scared", "horror", "recoil", "jump back", "kaget"],
+            "angry": ["angry", "furious", "aggressive", "clenching", "confronting", "marah"],
+            "heroic_pose": ["heroic", "brave", "standing bravely", "floating", "epic", "dramatic pose", "power"],
+            "talking": ["talking", "speaking", "shouting", "yelling", "cupping hands", "whispering"],
+            "look_around": ["looking around", "nervously", "cautiously", "peeking", "scanning"],
+            "sitting": ["sitting", "seated", "sat"],
+            "celebrate": ["celebrating", "cheering", "victory", "smiling coolly", "confidence"],
         }
-        try:
-            res = requests.post("https://stablehorde.net/api/v2/generate/async", json=payload, headers=headers, timeout=20)
-            if res.status_code not in (200, 202):
-                return False
-            job_id = res.json().get("id")
-            if not job_id:
-                return False
 
-            for _ in range(24):  # Tunggu maksimal ~120 detik
-                time.sleep(5)
-                status = requests.get(f"https://stablehorde.net/api/v2/generate/status/{job_id}", timeout=15).json()
-                if status.get("done") and status.get("generations"):
-                    img_url = status["generations"][0].get("img")
-                    if img_url:
-                        img_data = requests.get(img_url, timeout=20).content
-                        if len(img_data) > 5000:
-                            with open(image_path, "wb") as f:
-                                f.write(img_data)
-                            return True
-        except Exception as e:
-            print(f"   ⚠️ Backup Stable Horde error: {e}")
-        return False
+        for action, keywords in keyword_map.items():
+            for kw in keywords:
+                if kw in prompt_lower:
+                    return action
+
+        return "idle"
+
+    def _detect_environment(self, visual_prompt: str) -> str:
+        """Deteksi environment dari visual_prompt."""
+        prompt_lower = visual_prompt.lower()
+
+        env_map = {
+            "classroom": ["classroom", "class ", "desk", "school desk", "teacher"],
+            "school_hallway": ["hallway", "corridor", "locker", "school gate", "gerbang"],
+            "dark_room": ["dark", "underground", "basement", "dungeon", "horror", "shadow", "night room", "lab"],
+            "sky_dramatic": ["sky", "clouds", "storm", "lightning", "floating", "flying", "explosion"],
+            "night_city": ["city", "street", "neon", "urban", "night"],
+            "outdoor_courtyard": ["courtyard", "field", "park", "outdoor", "garden", "playground", "sunny", "sunlight"],
+        }
+
+        for env, keywords in env_map.items():
+            for kw in keywords:
+                if kw in prompt_lower:
+                    return env
+
+        return "outdoor_courtyard"
+
+    def _detect_characters(self, visual_prompt: str, default_char: str = "Kotak_Bimo") -> tuple:
+        """Deteksi karakter dari visual_prompt. Return (main_char, extra_chars_list)."""
+        prompt_lower = visual_prompt.lower()
+        available = ["Kotak_Bimo", "Kotak_Boti", "Kotak_Oyen", "Kotak_PakJoko", "Kotak_Sari"]
+
+        # Detect extra characters based on keywords
+        extras = []
+        if any(w in prompt_lower for w in ["students", "classmates", "crowd", "everyone", "people", "friends", "bullies"]):
+            # Add 1-2 random extra characters
+            pool = [c for c in available if c != default_char]
+            random.shuffle(pool)
+            extras = pool[:min(2, len(pool))]
+        elif any(w in prompt_lower for w in ["vina", "girl", "cewek", "gadis"]):
+            extras = ["Kotak_Sari"]
+        elif any(w in prompt_lower for w in ["cat", "kucing", "oyen"]):
+            extras = ["Kotak_Oyen"]
+        elif any(w in prompt_lower for w in ["teacher", "guru", "principal", "pak"]):
+            extras = ["Kotak_PakJoko"]
+
+        return default_char, extras
 
     def generate_frames(self, scenes: list) -> list:
-        print(f"🖌️ [{self.role}]: Me-render {len(scenes)} adegan visual 9:16 berkualitas tinggi...")
+        """Render seluruh adegan sebagai video 3D menggunakan Blender headless."""
+        print(f"🎬 [{self.role}]: Me-render {len(scenes)} adegan 3D Blender (karakter kotak-kotak)...")
         updated_scenes = []
-        base_seed = random.randint(10000, 99999)
 
         for idx, sc in enumerate(scenes):
             scene_id = sc["scene_id"]
-            prompt = sc.get("composed_prompt", sc["visual_prompt"])
-            image_filename = f"scene_{scene_id}_visual.jpg"
-            image_path = os.path.join(SCENES_DIR, image_filename)
+            visual_prompt = sc.get("composed_prompt", sc.get("visual_prompt", ""))
+            duration = float(sc.get("duration_seconds", 5.5))
+            camera_motion = sc.get("camera_motion", "zoom_in")
 
-            print(f"   🖼️ Merender Adegan {scene_id}/{len(scenes)}...")
-            # Jeda otomatis antar request Pollinations agar tidak kena 402 di percobaan pertama
-            if idx > 0:
-                print("   ⏳ Jeda antar adegan 46 detik (menjaga kuota gratis 100%)...")
-                time.sleep(46)
+            # Auto-detect animation, environment, and characters from visual prompt
+            animation_action = self._detect_animation(visual_prompt)
+            environment = self._detect_environment(visual_prompt)
+            main_char, extra_chars = self._detect_characters(visual_prompt)
 
-            success = self._download_pollinations(prompt, image_path, seed=base_seed + idx)
-            if not success:
-                success = self._download_stable_horde_backup(prompt, image_path)
+            # Output path for this scene's rendered video
+            clip_filename = f"scene_{scene_id}_3d.mp4"
+            clip_path = os.path.join(SCENES_DIR, clip_filename)
 
-            sc_copy = dict(sc)
-            if success and os.path.exists(image_path) and os.path.getsize(image_path) > 5000:
-                print(f"   ✅ Adegan {scene_id} selesai ({os.path.getsize(image_path)} bytes)")
-                sc_copy["image_path"] = image_path
-            else:
+            print(f"   🎥 Rendering Adegan {scene_id}/{len(scenes)}: {animation_action} @ {environment}")
+
+            # Build scene data JSON for Blender script
+            scene_json = json.dumps({
+                "duration_seconds": duration,
+                "camera_motion": camera_motion,
+                "animation_action": animation_action,
+                "character_model": main_char,
+                "environment": environment,
+                "num_characters": 1 + len(extra_chars),
+                "extra_characters": extra_chars,
+            })
+
+            # Run Blender headless
+            cmd = [
+                "xvfb-run", "-a",
+                "blender", "--background", "--python", self.render_script,
+                "--",
+                scene_json,
+                clip_path,
+                CHAR_DIR,
+                str(VIDEO_WIDTH),
+                str(VIDEO_HEIGHT),
+                str(FPS),
+            ]
+
+            try:
+                result = subprocess.run(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=180  # Max 3 menit per scene
+                )
+
+                sc_copy = dict(sc)
+                if result.returncode == 0 and os.path.exists(clip_path) and os.path.getsize(clip_path) > 5000:
+                    print(f"   ✅ Adegan {scene_id} selesai ({os.path.getsize(clip_path)} bytes)")
+                    sc_copy["video_clip_path"] = clip_path
+                    sc_copy["image_path"] = None  # No static image anymore
+                else:
+                    stderr_tail = result.stderr.decode("utf-8", errors="ignore")[-500:]
+                    print(f"   ❌ Gagal render Adegan {scene_id}: {stderr_tail}")
+                    sc_copy["video_clip_path"] = None
+                    sc_copy["image_path"] = None
+
+                updated_scenes.append(sc_copy)
+
+            except subprocess.TimeoutExpired:
+                print(f"   ⏰ Timeout render Adegan {scene_id} (>3 menit)")
+                sc_copy = dict(sc)
+                sc_copy["video_clip_path"] = None
                 sc_copy["image_path"] = None
-                print(f"   ❌ Gagal render visual Adegan {scene_id}")
+                updated_scenes.append(sc_copy)
+            except Exception as e:
+                print(f"   ⚠️ Exception Blender Adegan {scene_id}: {e}")
+                sc_copy = dict(sc)
+                sc_copy["video_clip_path"] = None
+                sc_copy["image_path"] = None
+                updated_scenes.append(sc_copy)
 
-            updated_scenes.append(sc_copy)
-
-        print("✅ Seluruh aset visual adegan selesai dibuat.")
+        print("✅ Seluruh adegan 3D selesai di-render.")
         return updated_scenes
