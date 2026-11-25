@@ -4,192 +4,222 @@ import re
 import time
 import requests
 
-# Naskah lengkap 10 adegan (~60 detik) gaya Sabian Clips POV orang pertama (Mode Standalone)
+# Naskah lengkap 10 adegan (~60 detik) gaya Sabian Clips + arahan panggung 3D terkurasi
 CURATED_SCRIPTS = {
     "aura_kosong": [
         {
             "scene_id": 1,
             "voiceover": "Di dunia ini, setiap manusia lahir dengan aura bercahaya di atas kepalanya. Kecuali gue.",
-            "visual_prompt": "standing in front of a bathroom mirror looking shocked and confused, looking up at empty space above his head while through the window people outside have bright glowing red and blue halos",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "standing in front of a bedroom mirror looking shocked and confused at empty space above his head",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "bedroom", "action": "idle_confused", "camera_shot": "medium_front", "props": ["mirror"], "extra_actors": [], "head_badge": ""}
         },
         {
             "scene_id": 2,
             "voiceover": "Temen sebangku gue dapet aura biru yang artinya jenius. Dan si ketua kelas punya aura emas super langka.",
-            "visual_prompt": "sitting inside a bright high school classroom looking sideways awkwardly, other students nearby have glowing blue and golden neon auras floating above their heads",
-            "camera_motion": "pan_right"
+            "visual_prompt": "sitting inside a bright high school classroom looking sideways awkwardly at other students with glowing blue and golden neon auras",
+            "camera_motion": "pan_right",
+            "stage": {"environment": "classroom", "action": "sit_desk", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Boti", "Kotak_Sari"], "extra_action": "talking_gesture", "head_badge": "others_aura"}
         },
         {
             "scene_id": 3,
             "voiceover": "Sementara kepala gue? Kosong melompong! Gak ada warna, gak ada cahaya, bahkan nyamuk aja males deket.",
-            "visual_prompt": "sitting alone on a school bench looking gloomy, empty space above his head with a tiny comical dust cloud, dark moody shadows",
-            "camera_motion": "zoom_out"
+            "visual_prompt": "sitting alone on a school bench looking gloomy with empty space above his head",
+            "camera_motion": "zoom_out",
+            "stage": {"environment": "classroom", "action": "sit_gloomy", "camera_shot": "closeup_face", "extra_actors": [], "head_badge": ""}
         },
         {
             "scene_id": 4,
             "voiceover": "Tiap hari gue selalu diketawain dan dibilang manusia gagal yang gak punya masa depan sama sekali.",
-            "visual_prompt": "surrounded by laughing school bullies with fiery orange glowing auras pointing fingers at him, he looks down sadly holding his backpack strap",
-            "camera_motion": "pan_left"
+            "visual_prompt": "surrounded by laughing school bullies pointing fingers at him while he looks down sadly",
+            "camera_motion": "pan_left",
+            "stage": {"environment": "school_hallway", "action": "bullied_sad", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Boti", "Kotak_PakJoko"], "extra_action": "laugh_point", "head_badge": "others_aura"}
         },
         {
             "scene_id": 5,
             "voiceover": "Tapi semuanya berubah pas hari Selasa siang, waktu langit di luar sekolah tiba-tiba berubah jadi hitam pekat!",
-            "visual_prompt": "looking out the classroom window in terror as the daytime sky outside suddenly turns pitch black with eerie purple lightning clouds",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "looking out the window in terror as the sky outside turns pitch black with purple lightning",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "classroom", "action": "peek_window", "camera_shot": "over_shoulder", "extra_actors": ["Kotak_Sari"], "extra_action": "cower_fear"}
         },
         {
             "scene_id": 6,
             "voiceover": "Seekor monster bayangan raksasa muncul dan mulai menyedot semua aura bercahaya milik murid-murid di sekolah!",
-            "visual_prompt": "a giant shadowy smoky monster with glowing red eyes crashing into the school courtyard, draining colorful light beams from terrified fleeing students",
-            "camera_motion": "zoom_out"
+            "visual_prompt": "giant shadow monster with glowing red eyes crashing into the school courtyard while students flee",
+            "camera_motion": "zoom_out",
+            "stage": {"environment": "storm_sky", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "flee", "creature": "shadow_monster"}
         },
         {
             "scene_id": 7,
             "voiceover": "Si ketua kelas yang punya aura emas langsung tumbang dalam satu detik! Semua orang cuma bisa teriak panik.",
-            "visual_prompt": "terrified students fallen on the ground with their golden auras completely extinguished, dramatic smoke and debris flying in the school yard",
-            "camera_motion": "pan_right"
+            "visual_prompt": "terrified students cowering in the stormy school courtyard facing the shadow monster",
+            "camera_motion": "pan_right",
+            "stage": {"environment": "storm_sky", "action": "cower_fear", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Boti"], "extra_action": "cower_fear", "creature": "shadow_monster"}
         },
         {
             "scene_id": 8,
             "voiceover": "Pas monster itu maju mau nyerang gue, anehnya dia malah berhenti mendadak... dan mundur ketakutan!",
-            "visual_prompt": "standing bravely facing the giant shadow monster, the monster recoils backwards in fear while his eyes begin to glow with intense golden light",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "stepping forward bravely facing the giant shadow monster in the dark courtyard",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "storm_sky", "action": "walk_confident", "camera_shot": "over_shoulder", "extra_actors": [], "creature": "shadow_monster"}
         },
         {
             "scene_id": 9,
             "voiceover": "Ternyata, alasan kepala gue kosong selama ini bukan karena gak punya aura. Tapi karena aura gue itu anti-materi penghancur monster!",
-            "visual_prompt": "floating slightly off the ground as a massive blinding black-and-gold shockwave aura erupts from behind him, shattering the shadow monster into sparks",
-            "camera_motion": "zoom_out"
+            "visual_prompt": "floating off the ground as a massive black-and-gold shockwave shatters the shadow monster into sparks",
+            "camera_motion": "zoom_out",
+            "stage": {"environment": "storm_sky", "action": "heroic_charge", "camera_shot": "dramatic_orbit", "creature": "shadow_monster_shatter", "props": ["explosion_sparks"], "head_badge": "black_gold_aura"}
         },
         {
             "scene_id": 10,
             "voiceover": "Sekarang satu sekolah cuma bisa melongo diam. Menurut kalian, aura apa yang paling keren di dunia ini?",
-            "visual_prompt": "standing coolly in the sunlit school courtyard with a faint golden halo behind him while stunned classmates stare in awe in the background",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "standing coolly in the sunlit school courtyard with a golden halo while amazed classmates watch",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "low_angle_epic", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "idle_confused", "head_badge": "gold_aura"}
         }
     ],
     "angka_umur": [
         {
             "scene_id": 1,
             "voiceover": "Di dunia ini, setiap orang punya angka keberuntungan di atas kepala. Tapi angka di kepala gue... minus sembilan sembilan sembilan!",
-            "visual_prompt": "looking up nervously at a glowing red floating number minus 999 above his own head in a crowded city street, shocked expression",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "looking up nervously at glowing red minus 999 floating above his head on a city street",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "city_street", "action": "shocked_jump", "camera_shot": "closeup_face", "head_badge": "num_-999"}
         },
         {
             "scene_id": 2,
             "voiceover": "Orang yang angkanya di atas delapan puluh selalu menang undian dan disayang semua orang.",
-            "visual_prompt": "watching happy people in a bright park with glowing green numbers 85 and 92 floating over their heads catching falling coins and confetti",
-            "camera_motion": "pan_right"
+            "visual_prompt": "watching happy people in a bright courtyard with glowing green numbers floating over their heads",
+            "camera_motion": "pan_right",
+            "stage": {"environment": "school_courtyard", "action": "idle_confused", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "celebrate", "head_badge": "num_others_good"}
         },
         {
             "scene_id": 3,
             "voiceover": "Sedangkan gue? Baru jalan tiga langkah aja langsung keinjek genangan air, terus dikejar anjing tetangga!",
-            "visual_prompt": "running frantically down a street splashing through a mud puddle while a funny angry bulldog chases right behind him",
-            "camera_motion": "pan_left"
+            "visual_prompt": "running frantically down a street while an angry dog chases right behind him",
+            "camera_motion": "pan_left",
+            "stage": {"environment": "city_street", "action": "run_panic", "camera_shot": "side_tracking", "creature": "angry_dog", "head_badge": "num_-999"}
         },
         {
             "scene_id": 4,
             "voiceover": "Gara-gara angka minus itu, gak ada satu pun temen di kelas yang berani duduk deket-deket sama gue.",
-            "visual_prompt": "sitting at a desk in an empty corner of a busy classroom, all other students moved far away staring cautiously at his glowing red minus number",
-            "camera_motion": "zoom_out"
+            "visual_prompt": "sitting alone in a classroom corner while other students keep distance staring at his minus number",
+            "camera_motion": "zoom_out",
+            "stage": {"environment": "classroom", "action": "sit_gloomy", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "look_around", "head_badge": "num_-999"}
         },
         {
             "scene_id": 5,
             "voiceover": "Sampai suatu hari saat ujian nasional, sistem komputer kota mendadak eror dan mengunci gedung sekolah!",
-            "visual_prompt": "inside a school hallway as red emergency alarm lights flash and heavy metallic blast doors slam shut trapping everyone inside",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "inside a school hallway as red emergency alarm lights flash and metallic blast doors slam shut",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "school_hallway", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari"], "extra_action": "cower_fear", "props": ["security_door", "alarm_red"], "head_badge": "num_-999"}
         },
         {
             "scene_id": 6,
             "voiceover": "Layar raksasa nunjukin satu ruangan aman, tapi kodenya cuma kebuka kalau di-scan angka keberuntungan paling langka.",
-            "visual_prompt": "a crowd of panicked students trying to scan their glowing green numbers on a locked futuristic security scanner that flashes red error",
-            "camera_motion": "pan_right"
+            "visual_prompt": "panicked students trying to scan their glowing green numbers at a locked security door",
+            "camera_motion": "pan_right",
+            "stage": {"environment": "school_hallway", "action": "talking_gesture", "camera_shot": "two_shot_dialogue", "extra_actors": ["Kotak_Boti", "Kotak_Sari"], "extra_action": "cower_fear", "props": ["security_door", "alarm_red"], "head_badge": "num_others_good"}
         },
         {
             "scene_id": 7,
             "voiceover": "Semua anak berangka sembilan puluh udah nyoba, tapi pintu tetap terkunci rapat. Oksigen mulai menipis!",
-            "visual_prompt": "students coughing and looking exhausted against the locked metallic door as sparks fly from the control panel",
-            "camera_motion": "pan_left"
+            "visual_prompt": "exhausted students against the locked metallic blast door as red alarm flashes",
+            "camera_motion": "pan_left",
+            "stage": {"environment": "school_hallway", "action": "cower_fear", "camera_shot": "closeup_face", "extra_actors": ["Kotak_Boti"], "extra_action": "cower_fear", "props": ["security_door", "alarm_red"]}
         },
         {
             "scene_id": 8,
             "voiceover": "Dengan nekat, gue maju nempelin dahi gue ke scanner. Semua orang teriak nyuruh gue mundur!",
-            "visual_prompt": "stepping forward boldly towards the glowing security scanner while classmates behind shout in panic trying to stop him",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "walking boldly toward the locked security door scanner while classmates shout behind",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "school_hallway", "action": "walk_confident", "camera_shot": "over_shoulder", "extra_actors": ["Kotak_Sari"], "extra_action": "point_shout", "props": ["security_door"], "head_badge": "num_-999"}
         },
         {
             "scene_id": 9,
             "voiceover": "Tiba-tiba layar berubah hijau terang! Ternyata minus sembilan sembilan sembilan itu bukan angka sial, melainkan kode master administrator!",
-            "visual_prompt": "a bright emerald green holographic beam scanning his face and unlocking the massive steel doors with golden light pouring into the hallway",
-            "camera_motion": "zoom_out"
+            "visual_prompt": "bright green light unlocking the massive steel security doors with sparks",
+            "camera_motion": "zoom_out",
+            "stage": {"environment": "school_hallway", "action": "heroic_charge", "camera_shot": "low_angle_epic", "props": ["security_door_open", "explosion_sparks"], "head_badge": "num_-999_green"}
         },
         {
             "scene_id": 10,
             "voiceover": "Sejak hari itu, angka minus gue jadi buruan paling dicari di dunia. Kalian pilih angka sembilan puluh atau minus ini?",
-            "visual_prompt": "smiling confidently walking out into bright sunlight while amazed students follow behind him with respectful expressions",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "walking out into sunlit school courtyard confidently while amazed classmates watch",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "celebrate", "head_badge": "num_-999_green"}
         }
     ],
     "dunia_bohong": [
         {
             "scene_id": 1,
             "voiceover": "Gue baru sadar punya kutukan paling aneh sedunia: setiap gue bohong, kebohongan itu langsung jadi kenyataan detik itu juga!",
-            "visual_prompt": "standing in his bedroom looking utterly shocked as a real flying blue elephant appears right in front of his bed",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "standing in his bedroom looking utterly shocked as a flying blue elephant appears in his room",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "bedroom", "action": "shocked_jump", "camera_shot": "medium_front", "creature": "floating_blue_cube", "props": ["mirror"]}
         },
         {
             "scene_id": 2,
             "voiceover": "Pagi tadi pas telat bangun, gue ngasal bilang ke nyokap kalau sekolah libur karena diserang dinosaurus.",
-            "visual_prompt": "talking hurriedly on a smartphone in his pajamas while eating toast in a cozy kitchen, sly mischievous grin",
-            "camera_motion": "pan_right"
+            "visual_prompt": "talking on a smartphone in a cozy kitchen beside a plate of toast",
+            "camera_motion": "pan_right",
+            "stage": {"environment": "kitchen", "action": "phone_call", "camera_shot": "closeup_face", "props": ["toast_plate"]}
         },
         {
             "scene_id": 3,
             "voiceover": "Pas gue buka tirai jendela... beneran ada T-Rex lagi nyari parkir di depan gerbang sekolah gue!",
-            "visual_prompt": "peeking wide-eyed through bedroom curtains to see a giant cartoonish green T-Rex dinosaur standing confused outside a modern school gate",
-            "camera_motion": "zoom_out"
+            "visual_prompt": "peeking outside toward the school gate where a giant green T-Rex stands confused",
+            "camera_motion": "zoom_out",
+            "stage": {"environment": "school_courtyard", "action": "peek_window", "camera_shot": "over_shoulder", "creature": "trex_outside"}
         },
         {
             "scene_id": 4,
             "voiceover": "Panik dong! Gue langsung lari ke sekolah sambil mikir cara benerin kekacauan ini sebelum guru-guru pingsan.",
-            "visual_prompt": "sprinting down a suburban sidewalk with his school backpack bouncing, panicked expression, vibrant sunny morning lighting",
-            "camera_motion": "pan_left"
+            "visual_prompt": "sprinting panicked down a sunny city street sidewalk toward school",
+            "camera_motion": "pan_left",
+            "stage": {"environment": "city_street", "action": "run_panic", "camera_shot": "side_tracking"}
         },
         {
             "scene_id": 5,
             "voiceover": "Di depan gerbang, temen-temen gue udah pada lari terbirit-birit. Si T-Rex malah mau makan mobil kepala sekolah!",
-            "visual_prompt": "chaotic scene outside school as colorful cartoon students flee and the huge T-Rex leans down sniffing a shiny red sedan car",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "chaotic school gate as students flee and huge T-Rex leans toward a red sedan car",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "school_courtyard", "action": "shocked_jump", "camera_shot": "wide_establishing", "extra_actors": ["Kotak_Sari", "Kotak_Boti"], "extra_action": "flee", "creature": "trex_attack", "props": ["red_car"]}
         },
         {
             "scene_id": 6,
             "voiceover": "Otak gue langsung muter cepet. Kalau kebohongan gue jadi nyata, berarti gue tinggal bohong lagi buat ngelawan dia!",
-            "visual_prompt": "close up determined expression with a glowing lightbulb moment, eyes narrowed heroically against dramatic background",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "close up determined thinking expression with glowing lightbulb moment",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "school_courtyard", "action": "think_bulb", "camera_shot": "closeup_face", "props": ["lightbulb"]}
         },
         {
             "scene_id": 7,
             "voiceover": "Gue teriak kenceng banget: 'Eh guys liat tuh! Dinosaurusnya sebenernya takut sama kucing oren raksasa!'",
-            "visual_prompt": "cupping hands around his mouth shouting loudly toward the sky in the middle of the chaotic school yard",
-            "camera_motion": "pan_right"
+            "visual_prompt": "pointing and shouting loudly toward the sky in the school yard",
+            "camera_motion": "pan_right",
+            "stage": {"environment": "school_courtyard", "action": "point_shout", "camera_shot": "low_angle_epic"}
         },
         {
             "scene_id": 8,
             "voiceover": "BOOM! Muncul kucing oren segede gedung tiga lantai yang langsung mengeong keras bikin si T-Rex kabur ngacir!",
-            "visual_prompt": "a colossal fluffy orange tabby cat towering over the school buildings meowing fiercely as the scared T-Rex runs away comically",
-            "camera_motion": "zoom_out"
+            "visual_prompt": "colossal orange cat towering over the school yard as scared T-Rex runs away",
+            "camera_motion": "zoom_out",
+            "stage": {"environment": "school_courtyard", "action": "celebrate", "camera_shot": "wide_establishing", "creature": "giant_cat_vs_trex", "props": ["explosion_sparks"]}
         },
         {
             "scene_id": 9,
             "voiceover": "Masalahnya... sekarang gue bingung gimana cara ngilangin kucing oren segede gaban yang minta dielus di lapangan ini!",
-            "visual_prompt": "sweatdropping nervously as the giant cute orange cat purrs and nudges him affectionately knocking over basketball hoops",
-            "camera_motion": "pan_left"
+            "visual_prompt": "sweating nervously next to the massive giant orange cat in the school courtyard",
+            "camera_motion": "pan_left",
+            "stage": {"environment": "school_courtyard", "action": "cower_fear", "camera_shot": "two_shot_dialogue", "creature": "giant_cat"}
         },
         {
             "scene_id": 10,
             "voiceover": "Kira-kira kebohongan apa lagi nih yang aman buat gue ucapin sekarang? Tulis ide kalian di komentar!",
-            "visual_prompt": "shrugging comically at the camera in the foreground while the massive fluffy orange cat naps happily across the entire school field behind him",
-            "camera_motion": "zoom_in"
+            "visual_prompt": "shrugging comically at the camera while the giant orange cat looms behind him",
+            "camera_motion": "zoom_in",
+            "stage": {"environment": "school_courtyard", "action": "shrug_awkward", "camera_shot": "medium_front", "creature": "giant_cat"}
         }
     ]
 }
@@ -295,12 +325,17 @@ class ScriptwriterAgent:
             f"Aturan ketat setiap opsi:\n"
             f"1. Bahasa Indonesia POV orang pertama ('gue', 'lu', 'tiba-tiba'), cepat, seru, bikin penasaran.\n"
             f"2. Wajib punya tepat 10 adegan per opsi, masing-masing voiceover 12-17 kata.\n"
-            f"3. Wajib ada 'visual_prompt' dalam BAHASA INGGRIS murni yang menyebut karakter tetap sesuai Story Bible (tanpa teks Indonesia).\n"
+            f"3. Wajib ada 'visual_prompt' dalam BAHASA INGGRIS murni serta objek 'stage' untuk sutradara 3D dengan kunci:\n"
+            f"   environment (bedroom/kitchen/classroom/school_hallway/school_courtyard/city_street/dark_lab/storm_sky),\n"
+            f"   action (idle_confused/shocked_jump/talking_gesture/phone_call/peek_window/sit_desk/sit_gloomy/walk_confident/run_panic/point_shout/think_bulb/heroic_charge/cower_fear/shrug_awkward/bullied_sad/celebrate),\n"
+            f"   camera_shot (medium_front/closeup_face/wide_establishing/two_shot_dialogue/low_angle_epic/over_shoulder/side_tracking/dramatic_orbit),\n"
+            f"   extra_actors (array dari: Kotak_Sari, Kotak_Boti, Kotak_Oyen, Kotak_PakJoko).\n"
             f"4. Wajib ditutup dengan 'cliffhanger' ekstrem agar penonton nunggu Part {part_num + 1}.\n\n"
             f"Kembalikan HANYA JSON object dengan key 'drafts' berisi array 3 object. Format setiap object:\n"
             f"{{\"option_id\": 1, \"angle\": \"...\", \"episode_title\": \"...\", \"premise\": \"...\", "
             f"\"part_summary\": \"...\", \"cliffhanger\": \"...\", "
-            f"\"scenes\": [{{\"scene_id\": 1, \"voiceover\": \"...\", \"visual_prompt\": \"...\", \"camera_motion\": \"zoom_in\"}}]}}"
+            f"\"scenes\": [{{\"scene_id\": 1, \"voiceover\": \"...\", \"visual_prompt\": \"...\", \"camera_motion\": \"zoom_in\", "
+            f"\"stage\": {{\"environment\": \"classroom\", \"action\": \"talking_gesture\", \"camera_shot\": \"medium_front\", \"extra_actors\": []}}}}]}}"
         )
 
         llm_res = self._call_llm_json(prompt)
@@ -457,8 +492,9 @@ class ScriptwriterAgent:
                 f"Aturan ketat:\n"
                 f"1. Bahasa Indonesia santai POV orang pertama ('gue', 'lu', 'tiba-tiba'), klimaks dramatis, dan plot twist.\n"
                 f"2. Setiap adegan memiliki 'voiceover' sepanjang 12-17 kata Indonesia.\n"
-                f"3. Setiap adegan memiliki 'visual_prompt' dalam BAHASA INGGRIS murni menggambarkan aksi karakter '{char_sheet}'.\n"
-                f"4. Kembalikan JSON object dengan key 'scenes' berisi array 10 objek (scene_id, voiceover, visual_prompt, camera_motion)."
+                f"3. Setiap adegan memiliki 'visual_prompt' dalam BAHASA INGGRIS murni menggambarkan aksi karakter '{char_sheet}', "
+                f"plus objek 'stage' (environment, action, camera_shot, extra_actors) agar bisa dirender sebagai film pendek 3D.\n"
+                f"4. Kembalikan JSON object dengan key 'scenes' berisi array 10 objek (scene_id, voiceover, visual_prompt, camera_motion, stage)."
             )
             res = self._call_llm_json(prompt)
             if res and isinstance(res.get("scenes"), list) and len(res["scenes"]) >= 6:
