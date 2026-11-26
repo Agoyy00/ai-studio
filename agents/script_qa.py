@@ -9,14 +9,15 @@ from config import (
     TARGET_MIN_WORDS,
 )
 from agents.llm_client import LLMClient
+from agents.voiceover import plan_script_speech, strip_speech_markers
 
 
 class ScriptQAAgent:
-    """Karyawan AI: Head of Script QA (Quality Assurance Naskah, Konsistensi Format & Psikologi Penonton)
+    """Karyawan AI: Head of Script QA (Quality Assurance Naskah, Jeda Konteks, Konsistensi Format & Psikologi Penonton)
 
     Memastikan setiap naskah memenuhi standar tinggi:
     1. Hook 3 detik pertama nendang (bukan pembuka klise)
-    2. Durasi tepat di rentang 1 - 2 menit (60 - 125 detik, >= 160 kata, >= 10 adegan)
+    2. Durasi pas di rentang 1:20 - 1:50an (80 - 115 detik termasuk jeda konteks & intonasi alami)
     3. Ada konflik bereskalasi & psikologi open-loop/cliffhanger (wajib pada Series)
     4. Konsisten sudut pandang: POV Orang Pertama ('gue') atau Narator Orang Ketiga ('ia'/'dia'/nama tokoh)
     5. Prompt AI video berbahasa Inggris detail, konsisten karakter, tanpa bocor teks Indo
@@ -27,12 +28,9 @@ class ScriptQAAgent:
         self.role = "Script QA Director"
         self.llm = llm_client or LLMClient()
 
-    def _estimate_duration_seconds(self, scenes: list) -> tuple:
-        words = sum(len(str(sc.get("voiceover", "")).split()) for sc in scenes)
-        pauses = max(0, len(scenes) - 1) * 0.30
-        # Tempo Edge-TTS +12% ~ 2.65 kata/detik
-        est_sec = round(words / 2.65 + pauses, 1)
-        return words, est_sec
+    def _estimate_duration_seconds(self, script_data: dict) -> tuple:
+        plan = plan_script_speech(script_data)
+        return plan["word_count"], plan["est_total_duration_sec"]
 
     def evaluate(self, script_data: dict) -> dict:
         """Memberikan skor 0-100 + daftar temuan QA secara objektif."""
@@ -40,13 +38,13 @@ class ScriptQAAgent:
         is_series = bool(script_data.get("is_series"))
         series_format = script_data.get("series_format", "per_part")
         story_format = script_data.get("story_format", STANDALONE_FORMAT_POV)
-        words, est_sec = self._estimate_duration_seconds(scenes)
+        words, est_sec = self._estimate_duration_seconds(script_data)
 
         issues = []
         score = 0
 
         # 1. Hook 3 detik (25 poin)
-        hook_text = scenes[0].get("voiceover", "").strip() if scenes else ""
+        hook_text = strip_speech_markers(scenes[0].get("voiceover", "")) if scenes else ""
         weak_openers = ("halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang")
         hook_words = len(hook_text.split())
         hook_signals = (
@@ -65,23 +63,29 @@ class ScriptQAAgent:
             score += 8
             issues.append("Hook Adegan 1 terlalu lemah/klise untuk menahan penonton di 3 detik pertama.")
 
-        # 2. Durasi 1-2 menit & kecukupan adegan (25 poin)
+        # 2. Durasi 1:20 - 1:50an & kecukupan adegan (25 poin)
         if len(scenes) >= TARGET_MIN_SCENES and TARGET_MIN_DURATION_SEC <= est_sec <= TARGET_MAX_DURATION_SEC and words >= TARGET_MIN_WORDS:
             score += 25
-        elif len(scenes) >= 8 and 50.0 <= est_sec <= 135.0:
+        elif len(scenes) >= 9 and 72.0 <= est_sec <= 125.0 and words >= 175:
             score += 16
-            issues.append(f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) masih bisa lebih pas di rentang 65-110s (1-2 menit).")
+            issues.append(
+                f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) masih bisa lebih pas di rentang 1:20–1:50 (80–115s, {TARGET_MIN_SCENES}+ adegan, 205–240 kata)."
+            )
         else:
             score += 6
-            issues.append(f"Durasi di luar target 1-2 menit: {est_sec}s ({words} kata, {len(scenes)} adegan).")
+            issues.append(
+                f"Durasi di luar target 1:20–1:50: {est_sec}s ({words} kata, {len(scenes)} adegan)."
+            )
 
         # 3. Eskalasi Konflik & Nilai Cerita (20 poin)
-        full_vo = " ".join(sc.get("voiceover", "") for sc in scenes).lower()
+        full_vo = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes).lower()
         tension_kws = (
             "tapi", "namun", "tiba-tiba", "mendadak", "panik", "rahasia", "gila",
             "ternyata", "kaget", "bahaya", "aneh", "kutukan", "meledak", "hancur",
             "mengancam", "berubah", "nekat", "nekad", "terkejut", "terungkap",
             "terjebak", "gelap", "mengerikan", "membeku", "nyawa", "hilang",
+            "menangis", "kelam", "putus asa", "bertahan", "menyelamatkan",
+            "mengorbankan", "sunyi", "dingin", "terima kasih",
         )
         tension_hits = sum(1 for kw in tension_kws if kw in full_vo)
         if tension_hits >= 3:
@@ -94,7 +98,7 @@ class ScriptQAAgent:
             issues.append("Naskah terasa datar tanpa twist atau kata eskalasi ketegangan.")
 
         # 4. Psikologi Penonton (Ending Cliffhanger untuk Series / CTA kuat untuk Standalone) (15 poin)
-        last_vo = scenes[-1].get("voiceover", "").strip() if scenes else ""
+        last_vo = strip_speech_markers(scenes[-1].get("voiceover", "")) if scenes else ""
         if is_series and series_format == "per_part":
             cliff_markers = ("part", "lanjut", "ternyata", "berdiri", "suara", "malah", "?", "—", "...")
             if any(m in last_vo.lower() for m in cliff_markers):
@@ -178,22 +182,28 @@ class ScriptQAAgent:
                 f"Konsep Visual: {script_data.get('visual_concept', '')}\n"
                 f"Adegan saat ini (JSON): {script_data.get('scenes', [])}\n\n"
                 f"Target wajib:\n"
-                f"1. Tepat 10 sampai 12 adegan; tiap adegan voiceover 16-24 kata Bahasa Indonesia agar total durasi 1 - 2 MENIT (180-250 kata). {pov_style_rule}\n"
-                f"2. Adegan 1 HARUS hook 3 detik yang bikin penonton langsung penasaran.\n"
-                f"3. {series_rule}\n"
-                f"4. Pertahankan & detailkan 'visual_prompt' BAHASA INGGRIS setiap adegan (shot kamera, lighting, aksi karakter).\n"
-                f"Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{{'scene_id':1,'voiceover':'...','visual_prompt':'...'}}])."
+                f"1. Tepat 10 sampai 13 adegan; tiap adegan voiceover 18-24 kata Bahasa Indonesia agar total durasi 1:20 - 1:50 (205-235 kata + jeda alami). {pov_style_rule}\n"
+                f"2. Sisipkan tanda baca napas & konteks ('...', koma setelah frasa pengantar, konjungsi kontras, atau dialog petik) serta field 'tone' (hook/narration/suspense/action/twist/emotional/closing) dan 'context_shift' (true/false).\n"
+                f"3. Adegan 1 HARUS hook 3 detik yang bikin penonton langsung penasaran.\n"
+                f"4. {series_rule}\n"
+                f"5. Pertahankan & detailkan 'visual_prompt' BAHASA INGGRIS setiap adegan (shot kamera, lighting, aksi karakter).\n"
+                f"Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{{'scene_id':1,'tone':'hook','context_shift':false,'voiceover':'...','visual_prompt':'...'}}])."
             )
             polished = self.llm.call_json(polish_prompt)
-            if polished and isinstance(polished.get("scenes"), list) and len(polished["scenes"]) >= 8:
+            if polished and isinstance(polished.get("scenes"), list) and len(polished["scenes"]) >= 9:
                 char_sheet = script_data.get("character_sheet", "expressive Indonesian young protagonist")
                 updated_scenes = []
-                for idx, sc in enumerate(polished["scenes"][:14], start=1):
+                for idx, sc in enumerate(polished["scenes"][:15], start=1):
                     vo = str(sc.get("voiceover", "")).strip()
                     vp = str(sc.get("visual_prompt", "")).strip()
                     if char_sheet.split(",")[0].lower() not in vp.lower():
                         vp = f"{char_sheet}, {vp}"
-                    updated_scenes.append({"scene_id": idx, "voiceover": vo, "visual_prompt": vp})
+                    sc_obj = {"scene_id": idx, "voiceover": vo, "visual_prompt": vp}
+                    if sc.get("tone"):
+                        sc_obj["tone"] = str(sc["tone"]).strip().lower()
+                    if sc.get("context_shift") is not None:
+                        sc_obj["context_shift"] = bool(sc.get("context_shift"))
+                    updated_scenes.append(sc_obj)
 
                 candidate = dict(script_data)
                 candidate["scenes"] = updated_scenes

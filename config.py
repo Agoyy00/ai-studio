@@ -22,26 +22,49 @@ STANDALONE_FORMAT_META = {
     },
 }
 
-# Target Kualitas & Durasi Naskah (1 - 2 menit)
-TARGET_MIN_DURATION_SEC = 60.0
-TARGET_MAX_DURATION_SEC = 125.0
-TARGET_MIN_WORDS = 160
+# Target Kualitas & Durasi Naskah (1:20 - 1:50an)
+TARGET_MIN_DURATION_SEC = 80.0
+TARGET_MAX_DURATION_SEC = 115.0
+TARGET_MIN_WORDS = 195
 TARGET_MIN_SCENES = 10
 MIN_QA_PASS_SCORE = 80
 
-# Jeda hening antar adegan saat menggabungkan file MP3 utuh (detik)
-SCENE_PAUSE_SECONDS = 0.30
+# Jeda hening kontekstual (detik) agar voiceover tidak datar / asal berhenti
+SCENE_PAUSE_SECONDS = 0.36
+PAUSE_HOOK_TO_STORY = 0.60      # Jeda mantap setelah hook 3 detik pertama
+PAUSE_CONTEXT_SHIFT = 0.58      # Jeda jelas saat berpindah waktu / tempat / sudut konteks
+PAUSE_BEFORE_TWIST = 0.48       # Jeda tegang sebelum pengungkapan twist / pengkhianatan
+PAUSE_FAST_ACTION = 0.22        # Jeda rapat saat kejar-kejaran / aksi beruntun
+PAUSE_ELLIPSIS_HOLD = 0.44      # Jeda suspens saat '...' atau '—' di tengah kalimat
+PAUSE_SENTENCE_END = 0.30       # Jeda antar kalimat di dalam satu adegan
+PAUSE_QUESTION_END = 0.44       # Jeda setelah tanda tanya '?' agar pendengar berpikir
+PAUSE_DIALOGUE_CUE = 0.22       # Jeda napas sebelum/sesudah dialog petik karakter
+PAUSE_CONTRAST_CLAUSE = 0.24    # Jeda napas sebelum kata kontras (tapi/namun/ternyata)
+PAUSE_CLAUSE_BREATH = 0.22      # Jeda napas setelah klausa pembuka konteks (Selama..., Di..., Pas...)
+PAUSE_COLON_REVEAL = 0.28       # Jeda penekanan sebelum pengungkapan setelah titik dua ':'
 
 # Jeda antar request gratis Pollinations Text API (rate limit 1 request / 45 detik per IP)
 LLM_COOLDOWN_SECONDS = 46
 
 # Preset Suara Bahasa Indonesia (Microsoft Edge TTS - 100% Gratis)
-# Tempo +12% (~2.7 kata/detik) menghasilkan 1-2 menit yang enak didengar untuk storytelling
+# Rate diturunkan ke rentang alami (+0%..+4%) agar pelafalan jelas dan tanda baca terasa hidup
 VOICE_PRESETS = {
-    "male_energetic": {"voice": "id-ID-ArdiNeural", "rate": "+12%", "pitch": "+2Hz", "label": "Cowok Energik (Ardi)"},
-    "female_energetic": {"voice": "id-ID-GadisNeural", "rate": "+12%", "pitch": "+2Hz", "label": "Cewek Energik (Gadis)"},
-    "male_narrator": {"voice": "id-ID-ArdiNeural", "rate": "+9%", "pitch": "+0Hz", "label": "Narator Misteri (Ardi)"},
-    "female_expressive": {"voice": "id-ID-GadisNeural", "rate": "+10%", "pitch": "+1Hz", "label": "Storyteller Cewek (Gadis)"},
+    "male_energetic": {"voice": "id-ID-ArdiNeural", "rate": "+4%", "pitch": "+1Hz", "label": "Cowok Storyteller (Ardi)"},
+    "female_energetic": {"voice": "id-ID-GadisNeural", "rate": "+4%", "pitch": "+2Hz", "label": "Cewek Storyteller (Gadis)"},
+    "male_narrator": {"voice": "id-ID-ArdiNeural", "rate": "-1%", "pitch": "-2Hz", "label": "Narator Sinematik (Ardi)"},
+    "female_expressive": {"voice": "id-ID-GadisNeural", "rate": "+0%", "pitch": "+0Hz", "label": "Narator Ekspresif (Gadis)"},
+}
+
+# Modulasi Nada & Tempo per Momen Cerita (delta relatif terhadap VOICE_PRESETS)
+TONE_PROFILES = {
+    "hook": {"rate_delta": 2, "pitch_delta": 2},        # Tegas & memancing perhatian di 3 detik awal
+    "narration": {"rate_delta": 0, "pitch_delta": 0},   # Jelas, stabil, enak diikuti
+    "suspense": {"rate_delta": -6, "pitch_delta": -3},  # Lebih lambat & dalam saat misteri/tegang
+    "action": {"rate_delta": 6, "pitch_delta": 3},      # Lebih cepat & naik saat panik/aksi
+    "twist": {"rate_delta": -4, "pitch_delta": 1},      # Menekan pengungkapan/plot twist
+    "emotional": {"rate_delta": -5, "pitch_delta": -1}, # Lembut & menyentuh
+    "dialogue": {"rate_delta": 3, "pitch_delta": -2},   # Kontras suara kutipan tokoh lain
+    "closing": {"rate_delta": -3, "pitch_delta": 1},    # Kalimat tanya penutup yang mengajak mikir
 }
 
 # Direktori Output & Histori

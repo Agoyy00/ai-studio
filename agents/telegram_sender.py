@@ -68,9 +68,9 @@ class TelegramSenderAgent:
 
     def send_batch_summary(self, scripts_preview: list, wib_date_label: str) -> bool:
         lines = [
-            f"☀️ <b>AI STUDIO — PAKET {len(scripts_preview)} NASKAH (DUAL-ARAH + SERIES) &amp; VOICEOVER</b>",
+            f"☀️ <b>AI STUDIO — PAKET {len(scripts_preview)} NASKAH (1:20–1:50) &amp; VOICEOVER DINAMIS</b>",
             f"📅 <i>{html.escape(wib_date_label)}</i>\n",
-            "Format kiriman: <b>POV Orang Pertama (\"Gue\")</b> + <b>Narator Orang Ketiga</b> + <b>Serial Bersambung</b>. Semua lolos <b>Script QA</b> siap produksi video AI:\n",
+            "Format kiriman: <b>POV Orang Pertama (\"Gue\")</b> + <b>Narator Orang Ketiga</b> + <b>Serial Bersambung</b>. Lolos <b>Script QA</b> &amp; memakai intonasi jeda konteks alami:\n",
         ]
         for idx, item in enumerate(scripts_preview, start=1):
             if item.get("is_series"):

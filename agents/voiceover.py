@@ -3,24 +3,414 @@ import os
 import re
 import shutil
 import subprocess
-import edge_tts
-from config import AUDIO_DIR, SCENE_PAUSE_SECONDS, VOICE_PRESETS
+import wave
+
+try:
+    import edge_tts
+except ImportError:
+    edge_tts = None
+
+from config import (
+    AUDIO_DIR,
+    PAUSE_BEFORE_TWIST,
+    PAUSE_CLAUSE_BREATH,
+    PAUSE_COLON_REVEAL,
+    PAUSE_CONTRAST_CLAUSE,
+    PAUSE_CONTEXT_SHIFT,
+    PAUSE_DIALOGUE_CUE,
+    PAUSE_ELLIPSIS_HOLD,
+    PAUSE_FAST_ACTION,
+    PAUSE_HOOK_TO_STORY,
+    PAUSE_QUESTION_END,
+    PAUSE_SENTENCE_END,
+    SCENE_PAUSE_SECONDS,
+    STANDALONE_FORMAT_POV,
+    TONE_PROFILES,
+    VOICE_PRESETS,
+)
+
+_INTRO_FRAMING_CUES = (
+    "selama ", "di ", "pas ", "saat ", "ketika ", "waktu ", "sejak ",
+    "setelah ", "sebelum ", "walaupun ", "meski ", "tanpa ", "dengan ",
+    "karena ", "sebab ", "akibat ", "demi ", "menganggap ", "alih-alih ",
+    "menurut ", "padahal ", "sementara ", "sejujurnya ", "jujur ",
+    "awalnya ", "masalahnya ", "lebih ", "tepat ", "sesuai ", "memikirkan ",
+    "begitu ", "saking ", "menjelang ",
+)
+
+
+_CONTEXT_OPENERS = (
+    "keesokan", "besok", "hari berikutnya", "malam ini", "pagi itu", "pagi ini",
+    "sore itu", "sore ini", "siang itu", "siang tadi", "tengah malam", "beberapa",
+    "sepuluh tahun", "tujuh tahun", "lima tahun", "empat puluh tahun", "dua puluh tahun",
+    "sejak", "namun", "tapi", "tetapi", "masalahnya", "puncaknya", "anehnya",
+    "ternyata", "sementara", "di balik", "pada akhirnya", "detik berikutnya",
+    "menit berikutnya", "sekarang", "akibatnya", "lebih gilanya", "tak lama",
+    "lebih seremnya", "tetapi tepat", "namun baru",
+)
+
+_CONTRAST_CONJUNCTIONS = (
+    "tapi", "namun", "tetapi", "padahal", "sedangkan", "sementara",
+    "ternyata", "tiba-tiba", "mendadak", "hingga", "sampai", "sehingga",
+)
+
+
+def strip_speech_markers(text: str) -> str:
+    """Hilangkan tag jeda internal (jika ada) agar teks subtitle Telegram tetap bersih."""
+    cleaned = re.sub(r"\[(?:jeda|pause|jeda_konteks|ganti_konteks)\]", " ", str(text or ""), flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _parse_signed_int(val: str) -> int:
+    m = re.search(r"([+-]?\d+)", str(val or "0"))
+    return int(m.group(1)) if m else 0
+
+
+def _format_rate(base_rate: str, delta_pct: int) -> str:
+    total = max(-25, min(25, _parse_signed_int(base_rate) + delta_pct))
+    return f"{total:+d}%"
+
+
+def _format_pitch(base_pitch: str, delta_hz: int) -> str:
+    total = max(-15, min(15, _parse_signed_int(base_pitch) + delta_hz))
+    return f"{total:+d}Hz"
+
+
+def _infer_scene_tone(scene_idx: int, total_scenes: int, text: str, explicit_tone: str = None) -> str:
+    if explicit_tone and explicit_tone in TONE_PROFILES:
+        return explicit_tone
+    if scene_idx == 0:
+        return "hook"
+
+    low = text.lower()
+    if any(k in low for k in ("ternyata", "sebenarnya", "fakta", "terungkap", "rahasia")):
+        return "twist"
+    if any(k in low for k in ("lari", "meledak", "melompat", "banting", "ngebut", "kabur", "menghantam", "melesat", "boom", "teriak")):
+        return "action"
+    if any(k in low for k in ("merinding", "pelan-pelan", "gemetar", "berbisik", "membeku", "gelap", "kosong", "darah", "sunyi", "retak", "nyawa", "pucat", "mengintip")):
+        return "suspense"
+    if any(k in low for k in ("menangis", "haru", "ayah", "ibu", "hangat", "air mata", "kenangan", "pengorbanan", "pelukan", "tersenyum lemah")):
+        return "emotional"
+    if scene_idx >= total_scenes - 1 and "?" in text:
+        return "closing"
+    return "narration"
+
+
+def _classify_clause_tone(clause: str, base_tone: str, is_last_scene: bool, is_last_clause: bool) -> str:
+    stripped = clause.strip()
+    low = stripped.lower()
+    if (stripped.startswith("'") and stripped.endswith("'")) or (stripped.startswith('"') and stripped.endswith('"')):
+        return "dialogue"
+    if is_last_scene and is_last_clause and "?" in stripped:
+        return "closing"
+    if any(low.startswith(p) for p in ("ternyata", "sebenarnya", "fakta", "di balik itu", "di balik semua", "yang nongol", "yang berdiri")):
+        return "twist"
+    if len(stripped.split()) <= 3 and stripped.endswith("!"):
+        return "action"
+    if any(low.startswith(p) for p in ("pelan-pelan", "tiba-tiba", "mendadak", "diam-diam", "anehnya")):
+        return "suspense"
+    return base_tone
+
+
+def _split_long_contrast_clause(clause: str, pause_sec: float) -> list:
+    """Pecah klausa panjang pada pembuka konteks, titik dua reveal, atau konjungsi kontras agar napas natural."""
+    # 1. Penekanan titik dua ':' sebelum pengungkapan pesan / fakta (bukan jam 07:05)
+    colon_m = re.match(r"^([^:]{10,}?):\s+(?!\d)(.{10,})$", clause)
+    if colon_m:
+        left, right = colon_m.group(1).strip(), colon_m.group(2).strip()
+        if len(left.split()) >= 3 and len(right.split()) >= 3:
+            right_parts = _split_long_contrast_clause(right, pause_sec)
+            return [(left + ":", PAUSE_COLON_REVEAL)] + right_parts
+
+    words = clause.split()
+    if len(words) < 12:
+        return [(clause, pause_sec)]
+
+    # 2. Koma sebelum konjungsi kontras ('tapi', 'namun', 'ternyata', dll.)
+    conj_pat = r",\s+(?=(?:" + "|".join(_CONTRAST_CONJUNCTIONS) + r")\b)"
+    parts = re.split(conj_pat, clause, maxsplit=1, flags=re.IGNORECASE)
+    if len(parts) == 2:
+        left, right = parts[0].strip(), parts[1].strip()
+        if len(left.split()) >= 4 and len(right.split()) >= 4:
+            return [(left + ",", PAUSE_CONTRAST_CLAUSE), (right, pause_sec)]
+
+    # 3. Koma penutup frasa pengantar waktu/tempat/kondisi di awal kalimat panjang
+    if "," in clause and clause.lower().startswith(_INTRO_FRAMING_CUES):
+        comma_idx = clause.find(",")
+        left = clause[:comma_idx].strip()
+        right = clause[comma_idx + 1 :].strip()
+        if 3 <= len(left.split()) <= 10 and len(right.split()) >= 6:
+            return [(left + ",", PAUSE_CLAUSE_BREATH), (right, pause_sec)]
+
+    return [(clause, pause_sec)]
+
+
+def _segment_scene_text(text: str, scene_idx: int, total_scenes: int, base_tone: str) -> list:
+    """Memecah teks adegan menjadi segmen ujaran bernuansa + durasi jeda kontekstual yang tepat."""
+    raw = re.sub(r"[\r\n\t]+", " ", str(text or "")).strip()
+    if not raw:
+        return []
+
+    # 1. Hormati tag eksplisit [jeda_konteks] / [jeda] jika tersedia
+    tag_tokens = re.split(r"(\[(?:jeda_konteks|ganti_konteks|jeda|pause)\])", raw, flags=re.IGNORECASE)
+    macro_blocks = []
+    idx = 0
+    while idx < len(tag_tokens):
+        chunk = tag_tokens[idx].strip()
+        tag = tag_tokens[idx + 1].lower() if idx + 1 < len(tag_tokens) else ""
+        idx += 2
+        if not chunk:
+            continue
+        macro_pause = PAUSE_CONTEXT_SHIFT if "konteks" in tag else (PAUSE_ELLIPSIS_HOLD if tag else 0.0)
+        macro_blocks.append((chunk, macro_pause))
+
+    # 2. Pecah setiap blok menjadi kalimat (. ! ?) tanpa memecah angka desimal (07.05) atau elipsis (...)
+    raw_clauses = []
+    for block_text, end_override in macro_blocks:
+        sentences = re.split(r"(?<!\.)(?<!\d)(?<=[.!?])(?:\s+(?=['\"A-Za-z0-9])|$)", block_text)
+        sentences = [s.strip() for s in sentences if s and s.strip()]
+        if not sentences:
+            sentences = [block_text]
+
+        for s_i, sent in enumerate(sentences):
+            is_last_s = s_i == len(sentences) - 1
+            sent_pause = end_override if (is_last_s and end_override > 0) else (
+                PAUSE_QUESTION_END if sent.endswith("?") else (0.34 if sent.endswith("!") else PAUSE_SENTENCE_END)
+            )
+            if is_last_s and end_override == 0:
+                sent_pause = 0.0  # Jeda akhir adegan diatur oleh compute_inter_scene_pause
+
+            # 3. Isolasi dialog petik ('...') yang cukup panjang agar intonasinya kontras dari narator
+            quote_parts = re.split(r"('[^']+\s+[^']+')", sent)
+            q_clean = [(qp.strip(), i) for i, qp in enumerate(quote_parts) if qp and qp.strip()]
+            for q_pos, (qp_text, _) in enumerate(q_clean):
+                is_last_q = q_pos == len(q_clean) - 1
+                is_quote = qp_text.startswith("'") and qp_text.endswith("'")
+                next_p = sent_pause if is_last_q else PAUSE_DIALOGUE_CUE
+
+                if is_quote:
+                    # Pastikan ada jeda pendek sebelum kutipan dimulai
+                    if raw_clauses and raw_clauses[-1][1] < PAUSE_DIALOGUE_CUE:
+                        prev_t, _ = raw_clauses[-1]
+                        raw_clauses[-1] = (prev_t, PAUSE_DIALOGUE_CUE)
+                    raw_clauses.append((qp_text, next_p))
+                    continue
+
+                # 4. Pecah suspens di '...' atau em-dash ' — ' apabila kiri & kanan sama-sama bermakna
+                suspense_parts = re.split(r"\s*(?:\.{3}|—)\s*", qp_text)
+                if len(suspense_parts) > 1:
+                    valid_splits = True
+                    for sp_i, sp in enumerate(suspense_parts):
+                        wc = len(sp.split())
+                        if wc == 0 or (wc == 1 and not sp.endswith(("!", "?"))):
+                            valid_splits = False
+                            break
+                    if valid_splits:
+                        for sp_i, sp in enumerate(suspense_parts):
+                            sp_last = sp_i == len(suspense_parts) - 1
+                            sp_pause = next_p if sp_last else PAUSE_ELLIPSIS_HOLD
+                            for sub_t, sub_p in _split_long_contrast_clause(sp, sp_pause):
+                                raw_clauses.append((sub_t, sub_p))
+                        continue
+
+                # 5. Pecah klausa panjang di koma kontras
+                for sub_t, sub_p in _split_long_contrast_clause(qp_text, next_p):
+                    raw_clauses.append((sub_t, sub_p))
+
+    # 6. Gabungkan fragmen 1-kata non-seruan jika sempat terpotong
+    merged = []
+    for c_text, c_pause in raw_clauses:
+        wc = len(c_text.split())
+        if merged and wc == 1 and not c_text.endswith(("!", "?")):
+            prev_t, _ = merged[-1]
+            merged[-1] = (f"{prev_t} {c_text}", c_pause)
+        else:
+            merged.append((c_text, c_pause))
+
+    # Pastikan hanya elemen terakhir tidak menyimpan jeda internal redundant kecuali sudah 0
+    is_last_scene = scene_idx >= total_scenes - 1
+    structured = []
+    for idx_m, (c_text, c_pause) in enumerate(merged):
+        is_last_c = idx_m == len(merged) - 1
+        c_tone = _classify_clause_tone(c_text, base_tone, is_last_scene, is_last_c)
+        structured.append({
+            "text": c_text,
+            "tone": c_tone,
+            "pause_after": round(c_pause, 3) if not is_last_c else 0.0,
+        })
+    return structured
+
+
+def _compute_inter_scene_pause(
+    curr_text: str,
+    next_text: str,
+    curr_tone: str,
+    next_tone: str,
+    scene_idx: int,
+    next_context_shift: bool = False,
+) -> float:
+    """Menentukan durasi jeda tepat antar adegan berdasarkan transisi konteks cerita."""
+    if scene_idx == 0:
+        return PAUSE_HOOK_TO_STORY
+
+    next_low = next_text.strip().lower()
+    if next_context_shift or any(next_low.startswith(marker) for marker in _CONTEXT_OPENERS):
+        return PAUSE_CONTEXT_SHIFT
+    if next_tone == "twist":
+        return PAUSE_BEFORE_TWIST
+    if curr_tone == "action" and next_tone == "action":
+        return PAUSE_FAST_ACTION
+    if curr_text.strip().endswith("?"):
+        return PAUSE_QUESTION_END
+    return SCENE_PAUSE_SECONDS
+
+
+def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
+    """Merencanakan seluruh segmen nada, kecepatan, pitch & jeda kontekstual per naskah."""
+    preset_key = script_data.get("voice_preset", "male_energetic")
+    if voice_override and voice_override != "auto" and voice_override in VOICE_PRESETS:
+        preset_key = voice_override
+    preset = VOICE_PRESETS.get(preset_key, VOICE_PRESETS["male_energetic"])
+
+    scenes = script_data.get("scenes", [])
+    total_scenes = len(scenes)
+    story_format = script_data.get("story_format", STANDALONE_FORMAT_POV)
+
+    scene_tones = []
+    clean_texts = []
+    for i, sc in enumerate(scenes):
+        clean_vo = strip_speech_markers(sc.get("voiceover", ""))
+        clean_texts.append(clean_vo)
+        scene_tones.append(_infer_scene_tone(i, total_scenes, clean_vo, sc.get("tone")))
+
+    planned_scenes = []
+    total_est_sec = 0.0
+    total_words = 0
+    total_segments = 0
+
+    for i, sc in enumerate(scenes):
+        raw_vo = sc.get("voiceover", "")
+        base_tone = scene_tones[i]
+        clauses = _segment_scene_text(raw_vo, i, total_scenes, base_tone)
+
+        inter_pause = 0.0
+        if i < total_scenes - 1:
+            next_sc = scenes[i + 1]
+            inter_pause = _compute_inter_scene_pause(
+                clean_texts[i],
+                clean_texts[i + 1],
+                base_tone,
+                scene_tones[i + 1],
+                i,
+                bool(next_sc.get("context_shift")),
+            )
+
+        seg_items = []
+        scene_est_dur = 0.0
+        for c_idx, clause in enumerate(clauses):
+            prof = TONE_PROFILES.get(clause["tone"], TONE_PROFILES["narration"])
+            eff_rate = _format_rate(preset["rate"], prof["rate_delta"])
+            eff_pitch = _format_pitch(preset["pitch"], prof["pitch_delta"])
+
+            rate_mult = 1.0 + (_parse_signed_int(eff_rate) / 100.0)
+            wps = 2.36 * max(0.70, rate_mult)
+            wc = len(clause["text"].split())
+            total_words += wc
+            speech_sec = max(0.32, wc / wps + 0.06)
+
+            pause_after = clause["pause_after"]
+            if c_idx == len(clauses) - 1:
+                pause_after = inter_pause
+
+            seg_items.append({
+                "text": clause["text"],
+                "tone": clause["tone"],
+                "eff_rate": eff_rate,
+                "eff_pitch": eff_pitch,
+                "pause_after": round(pause_after, 3),
+                "est_speech_sec": round(speech_sec, 2),
+            })
+            scene_est_dur += speech_sec + (clause["pause_after"] if c_idx < len(clauses) - 1 else 0.0)
+            total_est_sec += speech_sec + pause_after
+            total_segments += 1
+
+        planned_scenes.append({
+            "scene_id": sc.get("scene_id", i + 1),
+            "clean_voiceover": clean_texts[i],
+            "base_tone": base_tone,
+            "segments": seg_items,
+            "inter_pause_after": round(inter_pause, 3),
+            "est_scene_sec": round(scene_est_dur, 2),
+        })
+
+    return {
+        "preset_key": preset_key,
+        "preset": preset,
+        "story_format": story_format,
+        "scenes": planned_scenes,
+        "word_count": total_words,
+        "segment_count": total_segments,
+        "est_total_duration_sec": round(total_est_sec, 1),
+    }
 
 
 class VoiceoverAgent:
-    """Karyawan AI: Sound & Dubbing Engineer (Edge-TTS + Penggabungan MP3 Utuh per Naskah)"""
+    """Karyawan AI: Sound & Dubbing Engineer (Prosody Dinamis + Jeda Kontekstual + Mastering FFmpeg)"""
 
     def __init__(self):
         self.role = "Lead Voice Actor & Sound Engineer"
 
     async def _generate_voice_async(self, text: str, output_path: str, voice: str, rate: str, pitch: str):
+        if edge_tts is None:
+            raise RuntimeError("Paket edge-tts tidak terpasang di environment Python ini.")
         clean_text = re.sub(r"[\r\n\t]+", " ", text).strip()
         communicate = edge_tts.Communicate(clean_text, voice, rate=rate, pitch=pitch)
         await communicate.save(output_path)
 
-    def _get_audio_duration(self, audio_path: str, fallback_text: str = "") -> float:
-        """Mengukur durasi pasti MP3 memakai ffprobe; fallback ke estimasi kata bila ffprobe tidak ada."""
+    def _get_wav_duration(self, wav_path: str) -> float:
+        with wave.open(wav_path, "rb") as wf:
+            frames = wf.getnframes()
+            rate = wf.getframerate() or 24000
+            return frames / float(rate)
+
+    def _write_silence_wav(self, wav_path: str, duration_sec: float, sample_rate: int = 24000):
+        n_frames = max(1, int(round(duration_sec * sample_rate)))
+        with wave.open(wav_path, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(b"\x00\x00" * n_frames)
+
+    def _trim_mp3_to_wav(self, mp3_path: str, wav_path: str) -> bool:
+        """Bersihkan hening padding encoder Edge-TTS agar jeda antar segmen tepat akurat tanpa klik."""
         try:
+            res = subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", mp3_path,
+                    "-ar", "24000", "-ac", "1",
+                    "-af", (
+                        "silenceremove=start_periods=1:start_silence=0.015:start_threshold=-50dB,"
+                        "afade=t=in:d=0.010,"
+                        "areverse,"
+                        "silenceremove=start_periods=1:start_silence=0.015:start_threshold=-50dB,"
+                        "afade=t=in:d=0.010,"
+                        "areverse"
+                    ),
+                    wav_path,
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=20,
+            )
+            return res.returncode == 0 and os.path.exists(wav_path) and os.path.getsize(wav_path) > 100
+        except Exception:
+            return False
+
+    def _get_audio_duration(self, audio_path: str, fallback_text: str = "") -> float:
+        try:
+            if audio_path.lower().endswith(".wav") and os.path.exists(audio_path):
+                return round(self._get_wav_duration(audio_path), 2)
             cmd = [
                 "ffprobe", "-v", "error",
                 "-show_entries", "format=duration",
@@ -33,81 +423,51 @@ class VoiceoverAgent:
         except Exception:
             pass
         words = max(1, len(fallback_text.split()))
-        return round(words * 0.36, 2)
+        return round(words * 0.41, 2)
 
     def _slugify(self, text: str) -> str:
         slug = re.sub(r"[^a-zA-Z0-9]+", "_", text.lower()).strip("_")
         return slug[:36] or "naskah"
 
-    def _concat_mp3_with_pauses(self, clip_paths: list, final_mp3_path: str) -> bool:
-        """Gabungkan seluruh klip adegan menjadi 1 file MP3 utuh dengan jeda napas halus."""
-        if not clip_paths:
+    def _master_concat_wav_to_mp3(self, ordered_parts: list, final_mp3_path: str, temp_dir: str) -> bool:
+        """Gabungkan seluruh segmen WAV + jeda presisi lalu mastering compressor -> MP3 192kbps."""
+        if not ordered_parts:
             return False
 
-        temp_dir = os.path.dirname(clip_paths[0])
-        silence_mp3 = os.path.join(temp_dir, "_pause.mp3")
-        has_ffmpeg = False
+        concat_txt = os.path.join(temp_dir, "concat_audio.txt")
+        with open(concat_txt, "w", encoding="utf-8") as f:
+            for wp in ordered_parts:
+                abs_wp = os.path.abspath(wp).replace("\\", "/")
+                f.write(f"file '{abs_wp}'\n")
 
         try:
             res = subprocess.run(
                 [
                     "ffmpeg", "-y",
-                    "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono",
-                    "-t", f"{SCENE_PAUSE_SECONDS:.2f}",
-                    "-c:a", "libmp3lame", "-b:a", "192k",
-                    silence_mp3,
-                ],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                timeout=20,
-            )
-            has_ffmpeg = res.returncode == 0 and os.path.exists(silence_mp3)
-        except Exception:
-            has_ffmpeg = False
-
-        if has_ffmpeg:
-            concat_txt = os.path.join(temp_dir, "concat_audio.txt")
-            with open(concat_txt, "w", encoding="utf-8") as f:
-                for idx, cp in enumerate(clip_paths):
-                    abs_cp = os.path.abspath(cp).replace("\\", "/")
-                    f.write(f"file '{abs_cp}'\n")
-                    if idx < len(clip_paths) - 1:
-                        abs_sil = os.path.abspath(silence_mp3).replace("\\", "/")
-                        f.write(f"file '{abs_sil}'\n")
-
-            res_merge = subprocess.run(
-                [
-                    "ffmpeg", "-y",
                     "-f", "concat", "-safe", "0",
                     "-i", concat_txt,
                     "-ar", "44100", "-ac", "1",
+                    "-af", "acompressor=threshold=-18dB:ratio=2.5:attack=15:release=180,alimiter=limit=0.95",
                     "-c:a", "libmp3lame", "-b:a", "192k",
                     final_mp3_path,
                 ],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                timeout=45,
+                timeout=60,
             )
-            if res_merge.returncode == 0 and os.path.exists(final_mp3_path) and os.path.getsize(final_mp3_path) > 2000:
-                return True
-
-        # Fallback bila FFmpeg tidak tersedia: gabung frame MP3 secara langsung
-        with open(final_mp3_path, "wb") as out_f:
-            for cp in clip_paths:
-                with open(cp, "rb") as in_f:
-                    out_f.write(in_f.read())
-        return os.path.exists(final_mp3_path) and os.path.getsize(final_mp3_path) > 2000
+            return res.returncode == 0 and os.path.exists(final_mp3_path) and os.path.getsize(final_mp3_path) > 2000
+        except Exception:
+            return False
 
     def generate_script_voiceover(self, script_data: dict, script_index: int, voice_override: str = "auto") -> dict:
-        """Rekam seluruh adegan suatu naskah menjadi 1 file MP3 utuh + hitung timeline timestamp."""
+        """Rekam seluruh adegan dengan nada dinamis & jeda kontekstual menjadi 1 file MP3 utuh + timeline akurat."""
         title = script_data.get("title", f"Naskah {script_index}")
-        preset_key = script_data.get("voice_preset", "male_energetic")
-        if voice_override and voice_override != "auto" and voice_override in VOICE_PRESETS:
-            preset_key = voice_override
-        preset = VOICE_PRESETS.get(preset_key, VOICE_PRESETS["male_energetic"])
+        plan = plan_script_speech(script_data, voice_override=voice_override)
+        preset = plan["preset"]
 
         print(
-            f"🎙️ [{self.role}]: Merekam Naskah {script_index} ('{title}') memakai suara {preset['label']}...",
+            f"🎙️ [{self.role}]: Merekam Naskah {script_index} ('{title}') "
+            f"[{preset['label']} | {plan['segment_count']} segmen nada + jeda konteks]...",
             flush=True,
         )
 
@@ -115,56 +475,108 @@ class VoiceoverAgent:
         shutil.rmtree(temp_dir, ignore_errors=True)
         os.makedirs(temp_dir, exist_ok=True)
 
-        clip_paths = []
+        has_ffmpeg = shutil.which("ffmpeg") is not None
+        ordered_wavs = []
+        raw_mp3_fallback = []
         updated_scenes = []
         cursor = 0.0
+        pause_cache = {}
+        seg_global_idx = 0
 
-        for sc in script_data.get("scenes", []):
-            sid = sc["scene_id"]
-            text = sc.get("voiceover", "").strip()
-            clip_path = os.path.join(temp_dir, f"scene_{sid}.mp3")
+        for s_idx, p_scene in enumerate(plan["scenes"]):
+            orig_sc = script_data["scenes"][s_idx]
+            sc_copy = dict(orig_sc)
+            sc_copy["voiceover"] = p_scene["clean_voiceover"]
+            sc_copy["tone"] = p_scene["base_tone"]
 
-            for attempt in range(1, 4):
-                try:
-                    asyncio.run(
-                        self._generate_voice_async(
-                            text, clip_path, preset["voice"], preset["rate"], preset["pitch"]
+            scene_start = cursor
+            scene_spoken_dur = 0.0
+
+            for seg_i, seg in enumerate(p_scene["segments"]):
+                is_last_seg = seg_i == len(p_scene["segments"]) - 1
+                seg_global_idx += 1
+                raw_mp3 = os.path.join(temp_dir, f"seg_{seg_global_idx:03d}.mp3")
+                trimmed_wav = os.path.join(temp_dir, f"seg_{seg_global_idx:03d}.wav")
+
+                for attempt in range(1, 4):
+                    try:
+                        asyncio.run(
+                            self._generate_voice_async(
+                                seg["text"],
+                                raw_mp3,
+                                preset["voice"],
+                                seg["eff_rate"],
+                                seg["eff_pitch"],
+                            )
                         )
-                    )
-                    if os.path.exists(clip_path) and os.path.getsize(clip_path) > 800:
-                        break
-                except Exception as e:
-                    print(f"   ⚠️ TTS warning adegan {sid} (percobaan {attempt}): {e}", flush=True)
+                        if os.path.exists(raw_mp3) and os.path.getsize(raw_mp3) > 400:
+                            break
+                    except Exception as e:
+                        print(f"   ⚠️ TTS warning segmen {seg_global_idx} (percobaan {attempt}): {e}", flush=True)
 
-            sc_copy = dict(sc)
-            if os.path.exists(clip_path) and os.path.getsize(clip_path) > 800:
-                dur = self._get_audio_duration(clip_path, fallback_text=text)
-                clip_paths.append(clip_path)
-            else:
-                dur = self._get_audio_duration("", fallback_text=text)
+                seg_dur = seg["est_speech_sec"]
+                if os.path.exists(raw_mp3) and os.path.getsize(raw_mp3) > 400:
+                    if has_ffmpeg and self._trim_mp3_to_wav(raw_mp3, trimmed_wav):
+                        seg_dur = self._get_wav_duration(trimmed_wav)
+                        ordered_wavs.append(trimmed_wav)
+                    else:
+                        seg_dur = self._get_audio_duration(raw_mp3, fallback_text=seg["text"])
+                        raw_mp3_fallback.append(raw_mp3)
 
-            sc_copy["duration_seconds"] = round(dur, 2)
-            sc_copy["start_time"] = round(cursor, 2)
-            sc_copy["end_time"] = round(cursor + dur, 2)
-            cursor += dur + SCENE_PAUSE_SECONDS
+                scene_spoken_dur += seg_dur
+                pause_after = seg["pause_after"]
+
+                # Sisipkan file WAV jeda kontekstual yang presisi sesuai kebutuhan (intra-kalimat vs antar-adegan)
+                if pause_after >= 0.05:
+                    if has_ffmpeg and ordered_wavs:
+                        p_key = round(pause_after, 3)
+                        if p_key not in pause_cache:
+                            pw_path = os.path.join(temp_dir, f"pause_{int(p_key * 1000)}ms.wav")
+                            self._write_silence_wav(pw_path, p_key)
+                            pause_cache[p_key] = pw_path
+                        ordered_wavs.append(pause_cache[p_key])
+
+                    # Jeda di tengah adegan ikut dihitung ke durasi adegan; jeda antar-adegan memajukan kursor ke adegan berikutnya
+                    if is_last_seg:
+                        scene_end = scene_start + scene_spoken_dur
+                        cursor = scene_end + pause_after
+                    else:
+                        scene_spoken_dur += pause_after
+                elif is_last_seg:
+                    scene_end = scene_start + scene_spoken_dur
+                    cursor = scene_end
+
+            sc_copy["duration_seconds"] = round(scene_spoken_dur, 2)
+            sc_copy["start_time"] = round(scene_start, 2)
+            sc_copy["end_time"] = round(scene_start + scene_spoken_dur, 2)
             updated_scenes.append(sc_copy)
 
         slug = self._slugify(title)
         final_mp3 = os.path.join(AUDIO_DIR, f"naskah_{script_index}_{slug}.mp3")
-        success = self._concat_mp3_with_pauses(clip_paths, final_mp3)
-        total_duration = self._get_audio_duration(final_mp3, fallback_text="") if success else round(cursor, 2)
+        success = False
 
+        if has_ffmpeg and ordered_wavs:
+            success = self._master_concat_wav_to_mp3(ordered_wavs, final_mp3, temp_dir)
+        elif raw_mp3_fallback:
+            with open(final_mp3, "wb") as out_f:
+                for cp in raw_mp3_fallback:
+                    with open(cp, "rb") as in_f:
+                        out_f.write(in_f.read())
+            success = os.path.exists(final_mp3) and os.path.getsize(final_mp3) > 2000
+
+        total_duration = self._get_audio_duration(final_mp3, fallback_text="") if success else round(cursor, 2)
         shutil.rmtree(temp_dir, ignore_errors=True)
 
         result = dict(script_data)
         result["scenes"] = updated_scenes
-        result["voice_preset"] = preset_key
+        result["voice_preset"] = plan["preset_key"]
         result["voice_label"] = preset["label"]
         result["audio_path"] = final_mp3 if success else None
         result["total_duration"] = round(total_duration, 1)
+        result["prosody_segments"] = seg_global_idx
 
         if success:
-            print(f"   ✅ Audio utuh selesai: {os.path.basename(final_mp3)} ({total_duration:.1f}s)", flush=True)
+            print(f"   ✅ Audio dinamis selesai: {os.path.basename(final_mp3)} ({total_duration:.1f}s / {seg_global_idx} segmen)", flush=True)
         else:
             print(f"   ❌ Gagal membuat audio untuk Naskah {script_index}", flush=True)
         return result

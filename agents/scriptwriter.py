@@ -354,7 +354,7 @@ CURATED_STORY_VAULT = {
         "hook_3s": "Tetangga selalu heran kenapa toko roti tua di ujung jembatan sungai ini baru buka jam satu pagi—padahal hampir gak ada satu pun pembeli lewat di jam segitu!",
         "visual_concept": "Animasi malam hangat bergaya Ghibli di tepi jembatan hujan; kontras jendela toko roti keemasan lembut dengan gelap dinginnya jembatan sungai.",
         "scenes": [
-            ("Selama tujuh tahun terakhir, warga kota selalu heran kenapa toko roti kecil milik Bu Sari baru menyalakan lampu neonnya tepat pukul satu dini hari.", "cozy atmospheric midnight street shot as glowing amber bakery sign illuminates empty rainy cobblestone corner"),
+            ("Selama tujuh tahun terakhir, warga kota selalu heran kenapa toko roti kecil milik Bu Sari baru menyalakan lampu neonnya tepat pukul satu dini hari!", "cozy atmospheric midnight street shot as glowing amber bakery sign illuminates empty rainy cobblestone corner"),
             ("Semua etalase lain sudah tutup rapat berjam-jam lalu, tetapi dari cerobong kayu toko mungil itu selalu mengepul aroma mentega hangat dan roti panggang manis.", "warm golden window macro showing steaming fresh croissants and rustic bread loaves glistening neatly"),
             ("Orang luar mengira Bu Sari wanita kesepian yang kurang kerjaan, tanpa ada satu pun yang tahu masa lalu kelam jembatan besi besar tepat di seberang tokonya.", "moody contrasting wide frame panning from inviting bakery door toward misty gloomy iron river bridge"),
             ("Sepuluh tahun silam di jembatan dingin itu, putranya pernah hampir mengambil keputusan mengakhiri hidup sendirian karena merasa dunia tak lagi menyisakan kehangatan.", "bittersweet emotional flashback silhouette standing helplessly on wet bridge railing under pouring rain"),
@@ -489,16 +489,16 @@ SERIES_VAULT = {
             "open_loop": "Kota selamat, tapi gerbang menuju Benua Terlarang baru saja terbuka untuk Season berikutnya.",
             "cliffhanger": "Ayah Raka tersenyum bangga sebelum menghilang ke kabut: 'Sekarang lu siap tahu siapa musuh sebenarnya di Dunia Terbalik!'",
             "scenes": [
-                ("Gila! Gue mematung beku ngeliat wajah ayah gue berdiri di hadapan gue dalam armor hitam terkutuk dengan mata merah menyala!", "heartbreaking close-up staring at corrupted armored father under flickering stormy moonlight"),
-                ("Vina teriak panik ngingetin kalau kesadaran bokap gue ternyata lagi dikendaliin kristal merah yang tertanam pas di tengah dadanya!", "urgent over-the-shoulder spotting pulsing red crystal embedded in dark knight chestplate"),
-                ("Setiap tebasan pedang gelapnya bikin atap gedung retak dalem, tapi gue sadar gak mungkin ngelawan ayah gue pake kebencian!", "intense clash dodging heavy dark sword swing creating huge concrete sparks"),
-                ("Pas beliau ngangkat pedang buat pukulan terakhir ke arah gue, gue malah nekat buang pertahanan dan maju meluk dadanya kuat-kuat!", "shocking emotional climax diving directly into opponent embrace instead of dodging"),
-                ("Tiba-tiba seluruh aura anti-materi hitam-emas di tubuh gue langsung nyerep paksa energi kutukan dari kristal merah di dadanya!", "blinding golden-black energy wave enveloping both figures as dark armor fractures"),
-                ("Suara jeritan kutukan menggema membelah langit sebelum kristal merah itu hancur berkeping-keping jadi debu cahaya putih!", "spectacular crystal shatter close-up illuminating relieved faces under clearing starry sky"),
-                ("Armor hitam itu pelan-pelan luntur... dan mata ayah gue balik jernih lagi sambil senyum lemah di pelukan gue.", "touching emotional father-son reunion under calm night stars on ruined school roof"),
-                ("Warga satu kota di bawah langsung bersorak haru ngeliat langit malam kembali bersih bertabur bintang terang.", "sweeping city wide view bursting with relieved cheers and gentle glowing city lights"),
-                ("Ayah gue megang bahu gue pelan: 'Ini baru awal, Nak. Dewan Bayangan di Benua Terlarang baru aja nyadar keberadaan lu.'", "serious prophetic close-up handing glowing golden compass relic into son hand"),
-                ("Sementara di atas kepala gue sekarang bersinar tanda baru berbentuk mahkota emas-hitam! Menurut kalian, gimana kelanjutan petualangan Raka nanti? Tulis di komentar!", "epic season finale shot standing heroically with Vina looking out toward horizon sunrise"),
+                ("Gila! Gue mematung beku ngeliat wajah ayah gue sendiri berdiri di hadapan gue dalam armor hitam terkutuk dengan mata merah menyala!", "heartbreaking close-up staring at corrupted armored father under flickering stormy moonlight"),
+                ("Di sebelah gue, Vina teriak panik ngingetin kalau kesadaran bokap gue ternyata lagi dikendaliin kristal merah yang tertanam pas di tengah dadanya!", "urgent over-the-shoulder spotting pulsing red crystal embedded in dark knight chestplate"),
+                ("Setiap tebasan pedang gelapnya bikin atap beton gedung retak dalem, tapi gue sadar gak mungkin ngelawan ayah gue sendiri pake kebencian!", "intense clash dodging heavy dark sword swing creating huge concrete sparks"),
+                ("Pas beliau ngangkat pedang tinggi-tinggi buat pukulan terakhir ke arah gue, gue malah nekat buang pertahanan dan maju meluk dadanya kuat-kuat!", "shocking emotional climax diving directly into opponent embrace instead of dodging"),
+                ("Tiba-tiba seluruh aura anti-materi hitam-emas di tubuh gue langsung nyerep paksa energi kutukan dari kristal merah beracun di dadanya!", "blinding golden-black energy wave enveloping both figures as dark armor fractures"),
+                ("Suara jeritan kutukan menggema membelah langit malam... sebelum kristal merah itu hancur berkeping-keping jadi debu cahaya putih terang!", "spectacular crystal shatter close-up illuminating relieved faces under clearing starry sky"),
+                ("Seluruh armor hitam yang membelenggunya pelan-pelan luntur ke udara... dan mata ayah gue balik jernih lagi sambil tersenyum lemah di pelukan gue.", "touching emotional father-son reunion under calm night stars on ruined school roof"),
+                ("Warga satu kota di bawah atap sekolah langsung bersorak haru ngeliat langit malam kembali bersih bertabur bintang terang.", "sweeping city wide view bursting with relieved cheers and gentle glowing city lights"),
+                ("Di bawah sinar rembulan, ayah gue megang bahu gue pelan: 'Ini baru awal, Nak. Dewan Bayangan di Benua Terlarang baru aja nyadar keberadaan lu.'", "serious prophetic close-up handing glowing golden compass relic into son hand"),
+                ("Sementara di atas kepala gue sekarang bersinar tanda baru berbentuk mahkota emas-hitam! Menurut kalian, gimana kelanjutan petualangan Raka di Dunia Terbalik? Tulis di komentar!", "epic season finale shot standing heroically with Vina looking out toward horizon sunrise"),
             ],
         },
     }
@@ -515,6 +515,7 @@ class ScriptwriterAgent:
     def _format_scenes(self, raw_scenes: list, char_sheet: str, style_desc: str) -> list:
         formatted = []
         for idx, item in enumerate(raw_scenes, start=1):
+            extra = {}
             if isinstance(item, tuple):
                 vo, vp = item
                 sid = idx
@@ -522,6 +523,10 @@ class ScriptwriterAgent:
                 sid = int(item.get("scene_id", idx))
                 vo = str(item.get("voiceover", "")).strip()
                 vp = str(item.get("visual_prompt", "")).strip()
+                if item.get("tone"):
+                    extra["tone"] = str(item["tone"]).strip().lower()
+                if item.get("context_shift") is not None:
+                    extra["context_shift"] = bool(item["context_shift"])
 
             clean_vp = vp
             lead_name = char_sheet.split(",")[0].strip().lower()
@@ -529,15 +534,17 @@ class ScriptwriterAgent:
                 clean_vp = f"{char_sheet}, {clean_vp}"
 
             full_prompt = f"{clean_vp}, {style_desc}, vertical 9:16 portrait video, cinematic motion"
-            formatted.append({
+            scene_dict = {
                 "scene_id": sid,
                 "voiceover": vo,
                 "visual_prompt": full_prompt,
-            })
+            }
+            scene_dict.update(extra)
+            formatted.append(scene_dict)
         return formatted
 
     def write_standalone_script(self, idea: dict, sent_titles: list = None, allow_ai: bool = True) -> dict:
-        """Membuat 1 naskah standalone lengkap berdurasi 1-2 menit (Dual-Scope: POV 'Gue' atau Narator Orang Ketiga)."""
+        """Membuat 1 naskah standalone lengkap berdurasi 1:20 - 1:50 (Dual-Scope: POV 'Gue' atau Narator Orang Ketiga)."""
         idea_id = idea["id"]
         title = idea["title"]
         niche = idea["niche"]
@@ -551,26 +558,27 @@ class ScriptwriterAgent:
 
         if allow_ai:
             pov_rule = (
-                "1. Durasi 1-2 menit WAJIB berisi tepat 10 sampai 12 adegan, masing-masing 'voiceover' 16-24 kata Bahasa Indonesia sudut pandang ORANG KETIGA / NARATOR SINEMATIK ('nyeritain seseorang': sebut nama tokoh + kata ganti 'ia'/'dia'/'mereka'; DILARANG KERAS memakai kata 'gue' atau 'lu' di narasi cerita!) — total minimal 185 kata.\n"
+                "1. Durasi target WAJIB 1:20 sampai 1:50 (tepat 10 sampai 12 adegan, masing-masing 'voiceover' 18-24 kata Bahasa Indonesia sudut pandang ORANG KETIGA / NARATOR SINEMATIK: sebut nama tokoh + kata ganti 'ia'/'dia'/'mereka'; DILARANG KERAS memakai kata 'gue' atau 'lu' di narasi cerita!) — total 205-235 kata.\n"
                 if is_narrator
-                else "1. Durasi 1-2 menit WAJIB berisi tepat 10 sampai 12 adegan, masing-masing 'voiceover' 16-24 kata Bahasa Indonesia santai POV orang pertama ('gue', 'lu', 'tiba-tiba') — total minimal 185 kata.\n"
+                else "1. Durasi target WAJIB 1:20 sampai 1:50 (tepat 10 sampai 12 adegan, masing-masing 'voiceover' 18-24 kata Bahasa Indonesia santai POV orang pertama 'gue'/'lu'/'tiba-tiba') — total 205-235 kata.\n"
             )
             prompt = (
-                f"Buat 1 NASKAH SHORT MOVIE berdurasi 1 sampai 2 MENIT (~75-100 detik) yang SANGAT SERU, "
+                f"Buat 1 NASKAH SHORT MOVIE berdurasi tepat 1:20 sampai 1:50 (80-110 detik) yang SANGAT SERU, "
                 f"emosional/tegang/menyentuh, dan punya HOOK KUAT untuk YouTube Shorts / TikTok.\n"
                 f"Format Penceritaan: {'NARATOR ORANG KETIGA (Menceritakan Kisah Seseorang)' if is_narrator else 'POV ORANG PERTAMA (Gue)'}\n"
                 f"Tema: {title} ({niche}) — {premise}\n"
                 + (f"Hindari meniru cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
                 + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
-                + "Aturan KETAT kualitas tinggi:\n"
+                + "Aturan KETAT kualitas tinggi & intonasi voiceover:\n"
                 + pov_rule
-                + "2. Adegan 1 WAJIB 'hook_3s': kalimat pembuka ekstrem/mengejutkan yang bikin orang berhenti scroll dalam 3 detik pertama (jangan basa-basi!).\n"
-                "3. Sertakan 'visual_concept' (1-2 kalimat Bahasa Indonesia menjelaskan arah visual/palet warna/gaya video yang harus dibuat user di AI video generator).\n"
-                "4. Sertakan 'character_sheet' (Bahasa Inggris, deskripsi konsisten karakter utama).\n"
-                "5. Setiap adegan punya 'visual_prompt' BAHASA INGGRIS detail (camera angle, action, lighting, setting) siap copy-paste ke Kling/Veo/Runway.\n"
+                + "2. Tulis kalimat natural enak dibaca narator manusia: pakai tanda baca koma pembatas frasa, elipsis ('...') sebelum fakta/twist mengejutkan agar ada jeda suspens, serta tandai 'tone' adegan (hook/narration/suspense/action/twist/emotional/closing) dan 'context_shift' (true jika ganti waktu/tempat/konteks).\n"
+                "3. Adegan 1 WAJIB 'hook_3s': kalimat pembuka ekstrem/mengejutkan yang bikin orang berhenti scroll dalam 3 detik pertama (jangan basa-basi!).\n"
+                "4. Sertakan 'visual_concept' (1-2 kalimat Bahasa Indonesia menjelaskan arah visual/palet warna/gaya video yang harus dibuat user di AI video generator).\n"
+                "5. Sertakan 'character_sheet' (Bahasa Inggris, deskripsi konsisten karakter utama).\n"
+                "6. Setiap adegan punya 'visual_prompt' BAHASA INGGRIS detail (camera angle, action, lighting, setting) siap copy-paste ke Kling/Veo/Runway.\n"
                 "Kembalikan HANYA JSON object:\n"
                 "{\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
-                "\"scenes\":[{\"scene_id\":1,\"voiceover\":\"...\",\"visual_prompt\":\"...\"}]}"
+                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,\"voiceover\":\"...\",\"visual_prompt\":\"...\"}]}"
             )
             ai_res = self.llm.call_json(prompt)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 9:
@@ -677,7 +685,7 @@ class ScriptwriterAgent:
         if allow_ai:
             if is_full_arc:
                 arc_instruction = (
-                    f"Buat naskah SERIAL PANJANG UTUH (~1.8 - 2 MENIT, tepat 14 adegan) untuk '{title}' dari awal sampai puncak klimaks season!\n"
+                    f"Buat naskah SERIAL PANJANG UTUH berdurasi 1:35 sampai 1:55 (tepat 12-13 adegan, total 220-245 kata) untuk '{title}' dari awal sampai puncak klimaks season!\n"
                     f"Wajib terasa seperti mini-movie lengkap dengan 3 babak, plot twist berlapis, dan penutup epik."
                 )
             else:
@@ -691,7 +699,7 @@ class ScriptwriterAgent:
                     else f"Ini adalah PART 1 dari {total_parts} (Pembuka Serial). Perkenalkan tokoh utama, bangun dunia uniknya, lempar konflik mendadak, dan akhiri dengan cliffhanger menggantung!"
                 )
                 arc_instruction = (
-                    f"Buat NASKAH SERIAL PART {part_num} berdurasi 1.2 - 1.8 MENIT (tepat 10 sampai 12 adegan, min 190 kata).\n"
+                    f"Buat NASKAH SERIAL PART {part_num} berdurasi tepat 1:20 sampai 1:50 (tepat 10 sampai 12 adegan, total 205-235 kata).\n"
                     f"{continuity}\n"
                     "TERAPKAN PSIKOLOGI PENONTON (Zeigarnik Effect):\n"
                     "- Jawab sedikit rasa penasaran dari part lalu, TAPI sebelum selesai langsung buka misteri lebih besar ('open_loop') di pertengahan!\n"
@@ -702,14 +710,14 @@ class ScriptwriterAgent:
                 f"{arc_instruction}\n"
                 f"Judul Serial: {title} ({niche})\n"
                 f"Story Bible Karakter Tetap: {char_bible}\n\n"
-                "Aturan format:\n"
-                "1. Bahasa Indonesia POV orang pertama ('gue', 'lu', 'tiba-tiba'), emosional & penuh ketegangan, 16-24 kata per adegan.\n"
+                "Aturan format & intonasi voiceover:\n"
+                "1. Bahasa Indonesia POV orang pertama ('gue', 'lu', 'tiba-tiba'), emosional & penuh ketegangan, 18-24 kata per adegan dengan tanda baca alami ('...', koma pengantar, kutipan dialog) + field 'tone' & 'context_shift'.\n"
                 "2. Sertakan 'episode_title', 'hook_3s', 'visual_concept', 'psychology_note' (kenapa penonton bakal ketagihan nunggu lanjutannya), 'part_summary', 'open_loop', dan 'cliffhanger'.\n"
                 "3. Setiap adegan punya 'visual_prompt' BAHASA INGGRIS detail konsisten Story Bible.\n"
                 "Kembalikan HANYA JSON object:\n"
                 "{\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
                 "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
-                "\"scenes\":[{\"scene_id\":1,\"voiceover\":\"...\",\"visual_prompt\":\"...\"}]}"
+                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,\"voiceover\":\"...\",\"visual_prompt\":\"...\"}]}"
             )
             ai_res = self.llm.call_json(prompt)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 9:
