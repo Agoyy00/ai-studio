@@ -143,8 +143,8 @@ def _inject_inline_cues(vo_clean: str, expr1: str, expr2: str, pose_expr: str) -
         part1 = " ".join(words[:cut])
         part2 = " ".join(words[cut:])
 
-    # Sisipkan CUE 2 menjelang akhir part2 (sebelum tanda baca penutup kalimat terakhir)
-    tail_m = re.search(r"([.!?]+)$", part2)
+    # Sisipkan CUE 2 menjelang akhir part2 (sebelum tanda baca penutup & kutip kalimat terakhir)
+    tail_m = re.search(r"([.!?]+['\"]?)$", part2)
     if tail_m:
         p2_body = part2[: tail_m.start()].rstrip()
         p2_punct = tail_m.group(1)

@@ -141,7 +141,7 @@ MOOD_PRESETS = {
         "ambient_range": "18%-25% (siluet dinding/loker terbaca, dilarang 0% pitch black)",
         "ambient_en": "22% ambient background lift so dark room walls remain readable without pitch black",
         "default_shadow_ratio": "4:1",
-        "bg_tone_en": "desaturated 15-30% midnight blue #0B101B and concrete slate tones",
+        "bg_tone_en": "desaturated 15-30% deep midnight blue and dark concrete slate tones",
     },
     "siang_komedi": {
         "key": "siang_komedi",
@@ -152,7 +152,7 @@ MOOD_PRESETS = {
         "ambient_range": "65%-75% (indoor/siang terang nyaman di HP 50%)",
         "ambient_en": "68% clean indoor daylight ambient lift tuned for 50% mobile screen brightness",
         "default_shadow_ratio": "2:1",
-        "bg_tone_en": "desaturated 15-30% warm light gray #D6D9DF and muted beige #E4DFD5 tones",
+        "bg_tone_en": "desaturated 15-30% warm light gray and muted pastel beige tones",
     },
 }
 

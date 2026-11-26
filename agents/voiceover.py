@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import wave
 
 try:
@@ -569,30 +570,47 @@ class VoiceoverAgent:
                 raw_mp3 = os.path.join(temp_dir, f"seg_{seg_global_idx:03d}.mp3")
                 trimmed_wav = os.path.join(temp_dir, f"seg_{seg_global_idx:03d}.wav")
 
-                for attempt in range(1, 4):
+                seg_text = seg["text"]
+                seg_rate = seg["eff_rate"]
+                seg_pitch = seg["eff_pitch"]
+                got_audio = False
+
+                for attempt in range(1, 6):
+                    cur_text = seg_text
+                    cur_rate = seg_rate
+                    cur_pitch = seg_pitch
+                    if attempt >= 4:
+                        cur_text = re.sub(r"[\s,;:]+$", ".", cur_text.strip())
+                        cur_rate = preset["rate"]
+                        cur_pitch = "+0Hz"
                     try:
                         asyncio.run(
                             self._generate_voice_async(
-                                seg["text"],
+                                cur_text,
                                 raw_mp3,
                                 preset["voice"],
-                                seg["eff_rate"],
-                                seg["eff_pitch"],
+                                cur_rate,
+                                cur_pitch,
                             )
                         )
                         if os.path.exists(raw_mp3) and os.path.getsize(raw_mp3) > 400:
+                            got_audio = True
                             break
                     except Exception as e:
-                        print(f"   ⚠️ TTS warning segmen {seg_global_idx} (percobaan {attempt}): {e}", flush=True)
+                        print(f"   ⚠️ TTS warning segmen {seg_global_idx} (percobaan {attempt}/5): {e}", flush=True)
+                    time.sleep(min(4.0, 0.8 * attempt))
 
                 seg_dur = seg["est_speech_sec"]
-                if os.path.exists(raw_mp3) and os.path.getsize(raw_mp3) > 400:
+                if got_audio and os.path.exists(raw_mp3) and os.path.getsize(raw_mp3) > 400:
                     if has_ffmpeg and self._trim_mp3_to_wav(raw_mp3, trimmed_wav):
                         seg_dur = self._get_wav_duration(trimmed_wav)
                         ordered_wavs.append(trimmed_wav)
                     else:
-                        seg_dur = self._get_audio_duration(raw_mp3, fallback_text=seg["text"])
+                        seg_dur = self._get_audio_duration(raw_mp3, fallback_text=seg_text)
                         raw_mp3_fallback.append(raw_mp3)
+                else:
+                    print(f"   ❌ Segmen {seg_global_idx} gagal total setelah 5 percobaan TTS: {seg_text!r}", flush=True)
+                time.sleep(0.15)
 
                 scene_spoken_dur += seg_dur
                 pause_after = seg["pause_after"]
