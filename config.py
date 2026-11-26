@@ -78,6 +78,58 @@ TONE_PROFILES = {
     "closing": {"rate_delta": -3, "pitch_delta": 1},    # Kalimat tanya penutup yang mengajak mikir
 }
 
+# Kamus Ekspresi & Gestur Mikro Standar Animasi 3D (Script-as-Director Blueprint)
+EXPRESSION_DICTIONARY = {
+    "SHOCK": {
+        "tag": "[EXPR: SHOCK]",
+        "label": "Terkejut / Kaget",
+        "eyes_brows": "Kelopak mata terbuka lebar (120%), pupil sedikit mengecil, kedua alis terangkat tinggi.",
+        "mouth": "Mulut terbuka membentuk huruf 'O' kecil atau sedikit menganga.",
+        "head_hands": "Kepala tersentak mundur 5-10 derajat, bahu sedikit terangkat, tangan refleks menahan di depan dada.",
+        "tone_hint": "twist",
+    },
+    "SMIRK": {
+        "tag": "[EXPR: SMIRK]",
+        "label": "Senyum Miring / Percaya Diri",
+        "eyes_brows": "Mata menyipit santai (80%), satu alis terangkat tinggi, satu alis normal.",
+        "mouth": "Sudut bibir kanan naik membentuk seringai tipis dengan mulut tertutup.",
+        "head_hands": "Kepala miring 10 derajat ke samping, satu tangan masuk santai ke dalam saku jaket/celana.",
+        "tone_hint": "narration",
+    },
+    "SUSPICIOUS": {
+        "tag": "[EXPR: SUSPICIOUS]",
+        "label": "Curiga / Menyelidiki",
+        "eyes_brows": "Mata menyipit tajam (65%), bola mata melirik ke samping tanpa memutar kepala penuh, alis mengerut ke tengah.",
+        "mouth": "Bibir mengatup rapat atau sedikit ditarik ke satu sisi.",
+        "head_hands": "Dagu sedikit turun, badan condong 15 derajat ke depan mendekati objek.",
+        "tone_hint": "suspense",
+    },
+    "PANIC": {
+        "tag": "[EXPR: PANIC]",
+        "label": "Panik / Terdesak",
+        "eyes_brows": "Mata melebar, lirikan bergerak cepat kiri-kanan (darting eyes), alis bagian dalam naik cemas.",
+        "mouth": "Mulut terbuka tegang, napas terlihat memburu.",
+        "head_hands": "Kepala menoleh cepat ke belakang mengecek celah bahaya, kedua bahu tegang terangkat.",
+        "tone_hint": "action",
+    },
+    "FOCUS": {
+        "tag": "[EXPR: FOCUS]",
+        "label": "Tegang / Waspada",
+        "eyes_brows": "Mata menatap lurus terkunci pada satu titik target, alis turun menekan ke bawah.",
+        "mouth": "Mulut datar serius, rahang mengeras.",
+        "head_hands": "Postur tubuh miring 3/4, satu tangan siap bergerak atau menekan objek.",
+        "tone_hint": "suspense",
+    },
+    "REALIZATION": {
+        "tag": "[EXPR: REALIZATION]",
+        "label": "Tersadar / Paham",
+        "eyes_brows": "Mata tiba-tiba melebar dari posisi menyipit, alis terangkat cepat dalam 0.2 detik.",
+        "mouth": "Mulut sedikit terbuka seperti hendak bersuara pelan ('ha!').",
+        "head_hands": "Kepala sedikit terangguk atau terangkat cepat menanggapi petunjuk.",
+        "tone_hint": "twist",
+    },
+}
+
 # Direktori Output & Histori
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_DIR = os.path.join(BASE_DIR, "output")

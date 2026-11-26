@@ -1,5 +1,6 @@
 import re
 from config import (
+    EXPRESSION_DICTIONARY,
     MAX_QA_REWRITES,
     MIN_QA_PASS_SCORE,
     STANDALONE_FORMAT_NARRATOR,
@@ -11,6 +12,15 @@ from config import (
 )
 from agents.llm_client import LLMClient, find_text_glitches, normalize_clean_text
 from agents.voiceover import plan_script_speech, strip_speech_markers
+
+_ACTING_ANATOMY_KEYWORDS = (
+    "mata", "alis", "bibir", "rahang", "kepala", "bahu", "tangan", "jari",
+    "napas", "menunduk", "mendongak", "menoleh", "melirik", "mengerjap",
+    "menyeringai", "gemetar", "pupil", "kelopak", "kening", "eye", "eyes",
+    "brow", "brows", "eyebrow", "lip", "lips", "mouth", "jaw", "head",
+    "shoulder", "hand", "hands", "finger", "fingers", "breath", "glance",
+    "tilt", "blink", "smirk", "clench", "gaze", "stare", "squint",
+)
 
 
 _ABBREVIATION_MAP = {
@@ -128,7 +138,7 @@ def clean_text_for_tts(text: str, story_format: str = STANDALONE_FORMAT_POV, is_
 
 
 class ScriptQAAgent:
-    """Karyawan AI: Head of Script QA (3 Hard Gates Bahasa, TTS, Sinematografi Visual & Skor Minimal 85/100)"""
+    """Karyawan AI: Head of Script QA (4 Hard Gates Bahasa, TTS, Sinematografi Visual, Sutradara/Akting & Skor Minimal 85/100)"""
 
     def __init__(self, llm_client: LLMClient = None):
         self.role = "Script QA Director"
@@ -150,7 +160,7 @@ class ScriptQAAgent:
         audit_prompt = (
             "Lakukan AUDIT KEWAJARAN BAHASA INDONESIA kata demi kata pada teks voiceover video pendek berikut.\n"
             f"Judul: {script_data.get('title', '')}\n"
-            f"Teks VO:\n" + "\n".join(scenes_vo) + "\n\n"
+            "Teks VO:\n" + "\n".join(scenes_vo) + "\n\n"
             "Tugas ketat:\n"
             "- Bahasa gaul wajar ('gue', 'lu', 'nggak', 'kaget', 'ngibrit', 'beneran') DIPERBOLEHKAN.\n"
             "- Tandai HANYA jika ada kata typo parah, kata asing acak/gibberish tidak masuk akal (seperti 'fertig', 'duong', 'dapo', 'nija sadang'), atau kalimat rancu tidak bisa dimengerti.\n"
@@ -169,7 +179,7 @@ class ScriptQAAgent:
         return []
 
     def evaluate(self, script_data: dict, run_llm_audit: bool = False) -> dict:
-        """Menjalankan 3 Hard Gate & penilaian 100 poin (35 Bahasa + 35 Alur/Hook/Durasi + 30 Sinematografi Visual)."""
+        """Menjalankan 4 Hard Gate & penilaian 100 poin (30 Bahasa + 30 Alur/Hook/Durasi + 25 Visual + 15 Sutradara/Akting)."""
         scenes = script_data.get("scenes", [])
         is_series = bool(script_data.get("is_series"))
         series_format = script_data.get("series_format", "per_part")
@@ -178,8 +188,8 @@ class ScriptQAAgent:
 
         issues = []
 
-        # === BOBOT 1 (35 POIN) & HARD GATE #1 + #2: BAHASA INDONESIA, TTS CLEANLINESS & NOL GIBBERISH ===
-        lang_score = 35
+        # === BOBOT 1 (30 POIN) & HARD GATE #1 + #2: BAHASA INDONESIA, TTS CLEANLINESS & NOL GIBBERISH ===
+        lang_score = 30
         hg1_issues = []
         tts_abbrev_hits = 0
 
@@ -206,7 +216,7 @@ class ScriptQAAgent:
         hard_gate_language = len(hg1_issues) == 0
         if not hard_gate_language:
             issues.extend(hg1_issues)
-            lang_score = 10
+            lang_score = 8
 
         hard_gate_tts = True
         if tts_abbrev_hits > 0:
@@ -216,10 +226,10 @@ class ScriptQAAgent:
             if tts_abbrev_hits > 5:
                 hard_gate_tts = False
 
-        # === BOBOT 2 (35 POIN): HOOK 3s (10) + DURASI & PACING 1:20-1:50 (15) + KONFLIK & CLIFFHANGER/CTA (10) ===
+        # === BOBOT 2 (30 POIN): HOOK 3s (8) + DURASI & PACING 1:20-1:50 (12) + KONFLIK & CLIFFHANGER/CTA (10) ===
         story_score = 0
 
-        # Hook 3 detik (10 poin)
+        # Hook 3 detik (8 poin)
         hook_text = strip_speech_markers(scenes[0].get("voiceover", "")) if scenes else ""
         weak_openers = ("halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang")
         hook_words = len(hook_text.split())
@@ -231,22 +241,22 @@ class ScriptQAAgent:
         )
         if hook_words >= 9 and not hook_text.lower().startswith(weak_openers):
             if any(w in hook_text.lower() for w in hook_signals):
-                story_score += 10
+                story_score += 8
             else:
-                story_score += 7
+                story_score += 5
                 issues.append("Hook Adegan 1 bisa lebih ekstrem agar menahan penonton di 3 detik pertama.")
         else:
-            story_score += 3
+            story_score += 2
             issues.append("Hook Adegan 1 terlalu lemah/klise.")
 
-        # Durasi 1:20-1:50 & pacing cepat (15 poin)
+        # Durasi 1:20-1:50 & pacing cepat (12 poin)
         if len(scenes) >= TARGET_MIN_SCENES and TARGET_MIN_DURATION_SEC <= est_sec <= TARGET_MAX_DURATION_SEC and words >= TARGET_MIN_WORDS:
-            story_score += 15
+            story_score += 12
         elif len(scenes) >= 9 and 72.0 <= est_sec <= 125.0 and words >= 145:
-            story_score += 10
+            story_score += 8
             issues.append(f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) perlu dioptimalkan ke 1:20-1:50 (80-115s, {TARGET_MIN_SCENES}+ adegan).")
         else:
-            story_score += 4
+            story_score += 3
             issues.append(f"Durasi di luar target 1:20-1:50 ({est_sec}s, {words} kata, {len(scenes)} adegan).")
 
         # Eskalasi Ketegangan & Cliffhanger / CTA (10 poin)
@@ -285,7 +295,7 @@ class ScriptQAAgent:
                 story_score += 2
                 issues.append("Ending belum memancing pertanyaan/komentar penonton.")
 
-        # === BOBOT 3 (30 POIN) & HARD GATE #3: SINEMATOGRAFI PROMPT VISUAL (100% INGGRIS) ===
+        # === BOBOT 3 (25 POIN) & HARD GATE #3: SINEMATOGRAFI PROMPT VISUAL (100% INGGRIS) ===
         hg3_issues = []
         lead_token = str(script_data.get("character_sheet", "")).split(",")[0].strip().lower()
         char_consistent_count = 0
@@ -339,22 +349,82 @@ class ScriptQAAgent:
 
         n_sc = max(1, len(scenes))
         visual_score = 0
-        visual_score += int(round(8 * (en_clean_ok / n_sc)))
-        visual_score += int(round(4 * (char_consistent_count / n_sc)))
-        visual_score += int(round(6 * (pose_ok / n_sc)))
-        visual_score += int(round(6 * ((light_ok + tex_ok) / (2 * n_sc))))
-        visual_score += 6 if (not shot_repeat_pairs and en_clean_ok >= len(scenes) - 1) else 2
+        visual_score += int(round(7 * (en_clean_ok / n_sc)))
+        visual_score += int(round(3 * (char_consistent_count / n_sc)))
+        visual_score += int(round(5 * (pose_ok / n_sc)))
+        visual_score += int(round(5 * ((light_ok + tex_ok) / (2 * n_sc))))
+        visual_score += 5 if (not shot_repeat_pairs and en_clean_ok >= len(scenes) - 1) else 2
 
         hard_gate_visual = len(hg3_issues) == 0
         if hg3_issues:
             # Ringkas agar tidak membanjiri log namun tetap akurat
             issues.extend(hg3_issues[:5])
 
-        raw_total = lang_score + story_score + visual_score
+        # === BOBOT 4 (15 POIN) & HARD GATE #4: SUTRADARA MIKRO-EKSPRESI, AKTING TUBUH & DUAL-CUE ===
+        hg4_issues = []
+        cue_ok = 0
+        acting_ok = 0
+        tech_ok = 0
+        expr_keys = tuple(EXPRESSION_DICTIONARY.keys())
+
+        for idx, sc in enumerate(scenes, start=1):
+            vo_cued_src = str(sc.get("vo_cues") or sc.get("voiceover") or "")
+            cue_matches = re.findall(r"\[CUE[^\]]*\]", vo_cued_src, flags=re.IGNORECASE)
+            expr_matches = re.findall(r"\[EXPR:\s*([A-Z_]+)[^\]]*\]", vo_cued_src, flags=re.IGNORECASE)
+            valid_expr = any(m.upper() in expr_keys for m in expr_matches)
+
+            if len(cue_matches) >= 1 and (len(cue_matches) + len(expr_matches)) >= 2:
+                if not expr_matches or valid_expr or len(cue_matches) >= 2:
+                    cue_ok += 1
+                else:
+                    hg4_issues.append(f"Adegan {idx} memakai tag [EXPR] di luar kamus resmi.")
+            else:
+                hg4_issues.append(
+                    f"Adegan {idx} wajib minimal 2 cue visual/ekspresi inline ([EXPR: ...], [CUE ...]) agar tidak pasif."
+                )
+
+            acting_beats = sc.get("acting_beats") or []
+            beats_list = (
+                [str(b).strip() for b in acting_beats if str(b).strip()]
+                if isinstance(acting_beats, list)
+                else [b.strip() for b in str(acting_beats).split(";") if b.strip()]
+            )
+            acting_text = " ".join(beats_list).lower()
+            if len(beats_list) >= 2 and any(ak in acting_text for ak in _ACTING_ANATOMY_KEYWORDS):
+                acting_ok += 1
+            else:
+                hg4_issues.append(
+                    f"Adegan {idx} kurang minimal 2 beat mikro-ekspresi/bahasa tubuh spesifik (mata/alis/bibir/tangan)."
+                )
+
+            cam_motion = str(sc.get("camera_motion", "")).strip()
+            sfx_beats = sc.get("sfx_beats") or []
+            sfx_count = (
+                len([s for s in sfx_beats if str(s).strip()])
+                if isinstance(sfx_beats, list)
+                else (1 if str(sfx_beats).strip() else 0)
+            )
+            if len(cam_motion.split()) >= 2 and sfx_count >= 1:
+                tech_ok += 1
+            else:
+                hg4_issues.append(
+                    f"Adegan {idx} kurang arahan camera_motion atau sfx_beats sinkron."
+                )
+
+        director_score = (
+            int(round(6 * (cue_ok / n_sc)))
+            + int(round(6 * (acting_ok / n_sc)))
+            + int(round(3 * (tech_ok / n_sc)))
+        )
+        hard_gate_director = len(hg4_issues) == 0
+        if hg4_issues:
+            issues.extend(hg4_issues[:5])
+
+        raw_total = lang_score + story_score + visual_score + director_score
         # Hard Gate #1: Bila ada 1 saja kata gibberish/typo parah/bocor bahasa -> potong paksa < 70!
         if not hard_gate_language:
             final_score = min(68, raw_total)
-        elif not hard_gate_visual:
+        elif not hard_gate_visual or not hard_gate_director:
             final_score = min(84, raw_total)
         else:
             final_score = min(100, max(0, raw_total))
@@ -364,6 +434,7 @@ class ScriptQAAgent:
             and hard_gate_language
             and hard_gate_tts
             and hard_gate_visual
+            and hard_gate_director
         )
 
         return {
@@ -373,11 +444,13 @@ class ScriptQAAgent:
                 "language_ok": hard_gate_language,
                 "tts_clean_ok": hard_gate_tts,
                 "visual_cinematic_ok": hard_gate_visual,
+                "director_acting_ok": hard_gate_director,
             },
             "breakdown": {
                 "language_pts": lang_score,
                 "story_pts": story_score,
                 "visual_pts": visual_score,
+                "director_pts": director_score,
             },
             "est_duration_sec": est_sec,
             "word_count": words,
@@ -392,17 +465,29 @@ class ScriptQAAgent:
         new_scenes = []
         for sc in cleaned_script.get("scenes", []):
             sc_c = dict(sc)
-            vo, _ = clean_text_for_tts(sc_c.get("voiceover", ""), story_format=story_format, is_series=is_series)
+            raw_cued = str(sc_c.get("vo_cues") or sc_c.get("voiceover") or "").strip()
+            spoken_base = str(sc_c.get("voiceover") or "").strip() or raw_cued
+            vo, _ = clean_text_for_tts(
+                strip_speech_markers(spoken_base),
+                story_format=story_format,
+                is_series=is_series,
+            )
             sc_c["voiceover"] = vo
+            if sc_c.get("vo_cues") or ("[" in raw_cued and "]" in raw_cued):
+                sc_c["vo_cues"] = raw_cued
             new_scenes.append(sc_c)
         cleaned_script["scenes"] = new_scenes
         if cleaned_script.get("hook_3s"):
-            hook_clean, _ = clean_text_for_tts(cleaned_script["hook_3s"], story_format=story_format, is_series=is_series)
+            hook_clean, _ = clean_text_for_tts(
+                strip_speech_markers(cleaned_script["hook_3s"]),
+                story_format=story_format,
+                is_series=is_series,
+            )
             cleaned_script["hook_3s"] = hook_clean
         return cleaned_script
 
     def review_and_polish(self, script_data: dict, allow_ai: bool = True) -> dict:
-        """Audit 3 Hard Gate (minimal skor 85/100) + auto-rewrite maks 2 kali + pembersihan TTS sebelum voiceover."""
+        """Audit 4 Hard Gate (minimal skor 85/100) + auto-rewrite maks 2 kali + pembersihan TTS sebelum voiceover."""
         working = self._apply_tts_cleaning(script_data)
         run_llm = allow_ai and (working.get("source") == "AI")
         report = self.evaluate(working, run_llm_audit=run_llm)
@@ -413,7 +498,8 @@ class ScriptQAAgent:
             f"   🔍 [Script QA]: '{title}' -> Skor {report['score']}/100 "
             f"(~{report['est_duration_sec']}s, {report['word_count']} kata, {report['scene_count']} adegan | "
             f"Gates B:{'OK' if report['hard_gates']['language_ok'] else 'FAIL'} "
-            f"V:{'OK' if report['hard_gates']['visual_cinematic_ok'] else 'FAIL'})",
+            f"V:{'OK' if report['hard_gates']['visual_cinematic_ok'] else 'FAIL'} "
+            f"D:{'OK' if report['hard_gates']['director_acting_ok'] else 'FAIL'})",
             flush=True,
         )
 
@@ -438,22 +524,26 @@ class ScriptQAAgent:
                     if (is_series and working.get("series_format", "per_part") == "per_part")
                     else "Pastikan ending punya plot twist & pertanyaan pancing komentar."
                 )
+                expr_list = ", ".join(EXPRESSION_DICTIONARY.keys())
                 polish_prompt = (
-                    f"Tulis ulang dan perbaiki naskah video pendek berikut agar LOLOS semua Hard Gate QA (target skor >= 90/100):\n"
+                    f"Tulis ulang dan perbaiki naskah video pendek berikut agar LOLOS semua 4 Hard Gate QA (target skor >= 92/100):\n"
                     f"Temuan Masalah QA: {issues_str}\n"
                     f"Judul: {title}\n"
                     f"Character Sheet: {working.get('character_sheet', '')}\n"
                     f"Konsep Visual: {working.get('visual_concept', '')}\n"
                     f"Draf saat ini (JSON): {working.get('scenes', [])}\n\n"
-                    "ATURAN MUTLAK:\n"
-                    f"1. Total 11-13 adegan, masing-masing VO 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat). {pov_style_rule} Durasi total target 1:20-1:50.\n"
-                    "2. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo!) dengan 4 elemen wajib: [Character Sheet + Dynamic Pose & Facial Expression (no stiff facing camera)] + [Unique Camera Shot (dilarang shot kembar 2 adegan berurutan!)] + [Directional Key Light + Rim Light] + [Material Texture + Depth/Fog].\n"
-                    f"3. {series_rule}\n"
-                    "Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{'scene_id':1,'tone':'hook','context_shift':false,'voiceover':'...','visual_prompt':'...'}])."
+                    "ATURAN MUTLAK BLUEPRINT SUTRADARA 5-LAPIS:\n"
+                    f"1. Total 11-13 adegan, masing-masing VO bersih 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat). {pov_style_rule} Durasi total target 1:20-1:50.\n"
+                    f"2. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] visual/zoom/UI/aksi (contoh: [EXPR: SUSPICIOUS] ... [CUE ZOOM: Push-in mata] ... [CUE UI: 3D pop-up]). Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] untuk Edge-TTS.\n"
+                    "3. Field 'acting_beats' WAJIB list berisi minimal 2 aksi mikro-ekspresi/bahasa tubuh spesifik per adegan (harus menyebut mata/alis/bibir/rahang/bahu/tangan).\n"
+                    "4. Wajib isi 'camera_shot', 'camera_motion', 'lighting_props_env', dan 'sfx_beats' (minimal 1 SFX dengan [MM:SS.d]) untuk setiap adegan.\n"
+                    "5. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo!) dengan 4 elemen wajib: [Character Sheet + Dynamic Pose & Facial Expression (no stiff facing camera)] + [Unique Camera Shot (dilarang shot kembar 2 adegan berurutan!)] + [Directional Key Light + Rim Light] + [Material Texture + Depth/Fog].\n"
+                    f"6. {series_rule}\n"
+                    "Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{'scene_id':1,'tone':'hook','context_shift':false,'voiceover':'...','vo_cues':'...','acting_beats':['...','...'],'camera_shot':'...','camera_motion':'...','lighting_props_env':'...','sfx_beats':['...'],'visual_prompt':'...'}])."
                 )
                 polished = self.llm.call_json(
                     polish_prompt,
-                    system_role="You are a strict script doctor fixing Indonesian VO glitches and upgrading visual prompts to 4-element cinema prompts. Valid JSON only.",
+                    system_role="You are a strict director-level script doctor fixing Indonesian VO glitches, enforcing 5-layer animation acting/cue blueprints, and upgrading visual prompts to 4-element cinema prompts. Valid JSON only.",
                     task="scriptwriter",
                 )
                 if not polished or not isinstance(polished.get("scenes"), list) or len(polished["scenes"]) < 9:
@@ -461,17 +551,34 @@ class ScriptQAAgent:
 
                 char_sheet = working.get("character_sheet", "an expressive young Indonesian protagonist")
                 lead_name = char_sheet.split(",")[0].strip().lower()
+                orig_scenes = working.get("scenes", [])
                 updated_scenes = []
                 for idx, sc in enumerate(polished["scenes"][:15], start=1):
-                    vo = str(sc.get("voiceover", "")).strip()
+                    orig_sc = orig_scenes[idx - 1] if idx - 1 < len(orig_scenes) else {}
+                    vo_cues_val = str(sc.get("vo_cues") or "").strip()
+                    vo_raw = str(sc.get("voiceover", "")).strip()
+                    if not vo_cues_val and "[" in vo_raw and "]" in vo_raw:
+                        vo_cues_val = vo_raw
+                    vo_clean = strip_speech_markers(vo_raw or vo_cues_val)
+
                     vp = str(sc.get("visual_prompt", "")).strip()
                     if lead_name and lead_name not in vp.lower():
                         vp = f"{char_sheet}, {vp}"
-                    sc_obj = {"scene_id": idx, "voiceover": vo, "visual_prompt": vp}
+                    sc_obj = {"scene_id": idx, "voiceover": vo_clean, "visual_prompt": vp}
+                    if vo_cues_val:
+                        sc_obj["vo_cues"] = vo_cues_val
+                    for key in ("acting_beats", "camera_shot", "camera_motion", "lighting_props_env", "sfx_beats"):
+                        val = sc.get(key) if sc.get(key) else orig_sc.get(key)
+                        if val:
+                            sc_obj[key] = val
                     if sc.get("tone"):
                         sc_obj["tone"] = str(sc["tone"]).strip().lower()
+                    elif orig_sc.get("tone"):
+                        sc_obj["tone"] = orig_sc["tone"]
                     if sc.get("context_shift") is not None:
-                        sc_obj["context_shift"] = bool(sc.get("context_shift"))
+                        sc_obj["context_shift"] = bool(sc["context_shift"])
+                    elif "context_shift" in orig_sc:
+                        sc_obj["context_shift"] = bool(orig_sc["context_shift"])
                     updated_scenes.append(sc_obj)
 
                 candidate = dict(working)

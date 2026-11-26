@@ -12,6 +12,7 @@ except ImportError:
 
 from config import (
     AUDIO_DIR,
+    EXPRESSION_DICTIONARY,
     PAUSE_BEFORE_TWIST,
     PAUSE_CLAUSE_BREATH,
     PAUSE_COLON_REVEAL,
@@ -56,9 +57,73 @@ _CONTRAST_CONJUNCTIONS = (
 
 
 def strip_speech_markers(text: str) -> str:
-    """Hilangkan tag jeda internal (jika ada) agar teks subtitle Telegram tetap bersih."""
-    cleaned = re.sub(r"\[(?:jeda|pause|jeda_konteks|ganti_konteks)\]", " ", str(text or ""), flags=re.IGNORECASE)
-    return re.sub(r"\s+", " ", cleaned).strip()
+    """Hilangkan seluruh tag aksi/jeda/ekspresi [CUE ...], [EXPR: ...], [jeda] agar Edge-TTS & subtitle 100% bersih."""
+    cleaned = re.sub(r"\[.*?\]", " ", str(text or ""))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = re.sub(r"\s+([.,!?;:])", r"\1", cleaned)
+    return cleaned
+
+
+def _extract_expr_tone_hint(text: str) -> str:
+    """Ambil petunjuk intonasi dari tag [EXPR: ...] pertama bila tersedia."""
+    m = re.search(r"EXPR:\s*([A-Z_]+)", str(text or ""), flags=re.IGNORECASE)
+    if m:
+        key = m.group(1).upper()
+        if key in EXPRESSION_DICTIONARY:
+            return EXPRESSION_DICTIONARY[key]["tone_hint"]
+    return ""
+
+
+def _fmt_timestamp_dec(sec: float) -> str:
+    sec = max(0.0, float(sec))
+    mins = int(sec // 60)
+    rem = sec - mins * 60
+    return f"{mins:02d}:{rem:04.1f}"
+
+
+def resync_director_timestamps(scene_dict: dict, scene_start: float, scene_dur: float) -> dict:
+    """Sinkronkan penanda waktu pada acting_beats dan sfx_beats ke timestamp real MP3."""
+    dur = max(1.0, float(scene_dur))
+
+    raw_acting = scene_dict.get("acting_beats")
+    if isinstance(raw_acting, list) and raw_acting:
+        synced_acting = []
+        n = len(raw_acting)
+        for i, item in enumerate(raw_acting):
+            rel_s = round((i / float(n)) * dur, 1)
+            rel_e = round(((i + 1) / float(n)) * dur, 1)
+            txt = str(item)
+            # Perbarui rentang relatif bila memakai pola Beat X (0.0s-2.0s)
+            txt = re.sub(
+                r"\(\s*\d+(?:\.\d+)?s\s*[-–]\s*(?:\d+(?:\.\d+)?s|end)\s*\)",
+                f"({rel_s:.1f}s–{rel_e:.1f}s)",
+                txt,
+                count=1,
+            )
+            synced_acting.append(txt)
+        scene_dict["acting_beats"] = synced_acting
+
+    raw_sfx = scene_dict.get("sfx_beats")
+    if isinstance(raw_sfx, list) and raw_sfx:
+        synced_sfx = []
+        n = len(raw_sfx)
+        for i, item in enumerate(raw_sfx):
+            if isinstance(item, dict):
+                offset = float(item.get("rel_sec", (i + 0.15) / max(1.2, n) * dur))
+                offset = max(0.0, min(dur - 0.1, offset))
+                desc = str(item.get("desc", "")).strip()
+                synced_sfx.append(f"`{_fmt_timestamp_dec(scene_start + offset)}` — {desc}")
+            else:
+                txt = str(item)
+                m = re.match(r"^\[rel:(\d+(?:\.\d+)?)\]\s*(.+)$", txt)
+                if m:
+                    offset = max(0.0, min(dur - 0.1, float(m.group(1)) * dur))
+                    synced_sfx.append(f"`{_fmt_timestamp_dec(scene_start + offset)}` — {m.group(2).strip()}")
+                else:
+                    synced_sfx.append(txt)
+        scene_dict["sfx_beats"] = synced_sfx
+
+    return scene_dict
 
 
 def _parse_signed_int(val: str) -> int:
@@ -151,12 +216,13 @@ def _segment_scene_text(text: str, scene_idx: int, total_scenes: int, base_tone:
     if not raw:
         return []
 
-    # 1. Hormati tag eksplisit [jeda_konteks] / [jeda] jika tersedia
+    # 1. Hormati tag eksplisit [jeda_konteks] / [jeda] serta bersihkan seluruh tag aksi [CUE ...] / [EXPR: ...]
     tag_tokens = re.split(r"(\[(?:jeda_konteks|ganti_konteks|jeda|pause)\])", raw, flags=re.IGNORECASE)
     macro_blocks = []
     idx = 0
     while idx < len(tag_tokens):
-        chunk = tag_tokens[idx].strip()
+        raw_chunk = tag_tokens[idx]
+        chunk = strip_speech_markers(raw_chunk)
         tag = tag_tokens[idx + 1].lower() if idx + 1 < len(tag_tokens) else ""
         idx += 2
         if not chunk:
@@ -279,9 +345,11 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
     scene_tones = []
     clean_texts = []
     for i, sc in enumerate(scenes):
-        clean_vo = strip_speech_markers(sc.get("voiceover", ""))
+        raw_src = sc.get("vo_cues") or sc.get("voiceover", "")
+        clean_vo = strip_speech_markers(raw_src)
         clean_texts.append(clean_vo)
-        scene_tones.append(_infer_scene_tone(i, total_scenes, clean_vo, sc.get("tone")))
+        hinted_tone = sc.get("tone") or _extract_expr_tone_hint(raw_src) or None
+        scene_tones.append(_infer_scene_tone(i, total_scenes, clean_vo, hinted_tone))
 
     planned_scenes = []
     total_est_sec = 0.0
@@ -289,7 +357,7 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
     total_segments = 0
 
     for i, sc in enumerate(scenes):
-        raw_vo = sc.get("voiceover", "")
+        raw_vo = sc.get("vo_cues") or sc.get("voiceover", "")
         base_tone = scene_tones[i]
         clauses = _segment_scene_text(raw_vo, i, total_scenes, base_tone)
 
@@ -363,7 +431,7 @@ class VoiceoverAgent:
     async def _generate_voice_async(self, text: str, output_path: str, voice: str, rate: str, pitch: str):
         if edge_tts is None:
             raise RuntimeError("Paket edge-tts tidak terpasang di environment Python ini.")
-        clean_text = re.sub(r"[\r\n\t]+", " ", text).strip()
+        clean_text = strip_speech_markers(re.sub(r"[\r\n\t]+", " ", text))
         communicate = edge_tts.Communicate(clean_text, voice, rate=rate, pitch=pitch)
         await communicate.save(output_path)
 
@@ -486,6 +554,9 @@ class VoiceoverAgent:
         for s_idx, p_scene in enumerate(plan["scenes"]):
             orig_sc = script_data["scenes"][s_idx]
             sc_copy = dict(orig_sc)
+            raw_vo_with_cues = orig_sc.get("vo_cues") or (orig_sc.get("voiceover", "") if "[" in orig_sc.get("voiceover", "") else "")
+            if raw_vo_with_cues:
+                sc_copy["vo_cues"] = raw_vo_with_cues
             sc_copy["voiceover"] = p_scene["clean_voiceover"]
             sc_copy["tone"] = p_scene["base_tone"]
 
@@ -549,6 +620,7 @@ class VoiceoverAgent:
             sc_copy["duration_seconds"] = round(scene_spoken_dur, 2)
             sc_copy["start_time"] = round(scene_start, 2)
             sc_copy["end_time"] = round(scene_start + scene_spoken_dur, 2)
+            resync_director_timestamps(sc_copy, scene_start, scene_spoken_dur)
             updated_scenes.append(sc_copy)
 
         slug = self._slugify(title)

@@ -1,6 +1,188 @@
 import re
-from config import STANDALONE_FORMAT_NARRATOR, STANDALONE_FORMAT_POV
+from config import (
+    EXPRESSION_DICTIONARY,
+    STANDALONE_FORMAT_NARRATOR,
+    STANDALONE_FORMAT_POV,
+)
 from agents.llm_client import LLMClient
+from agents.voiceover import strip_speech_markers
+
+
+_CAMERA_MOTION_MAP = {
+    "wide": "Diam stabil 0.8s membangun skala ruang, lalu slow lateral pan halus mengikuti arah pergerakan.",
+    "tracking": "Tracking menyamping/mundur mulus mengikuti langkah tokoh sambil menjaga garis komposisi dinamis.",
+    "over_shoulder": "Rack focus halus 0.7s dari bahu karakter di foreground menuju objek utama yang diamati.",
+    "close_up": "Slow push-in 12% mendekati garis mata lalu berhenti mendadak (hold) tepat di ekspresi puncak.",
+    "low_angle": "Statik mendongak stabil di ketukan awal, diikuti micro tilt-up tipis menonjolkan ketegangan.",
+    "high_angle": "Slow crane-down pelan menekan ruang sekitar sehingga karakter tampak terpojok.",
+    "two_shot": "Counter-dolly halus membingkai dua karakter dengan perpindahan fokus antar tatapan.",
+    "dutch_angle": "Subtle handheld jitter ringan diikuti snap push-in 8% tepat di ketukan perubahan emosi.",
+    "ultra_close_up": "Fast crash-push 18% mengunci pupil mata lalu freeze hold tajam sebelum transisi cut.",
+    "medium": "Floating subtle drift ringan lalu settle stabil saat tokoh mengayunkan gestur tangan.",
+}
+
+_DIEGETIC_UI_RULES = (
+    (("angka", "skor", "minus", "persen", "seratus", "sembilan", "miliar", "kode"), "Holografik angka/skor digital melayang langsung di atas kepala atau objek saat angka disebut."),
+    (("hologram", "peta", "radar", "scanner", "layar", "pesan", "chat", "notif"), "Antarmuka UI holografik glowing menyala di udara memantulkan cahaya ke wajah tokoh."),
+    (("aura", "energi", "cahaya", "pusaran", "kristal", "simbol"), "Partikel cahaya & lingkaran energi diegetic menyala dinamis merespons gerakan tangan."),
+    (("sinyal", "telepati", "pikiran", "suara", "bisik", "frekuensi"), "Gelombang riak sinyal visual tipis berdenyut keluar dari sumber suara di ruang 3D."),
+    (("jam", "detik", "waktu", "menit", "membeku", "koin"), "Distorsi riak waktu & jejak partikel jam transparan melayang sebentar di sekitar tokoh."),
+)
+
+_SFX_KEYWORD_RULES = (
+    (("pintu", "gerbang", "brankas"), "Suara engsel pintu/besi berderit pelan disusul bunyi tutup berat (creak & thud)."),
+    (("kunci", "tombol", "sensor", "scanner", "klik"), "Klik mekanis tombol/kunci tajam diikuti dengung aktivasi sistem."),
+    (("lari", "langkah", "kejar", "berjalan", "sprinting"), "Ketukan langkah kaki ritmis cepat di lantai lembap (footsteps)."),
+    (("ponsel", "chat", "notif", "alarm", "sirene", "telepon", "bel"), "Dengung getar notifikasi dingin atau nada alarm bahaya meninggi."),
+    (("meledak", "petir", "laser", "energi", "cahaya", "pusaran", "api", "kilatan"), "Low-frequency energy burst, sub-bass punch, dan whoosh energi kuat."),
+    (("jam", "detik", "waktu", "menit", "cegukan"), "Detak jarum jam mekanis tajam memelan saat ketegangan memuncak."),
+    (("hujan", "badai", "ombak", "angin", "air", "waduk"), "Gemuruh hujan deras, angin atmosferik, dan percikan air nyata."),
+    (("kaca", "retak", "pecah", "cermin"), "Suara retakan kaca halus menyebar tajam (crystalline crackle)."),
+)
+
+
+def _detect_expr_pair(vo_clean: str, idx: int, total_scenes: int) -> tuple:
+    """Pilih sepasang ekspresi standar yang kontras antar awal vs akhir adegan agar akting tidak statis."""
+    low = vo_clean.lower()
+
+    def _pick_expr(text_slice: str, fallback: str) -> str:
+        if any(k in text_slice for k in ("nyengir", "senyum", "tersenyum", "ketawa", "tertawa", "sombong", "santainya", "cheering", "pamer")):
+            return "SMIRK"
+        if any(k in text_slice for k in ("panik", "lari", "kabur", "gemetar", "terdesak", "napas", "menjerit", "takut")):
+            return "PANIC"
+        if any(k in text_slice for k in ("ternyata", "sadar", "fakta", "terungkap", "menyadari", "barusan", "pahami")):
+            return "REALIZATION"
+        if any(k in text_slice for k in ("kaget", "melotot", "copot", "beku", "meledak", "pecah", "gila", "mustahil", "shock", "hancur")):
+            return "SHOCK"
+        if any(k in text_slice for k in ("curiga", "mengintip", "pelan", "meraba", "bisikan", "aneh", "diam-diam", "menoleh")):
+            return "SUSPICIOUS"
+        return fallback
+
+    mid = len(low) // 2
+    first_expr = _pick_expr(low[:mid], "SUSPICIOUS" if idx > 0 else "SHOCK")
+    second_default = "REALIZATION" if idx >= total_scenes - 2 else ("SHOCK" if first_expr == "SUSPICIOUS" else "FOCUS")
+    second_expr = _pick_expr(low[mid:], second_default)
+
+    if second_expr == first_expr:
+        contrast_map = {
+            "SHOCK": "PANIC",
+            "SMIRK": "FOCUS",
+            "SUSPICIOUS": "SHOCK",
+            "PANIC": "FOCUS",
+            "FOCUS": "REALIZATION" if idx >= total_scenes - 3 else "SHOCK",
+            "REALIZATION": "FOCUS",
+        }
+        second_expr = contrast_map.get(first_expr, "SHOCK")
+    return first_expr, second_expr
+
+
+def _inject_inline_cues(vo_clean: str, expr1: str, expr2: str, pose_expr: str) -> str:
+    """Sisipkan minimal 2 [CUE] aksi & ekspresi pada titik pergantian klausa VO natural."""
+    if "[CUE" in vo_clean:
+        return vo_clean
+
+    pose_short = " ".join(pose_expr.split()[:7])
+    cue1_body = f"EXPR: {expr1}, {pose_short}"
+    cue2_body = f"EXPR: {expr2}, lirikan/perubahan pose menanggapi klimaks kalimat"
+
+    # Cari titik belah kalimat paling natural untuk CUE 1: '.', '...', '—', ': ', atau koma tengah
+    split_match = re.search(r"(\.{3}|—|[.!?](?=\s+[A-Za-z0-9'])|:\s+(?=\S)|,\s+(?=(?:tapi|namun|tetapi|lalu|terus|kemudian|saat|sampai|sedangkan|sebelum|malah|padahal)\b))", vo_clean, flags=re.IGNORECASE)
+    if split_match:
+        pos = split_match.start()
+        if split_match.group(1).startswith(","):
+            # Letakkan tepat sebelum koma agar jeda napas & perubahan ekspresi selaras
+            part1 = vo_clean[:pos].rstrip()
+            part2 = vo_clean[pos:].lstrip()
+        else:
+            end_pos = split_match.end()
+            part1 = vo_clean[:pos + len(split_match.group(1))].rstrip()
+            part2 = vo_clean[end_pos:].lstrip()
+    else:
+        words = vo_clean.split()
+        cut = max(3, len(words) // 2)
+        part1 = " ".join(words[:cut])
+        part2 = " ".join(words[cut:])
+
+    # Sisipkan CUE 2 menjelang akhir part2 (sebelum tanda baca penutup kalimat terakhir)
+    tail_m = re.search(r"([.!?]+)$", part2)
+    if tail_m:
+        p2_body = part2[: tail_m.start()].rstrip()
+        p2_punct = tail_m.group(1)
+        return f"{part1} [CUE 1: {cue1_body}] {p2_body} [CUE 2: {cue2_body}]{p2_punct}"
+    return f"{part1} [CUE 1: {cue1_body}] {part2} [CUE 2: {cue2_body}]."
+
+
+def _shot_family_key(shot_text: str) -> str:
+    low = shot_text.lower()
+    for fam in ("ultra close-up", "over-the-shoulder", "low-angle", "high-angle", "dutch-angle", "tracking", "two-shot", "close-up", "wide"):
+        if fam in low:
+            if fam == "ultra close-up":
+                return "ultra_close_up"
+            if fam == "over-the-shoulder":
+                return "over_shoulder"
+            if fam == "low-angle":
+                return "low_angle"
+            if fam == "high-angle":
+                return "high_angle"
+            if fam == "dutch-angle":
+                return "dutch_angle"
+            if fam == "two-shot":
+                return "two_shot"
+            if fam == "close-up":
+                return "close_up"
+            return fam
+    return "medium"
+
+
+def _build_director_layers(
+    vo_clean: str,
+    pose_expr: str,
+    shot: str,
+    lighting: str,
+    texture_env: str,
+    char_sheet: str,
+    idx: int,
+    total_scenes: int,
+) -> dict:
+    """Bangun Blueprint 5 Lapisan lengkap (VO + Cues, Micro-Expression, Camera Motion, Lighting/Diegetic UI, SFX Beats)."""
+    lead_name = char_sheet.split(",")[0].strip() or "Tokoh"
+    expr1, expr2 = _detect_expr_pair(vo_clean, idx - 1, total_scenes)
+    d1 = EXPRESSION_DICTIONARY[expr1]
+    d2 = EXPRESSION_DICTIONARY[expr2]
+
+    vo_cues = _inject_inline_cues(vo_clean, expr1, expr2, pose_expr)
+    acting_beats = [
+        f"Beat 1 (0.0s–2.5s): {lead_name} memulai dalam pose *{pose_expr}*. `[EXPR: {expr1}]` — {d1['eyes_brows']} {d1['mouth']} {d1['head_hands']}",
+        f"Beat 2 (2.5s–5.5s): Transisi gestur selaras ketukan kata berikutnya ke `[EXPR: {expr2}]` — {d2['eyes_brows']} {d2['mouth']} {d2['head_hands']}",
+    ]
+
+    fam = _shot_family_key(shot)
+    cam_motion = _CAMERA_MOTION_MAP.get(fam, _CAMERA_MOTION_MAP["medium"])
+
+    low_vo = vo_clean.lower()
+    diegetic_notes = [desc for kws, desc in _DIEGETIC_UI_RULES if any(k in low_vo for k in kws)]
+    diegetic_str = f" | Diegetic UI/FX: {diegetic_notes[0]}" if diegetic_notes else " | Props & Depth: Elemen latar memiliki bayangan tajam dan kedalaman atmosferik."
+    lighting_env = f"{lighting}; Material & Ruang: {texture_env}{diegetic_str}"
+
+    sfx_beats = ["[rel:0.10] Subtle cloth rustle & ambience ruang tipis saat perubahan pose awal."]
+    matched_sfx = [desc for kws, desc in _SFX_KEYWORD_RULES if any(k in low_vo for k in kws)]
+    if matched_sfx:
+        sfx_beats.append(f"[rel:0.48] {matched_sfx[0]}")
+    else:
+        sfx_beats.append("[rel:0.48] Soft airy whoosh (0.4s) menandai gerak mata & kemiringan kepala.")
+    if idx == 1:
+        sfx_beats.append("[rel:0.82] Sub-bass sting rendah mengunci hook 3 detik pertama.")
+    elif idx == total_scenes:
+        sfx_beats.append("[rel:0.85] Resonant tension riser berhenti mendadak tepat di akhir kalimat.")
+
+    return {
+        "vo_cues": vo_cues,
+        "acting_beats": acting_beats,
+        "camera_shot": shot,
+        "camera_motion": cam_motion,
+        "lighting_props_env": lighting_env,
+        "sfx_beats": sfx_beats,
+    }
 
 
 # Palet pencahayaan 3-titik & material atmosferik untuk memastikan prompt Vault terstruktur 4 elemen sinematik
@@ -724,18 +906,28 @@ class ScriptwriterAgent:
         self.llm = llm_client or LLMClient()
 
     def _format_ai_scenes(self, raw_scenes: list, char_sheet: str, style_desc: str) -> list:
-        """Memformat output scenes dari LLM tanpa menutupi celah QA (Hard Gate mengaudit keasliannya)."""
+        """Memformat output scenes dari LLM tanpa menutupi celah QA (Hard Gate mengaudit keaslian cue & acting)."""
         formatted = []
         lead_name = char_sheet.split(",")[0].strip().lower()
         for idx, item in enumerate(raw_scenes, start=1):
             sid = int(item.get("scene_id", idx))
-            vo = str(item.get("voiceover", "")).strip()
+            raw_vo = str(item.get("vo_cues") or item.get("voiceover") or "").strip()
+            clean_vo = strip_speech_markers(raw_vo)
             vp = str(item.get("visual_prompt", "")).strip()
             if lead_name and lead_name not in vp.lower():
                 vp = f"{char_sheet}, {vp}"
             if "vertical 9:16" not in vp.lower() and "9:16" not in vp.lower():
                 vp = f"{vp}, {style_desc}, vertical 9:16 portrait video"
-            sc_obj = {"scene_id": sid, "voiceover": vo, "visual_prompt": vp}
+
+            sc_obj = {
+                "scene_id": sid,
+                "voiceover": clean_vo,
+                "vo_cues": raw_vo,
+                "visual_prompt": vp,
+            }
+            for opt_key in ("acting_beats", "camera_shot", "camera_motion", "lighting_props_env", "sfx_beats"):
+                if item.get(opt_key):
+                    sc_obj[opt_key] = item[opt_key]
             if item.get("tone"):
                 sc_obj["tone"] = str(item["tone"]).strip().lower()
             if item.get("context_shift") is not None:
@@ -744,7 +936,7 @@ class ScriptwriterAgent:
         return formatted
 
     def _format_vault_scenes(self, raw_scenes: list, char_sheet: str, env_key: str, style_desc: str) -> list:
-        """Menyusun prompt 4-elemen sinematik bersih untuk naskah Vault & Fallback."""
+        """Menyusun prompt 4-elemen sinematik bersih + 5 Lapisan Blueprint Sutradara untuk naskah Vault & Fallback."""
         lighting, texture_env = _CINEMATIC_ENVIRONMENTS.get(
             env_key,
             (
@@ -753,10 +945,20 @@ class ScriptwriterAgent:
             ),
         )
         formatted = []
+        total_scenes = len(raw_scenes)
         for idx, item in enumerate(raw_scenes, start=1):
             vo, pose_expr, shot = item
             vp = _compose_4part_prompt(char_sheet, pose_expr, shot, lighting, texture_env, style_desc)
-            formatted.append({"scene_id": idx, "voiceover": vo, "visual_prompt": vp})
+            director = _build_director_layers(
+                vo, pose_expr, shot, lighting, texture_env, char_sheet, idx, total_scenes
+            )
+            sc_obj = {
+                "scene_id": idx,
+                "voiceover": strip_speech_markers(vo),
+                "visual_prompt": vp,
+            }
+            sc_obj.update(director)
+            formatted.append(sc_obj)
         return formatted
 
     def write_standalone_script(self, idea: dict, sent_titles: list = None, allow_ai: bool = True) -> dict:
@@ -783,19 +985,21 @@ class ScriptwriterAgent:
                 f"Tema: {title} ({niche}) — {premise}\n"
                 + (f"Hindari meniru cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
                 + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
-                + "ATURAN KETAT VOICEOVER (RAMAH EDGE-TTS):\n"
+                + "ATURAN KETAT VOICEOVER & BLUEPRINT SUTRADARA 3D (1 KALIMAT = 2-3 VISUAL BEATS):\n"
                 + pov_rule
-                + "2. DILARANG KERAS singkatan chat (tulis 'yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt', 'dengan' bukan 'dgn'). Wajib pakai tanda baca jelas (., ,, —, ?, !) untuk jeda napas.\n"
-                "3. Adegan 1 WAJIB hook 3 detik langsung masuk aksi/misteri tanpa basa-basi ('Halo guys' dilarang!). Total 180-220 kata.\n"
-                "ATURAN KETAT PROMPT VISUAL (100% BAHASA INGGRIS, FORMULA 4 ELEMEN):\n"
-                "4. Buat 'character_sheet' tetap (usia, rambut, baju, warna khas) lalu WAJIB masukkan di SETIAP 'visual_prompt' dengan pola tepat ini:\n"
-                "   [Character Sheet + Dynamic Pose & Facial Expression (dilarang pose berdiri kaku menghadap kamera! pakai three-quarter body angle, leaning forward, gripping pocket, looking over shoulder)] + "
-                "[Camera Shot & Angle] + [3-Point Cinematic Lighting & Rim Light (wajib side key light, shadows on half of face, sharp rim light)] + "
-                "[Environment Texture, Depth & Atmosphere (wajib tekstur material seperti matte fabric, damp concrete floor, subtle fog, shallow depth of field)]\n"
-                "5. DILARANG memakai jenis shot kamera yang sama 2 adegan berturut-turut (variasikan: wide establishing, medium three-quarter, over-the-shoulder, tight close-up, low-angle tilt, high-angle, dutch-angle, ultra close-up).\n"
-                "Kembalikan HANYA JSON valid (strict ASCII untuk teks Indo, nol karakter asing):\n"
+                + "2. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !).\n"
+                "3. Adegan 1 WAJIB hook 3 detik langsung masuk aksi/misteri. Total 180-220 kata.\n"
+                "4. WAJIB sisipkan minimal 2 penanda aksi/ekspresi inline `[CUE 1: ...]` dan `[CUE 2: EXPR: ...]` di DALAM 'voiceover' tepat pada kata pemicunya agar Edge-TTS membersihkan tag `[...]` dan animator tahu detik perubahan ekspresi!\n"
+                "   Kamus Emosi Baku: [EXPR: SHOCK], [EXPR: SMIRK], [EXPR: SUSPICIOUS], [EXPR: PANIC], [EXPR: FOCUS], [EXPR: REALIZATION].\n"
+                "5. Lengkapi 5 Lapisan per adegan: 'acting_beats' (2-3 beat anatomi kelopak mata/alis/mulut/tangan), 'camera_shot' & 'camera_motion' (mis. Slow push-in 10% lalu hold; dilarang shot sama berurutan), 'lighting_props_env' (termasuk Diegetic UI 3D jika ada angka/sinyal/hologram), dan 'sfx_beats' (mis. '[rel:0.25] Engsel pintu berderit pelan').\n"
+                "6. Sertakan 'character_sheet' tetap & 'visual_prompt' 100% BAHASA INGGRIS mengikuti 4 elemen: [Character Sheet + Dynamic Pose/Expression] + [Camera Shot & Angle] + [3-Point Key/Rim Light] + [Material Texture & Depth].\n"
+                "Kembalikan HANYA JSON valid (strict ASCII):\n"
                 "{\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
-                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,\"voiceover\":\"...\",\"visual_prompt\":\"...\"}]}"
+                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
+                "\"voiceover\":\"Kalimat [CUE 1: EXPR: SUSPICIOUS, lirik ke pintu] lanjutan [CUE 2: EXPR: SHOCK, tersentak].\","
+                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): ...\",\"Beat 2 (2.5s-5.5s): ...\"],"
+                "\"camera_shot\":\"...\",\"camera_motion\":\"...\",\"lighting_props_env\":\"...\","
+                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.60] ...\"],\"visual_prompt\":\"...\"}]}"
             )
             ai_res = self.llm.call_json(
                 prompt,
@@ -945,14 +1149,19 @@ class ScriptwriterAgent:
                 f"{arc_instruction}\n"
                 f"Judul Serial: {title} ({niche})\n"
                 f"Story Bible Karakter Tetap: {char_bible}\n\n"
-                "ATURAN KETAT VO & SINEMATOGRAFI:\n"
-                "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), DILARANG singkatan chat (pakai 'yang', 'nggak'/'tidak', 'banget', bukan 'yg'/'gak'/'bgt'), nol kata asing/glitch. Pakai tanda baca jelas (., ,, —, ?, !).\n"
-                "2. Prompt Visual 100% BAHASA INGGRIS mengikuti 4 elemen wajib: [Character Sheet + Dynamic Pose & Facial Expression (dilarang pose kaku!)] + [Camera Shot & Angle] + [3-Point Key/Rim Lighting] + [Material Texture & Depth Fog]. DILARANG shot sama berurutan!\n"
-                "3. Adegan TERAKHIR wajib visual cliffhanger berdampak tinggi (misal: ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n"
+                "ATURAN KETAT VO, DIRECTOR BLUEPRINT 3D & SINEMATOGRAFI:\n"
+                "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !).\n"
+                "2. WAJIB sisipkan minimal 2 tag inline `[CUE 1: ...]` dan `[CUE 2: EXPR: ...]` di DALAM 'voiceover' per adegan memakai Kamus Ekspresi: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION.\n"
+                "3. Sertakan 5 Lapisan per adegan: 'acting_beats' (2-3 beat anatomi mata/alis/mulut/tangan), 'camera_shot' & 'camera_motion' (variasi shot dilarang kembar berurutan), 'lighting_props_env', 'sfx_beats', dan 'visual_prompt' 100% BAHASA INGGRIS 4-elemen (Pose Dinamis + Shot + Key/Rim Light + Tekstur/Depth).\n"
+                "4. Adegan TERAKHIR wajib visual cliffhanger berdampak tinggi (ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n"
                 "Kembalikan HANYA JSON object valid:\n"
                 "{\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
                 "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
-                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,\"voiceover\":\"...\",\"visual_prompt\":\"...\"}]}"
+                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
+                "\"voiceover\":\"... [CUE 1: EXPR: SHOCK, ...] ... [CUE 2: EXPR: PANIC, ...].\","
+                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): ...\",\"Beat 2 (2.5s-5.5s): ...\"],"
+                "\"camera_shot\":\"...\",\"camera_motion\":\"...\",\"lighting_props_env\":\"...\","
+                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.65] ...\"],\"visual_prompt\":\"...\"}]}"
             )
             ai_res = self.llm.call_json(
                 prompt,

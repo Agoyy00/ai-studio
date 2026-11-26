@@ -140,12 +140,26 @@ def sanitize_script_payload(payload: dict) -> list:
             if not isinstance(sc, dict):
                 issues.append(f"scene {idx} bukan dict")
                 continue
-            vo = normalize_clean_text(str(sc.get("voiceover", "")))
+            raw_vo = normalize_clean_text(str(sc.get("vo_cues") or sc.get("voiceover", "")))
             vp = normalize_clean_text(str(sc.get("visual_prompt", "")))
-            sc["voiceover"] = vo
+            clean_vo = normalize_clean_text(re.sub(r"\s+([.,!?;:])", r"\1", re.sub(r"\[.*?\]", " ", raw_vo)))
+            sc["voiceover"] = clean_vo
+            if sc.get("vo_cues") or "[" in raw_vo:
+                sc["vo_cues"] = raw_vo
             sc["visual_prompt"] = vp
-            issues.extend(f"scene {idx} VO: {x}" for x in find_text_glitches(vo, expected_lang="id"))
+
+            # Cek non-ASCII di raw_vo beserta tagnya, namun cek kebocoran kata asing hanya pada dialog bersih
+            raw_ascii_errs = [x for x in find_text_glitches(raw_vo, expected_lang="none") if "non-ASCII" in x]
+            issues.extend(f"scene {idx} VO cue: {x}" for x in raw_ascii_errs)
+            issues.extend(f"scene {idx} VO: {x}" for x in find_text_glitches(clean_vo, expected_lang="id"))
             issues.extend(f"scene {idx} prompt: {x}" for x in find_text_glitches(vp, expected_lang="en"))
+
+            for extra_k in ("camera_shot", "camera_motion", "lighting_props_env"):
+                if sc.get(extra_k):
+                    ex_val = normalize_clean_text(str(sc[extra_k]))
+                    sc[extra_k] = ex_val
+                    ex_err = [x for x in find_text_glitches(ex_val, expected_lang="none") if "non-ASCII" in x]
+                    issues.extend(f"scene {idx} {extra_k}: {x}" for x in ex_err)
 
     return issues
 

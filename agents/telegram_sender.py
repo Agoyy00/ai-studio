@@ -4,6 +4,7 @@ import re
 import time
 import requests
 from config import (
+    EXPRESSION_DICTIONARY,
     SCRIPTS_DIR,
     STANDALONE_FORMAT_META,
     STANDALONE_FORMAT_POV,
@@ -83,7 +84,7 @@ class TelegramSenderAgent:
         return STANDALONE_FORMAT_META.get(fmt, {}).get("badge", "🎬 STANDALONE")
 
     def build_markdown_document(self, script_data: dict, idx: int, total: int) -> str:
-        """Menghasilkan isi file .md lengkap berisi VO Subtitle & seluruh Prompt 4-Elemen sinematik."""
+        """Menghasilkan Director-Level Blueprint 5 Lapisan (.md lengkap) beserta VO Subtitle bersih & Prompt 4-Elemen."""
         title = script_data.get("title", f"Naskah {idx}")
         badge = self._get_badge(script_data)
         niche = script_data.get("niche", "Storytelling")
@@ -96,6 +97,7 @@ class TelegramSenderAgent:
         scenes = script_data.get("scenes", [])
         qa = script_data.get("qa_report") or {}
         qa_score = qa.get("score", 90)
+        bd = qa.get("breakdown") or {}
         word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
 
@@ -106,7 +108,11 @@ class TelegramSenderAgent:
             f"- **Genre:** {niche}",
             f"- **Suara:** {voice_label}",
             f"- **Durasi Audio:** `{self._fmt_mmss(total_dur)}` ({int(round(total_dur))} detik / {word_count} kata / {len(scenes)} adegan)",
-            f"- **Skor Script QA:** **{qa_score}/100** (Lulus Hard Gate)",
+            (
+                f"- **Skor Script QA:** **{qa_score}/100** "
+                f"(Bahasa `{bd.get('language_pts', '-')}/30`, Alur `{bd.get('story_pts', '-')}/30`, "
+                f"Visual `{bd.get('visual_pts', '-')}/25`, Director Acting `{bd.get('director_pts', '-')}/15`)"
+            ),
             "",
             "### Hook 3 Detik Pertama",
             f"> {hook_3s}",
@@ -127,12 +133,25 @@ class TelegramSenderAgent:
 
         md_lines.extend([
             "",
-            "### Full Voiceover (Siap Paste Subtitle)",
+            "### Full Voiceover Bersih (Siap Paste Edge-TTS / Subtitle)",
             "```text",
             full_vo,
             "```",
             "",
-            "### Timeline Adegan & Prompt AI Video Sinematik (100% English)",
+            "### Kamus Ekspresi Mikro 3D (Referensi Cepat Animator)",
+            "| Cue | Mata & Alis | Mulut | Postur Kepala & Tangan |",
+            "| :--- | :--- | :--- | :--- |",
+        ])
+        for expr_item in EXPRESSION_DICTIONARY.values():
+            md_lines.append(
+                f"| `{expr_item['tag']}` | {expr_item['eyes_brows']} | {expr_item['mouth']} | {expr_item['head_hands']} |"
+            )
+
+        md_lines.extend([
+            "",
+            "---",
+            "",
+            "### Blueprint Adegan 5 Lapisan & Prompt AI Video (Director-Level)",
             "",
         ])
 
@@ -142,12 +161,40 @@ class TelegramSenderAgent:
             t_end = self._fmt_mmss(sc.get("end_time", 0))
             dur = sc.get("duration_seconds", 0)
             tone = sc.get("tone", "narration")
-            vo = sc.get("voiceover", "")
+            vo_cues = sc.get("vo_cues") or sc.get("voiceover", "")
+            acting_beats = sc.get("acting_beats") or []
+            cam_shot = sc.get("camera_shot", "Medium 3/4 Shot")
+            cam_motion = sc.get("camera_motion", "Subtle dynamic tracking.")
+            light_env = sc.get("lighting_props_env", visual_concept)
+            sfx_beats = sc.get("sfx_beats") or []
             vp = sc.get("visual_prompt", "")
+
             md_lines.extend([
-                f"#### Adegan {sid} `[{t_start} - {t_end}]` ({dur:.1f}s | tone: `{tone}`)",
-                f"- **VO:** {vo}",
-                "- **Prompt AI Video:**",
+                f"#### Adegan {sid} `[{t_start}–{t_end}]` ({dur:.1f}s | tone: `{tone}`)",
+                "- **🎙️ VO & Inline Cues:**",
+                f'  "{vo_cues}"',
+                "- **🎭 Micro-Expression & Body Acting:**",
+            ])
+            for beat in acting_beats:
+                md_lines.append(f"  - {beat}")
+            if not acting_beats:
+                md_lines.append("  - Sesuaikan ekspresi & lirikan dengan transisi intonasi VO.")
+
+            md_lines.extend([
+                "- **🎥 Camera & Framing:**",
+                f"  - *Shot:* {cam_shot}",
+                f"  - *Motion:* {cam_motion}",
+                "- **💡 Lighting, Props & Environment:**",
+                f"  - {light_env}",
+                "- **🔊 SFX & Audio Beat:**",
+            ])
+            for sfx in sfx_beats:
+                md_lines.append(f"  - {sfx}")
+            if not sfx_beats:
+                md_lines.append("  - Ambience ruangan tipis selaras gerak kamera.")
+
+            md_lines.extend([
+                "- **🎨 Prompt AI Video (100% English):**",
                 "```text",
                 vp,
                 "```",
