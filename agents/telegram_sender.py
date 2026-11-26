@@ -4,7 +4,9 @@ import re
 import time
 import requests
 from config import (
+    CINEMATOGRAPHY_STANDARDS,
     EXPRESSION_DICTIONARY,
+    MOOD_PRESETS,
     SCRIPTS_DIR,
     STANDALONE_FORMAT_META,
     STANDALONE_FORMAT_POV,
@@ -101,6 +103,11 @@ class TelegramSenderAgent:
         word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
 
+        mood_key = script_data.get("mood_preset") or "misteri_malam"
+        mood_meta = MOOD_PRESETS.get(mood_key, MOOD_PRESETS["misteri_malam"])
+        sub_safe = script_data.get("subtitle_safe_zone", CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"])
+        pacing_std = script_data.get("pacing_standard", CINEMATOGRAPHY_STANDARDS["transition_pacing"])
+
         md_lines = [
             f"# {badge} — Naskah {idx}/{total}",
             f"## {title}",
@@ -117,7 +124,12 @@ class TelegramSenderAgent:
             "### Hook 3 Detik Pertama",
             f"> {hook_3s}",
             "",
-            "### Konsep Visual & Character Sheet",
+            "### Konsep Visual, Mood 60-30-10 & Character Sheet",
+            f"- **Preset Mood:** `{mood_meta['label']}` (`{mood_meta['key']}`)",
+            f"- **Aturan Warna 60-30-10:** {mood_meta['bg_60']} {mood_meta['char_30']} {mood_meta['accent_10']}",
+            f"- **Standar Pencahayaan (HP 50%):** Ambient `{mood_meta['ambient_range']}` | Key Light `{CINEMATOGRAPHY_STANDARDS['key_light']}` | Rim Light `{CINEMATOGRAPHY_STANDARDS['rim_light']}` | Bloom `{CINEMATOGRAPHY_STANDARDS['bloom']}`",
+            f"- **Material & Kedalaman:** {CINEMATOGRAPHY_STANDARDS['roughness']} | Depth Fog `{CINEMATOGRAPHY_STANDARDS['depth_fog']}`",
+            f"- **Zona Aman Subtitle & Pacing:** Subtitle `{sub_safe}` | Transisi `{pacing_std}`",
             f"- **Konsep Visual:** {visual_concept}",
             f"- **Character Sheet:** `{char_sheet}`",
             f"- **Premis:** {premise}",
@@ -139,7 +151,7 @@ class TelegramSenderAgent:
             "```",
             "",
             "### Kamus Ekspresi Mikro 3D (Referensi Cepat Animator)",
-            "| Cue | Mata & Alis | Mulut | Postur Kepala & Tangan |",
+            "| Cue | Mata & Alis | Mulut | Postur Kepala, Bahu (3/4) & Tangan |",
             "| :--- | :--- | :--- | :--- |",
         ])
         for expr_item in EXPRESSION_DICTIONARY.values():
@@ -151,7 +163,7 @@ class TelegramSenderAgent:
             "",
             "---",
             "",
-            "### Blueprint Adegan 5 Lapisan & Prompt AI Video (Director-Level)",
+            "### Blueprint Adegan 5 Lapisan & Prompt Render AI Video (Director-Level)",
             "",
         ])
 
@@ -164,8 +176,18 @@ class TelegramSenderAgent:
             vo_cues = sc.get("vo_cues") or sc.get("voiceover", "")
             acting_beats = sc.get("acting_beats") or []
             cam_shot = sc.get("camera_shot", "Medium 3/4 Shot")
-            cam_motion = sc.get("camera_motion", "Subtle dynamic tracking.")
+            cam_angle = sc.get("camera_angle", "Eye-Level 3/4")
+            cam_lens = sc.get("camera_lens", "35mm/50mm")
+            cam_motion = sc.get("camera_motion", "Subtle dynamic tracking (Ease-in/out).")
             light_env = sc.get("lighting_props_env", visual_concept)
+            env_specs = sc.get("env_specs") or light_env
+            lighting_specs = sc.get("lighting_specs") or (
+                f"Ambient {mood_meta['ambient_range']} | Key {CINEMATOGRAPHY_STANDARDS['key_light']} | Rim {CINEMATOGRAPHY_STANDARDS['rim_light']}"
+            )
+            shadow_specs = sc.get("shadow_specs") or (
+                f"Rasio wajah {mood_meta['default_shadow_ratio']} | Shadow Density 80% S-Curve | AO 72% | Vignette 18%"
+            )
+            transition_cut = sc.get("transition_cut", "Hard Cut (tepat di jeda napas/titik kalimat)")
             sfx_beats = sc.get("sfx_beats") or []
             vp = sc.get("visual_prompt", "")
 
@@ -178,23 +200,26 @@ class TelegramSenderAgent:
             for beat in acting_beats:
                 md_lines.append(f"  - {beat}")
             if not acting_beats:
-                md_lines.append("  - Sesuaikan ekspresi & lirikan dengan transisi intonasi VO.")
+                md_lines.append("  - Pose sudut 3/4 (15-25 derajat) selaras transisi intonasi VO.")
 
             md_lines.extend([
                 "- **🎥 Camera & Framing:**",
-                f"  - *Shot:* {cam_shot}",
+                f"  - *Shot:* {cam_shot} | *Angle:* {cam_angle} | *Lens:* {cam_lens}",
                 f"  - *Motion:* {cam_motion}",
-                "- **💡 Lighting, Props & Environment:**",
-                f"  - {light_env}",
-                "- **🔊 SFX & Audio Beat:**",
+                "- **💡 Latar, Cahaya & Bayangan (Lighting, Props & Environment):**",
+                f"  - *Latar & Warna (60-30-10):* {env_specs}",
+                f"  - *Cahaya & Kecerahan (HP 50%):* {lighting_specs}",
+                f"  - *Bayangan & DoF:* {shadow_specs}",
+                "- **🔊 SFX & Audio Beat (Cue Sync):**",
             ])
             for sfx in sfx_beats:
                 md_lines.append(f"  - {sfx}")
             if not sfx_beats:
                 md_lines.append("  - Ambience ruangan tipis selaras gerak kamera.")
+            md_lines.append(f"  - *Transisi Cut:* {transition_cut}")
 
             md_lines.extend([
-                "- **🎨 Prompt AI Video (100% English):**",
+                "- **🎨 Prompt Render / AI Video (100% English):**",
                 "```text",
                 vp,
                 "```",
@@ -226,7 +251,7 @@ class TelegramSenderAgent:
         lines = [
             f"☀️ <b>AI STUDIO — PAKET {len(scripts_preview)} NASKAH (1:20–1:50) &amp; VOICEOVER DINAMIS</b>",
             f"📅 <i>{html.escape(wib_date_label)}</i>\n",
-            "Format kiriman: <b>POV Orang Pertama (\"Gue\")</b> + <b>Narator Orang Ketiga</b> + <b>Serial Bersambung</b>. Lolos <b>Script QA (≥85 + 3 Hard Gate)</b> &amp; jeda konteks alami:\n",
+            "Format kiriman: <b>POV Orang Pertama (\"Gue\")</b> + <b>Narator Orang Ketiga</b> + <b>Serial Bersambung</b>. Lolos <b>Script QA (≥85 + 4 Hard Gate + Sinematografi Terukur)</b> &amp; jeda konteks alami:\n",
         ]
         for idx, item in enumerate(scripts_preview, start=1):
             if item.get("is_series"):

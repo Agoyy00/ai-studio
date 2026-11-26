@@ -41,7 +41,7 @@ INDONESIAN_LEAK_WORDS_IN_PROMPT = {
     "gelap", "sekolah", "rumah", "kamar", "suara", "bayangan", "cahaya", "merah",
 }
 
-_ALLOWED_TYPOGRAPHY_CHARS = set(" \t\r\n\u2013\u2014\u2018\u2019\u201c\u201d\u2026")
+_ALLOWED_TYPOGRAPHY_CHARS = set(" \t\r\n\u00b0\u2013\u2014\u2018\u2019\u201c\u201d\u2026")
 
 
 def normalize_clean_text(text: str) -> str:
@@ -81,7 +81,8 @@ def find_text_glitches(text: str, expected_lang: str = "id") -> list:
         issues.append(f"karakter non-ASCII/diakritik asing: {' '.join(bad_chars[:6])}")
 
     # 2. Kebocoran kata asing pada VO Indonesia atau kata Indonesia pada prompt Inggris
-    words = re.findall(r"[a-zA-Z]+(?:-[a-zA-Z]+)?", text.lower())
+    text_no_hex = re.sub(r"#[0-9A-Fa-f]{3,8}\b", " ", text)
+    words = re.findall(r"[a-zA-Z]+(?:-[a-zA-Z]+)?", text_no_hex.lower())
     if expected_lang == "id":
         leaked = sorted({w for w in words if w in FOREIGN_LEAK_WORDS_IN_VO})
         if leaked:
@@ -97,8 +98,8 @@ def find_text_glitches(text: str, expected_lang: str = "id") -> list:
         if leaked_id:
             issues.append(f"kata bahasa Indonesia bocor di prompt visual Inggris: {', '.join(leaked_id[:5])}")
 
-    # 3. Token huruf+angka menyatu aneh atau gugus konsonan mustahil (gejala gibberish)
-    for raw_tok in re.findall(r"[A-Za-z0-9\-]+", text):
+    # 3. Token huruf+angka menyatu aneh atau gugus konsonan mustahil (abaikan kode warna hex #RRGGBB)
+    for raw_tok in re.findall(r"[A-Za-z0-9\-]+", text_no_hex):
         if re.search(r"[a-zA-Z]+\d+[a-zA-Z]+", raw_tok):
             issues.append(f"token rusak campur angka: '{raw_tok}'")
             break
@@ -154,7 +155,17 @@ def sanitize_script_payload(payload: dict) -> list:
             issues.extend(f"scene {idx} VO: {x}" for x in find_text_glitches(clean_vo, expected_lang="id"))
             issues.extend(f"scene {idx} prompt: {x}" for x in find_text_glitches(vp, expected_lang="en"))
 
-            for extra_k in ("camera_shot", "camera_motion", "lighting_props_env"):
+            for extra_k in (
+                "camera_shot",
+                "camera_angle",
+                "camera_lens",
+                "camera_motion",
+                "lighting_props_env",
+                "env_specs",
+                "lighting_specs",
+                "shadow_specs",
+                "transition_cut",
+            ):
                 if sc.get(extra_k):
                     ex_val = normalize_clean_text(str(sc[extra_k]))
                     sc[extra_k] = ex_val

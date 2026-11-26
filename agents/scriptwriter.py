@@ -1,6 +1,8 @@
 import re
 from config import (
+    CINEMATOGRAPHY_STANDARDS,
     EXPRESSION_DICTIONARY,
+    MOOD_PRESETS,
     STANDALONE_FORMAT_NARRATOR,
     STANDALONE_FORMAT_POV,
 )
@@ -8,17 +10,55 @@ from agents.llm_client import LLMClient
 from agents.voiceover import strip_speech_markers
 
 
+_ENV_MEASURED_PROFILES = {
+    "school_aura": ("misteri_malam", "Hologram Cyan (#00E5FF) & Merah Darurat (#FF2A4B)", "85% crisp cyan-gold neon rim light"),
+    "school_plaza": ("siang_komedi", "Hologram Merah (-999 #FF2A4B) & Hijau Master (#00E5FF)", "85% bright cyan-emerald rim light"),
+    "comedy_chaos": ("siang_komedi", "Kuning/Emas Komedi (#FFD000) & Merah Peringatan (#FF2A4B)", "85% crisp golden rim light"),
+    "bedroom_thriller": ("misteri_malam", "Layar Ponsel Cyan (#00E5FF) & Merah Bahaya (#FF2A4B)", "85% cold silver-cyan rim light"),
+    "cyber_city": ("misteri_malam", "Hologram Cyan (#00E5FF) & Neon Merah (#FF2A4B)", "85% sharp magenta-cyan neon rim light"),
+    "time_freeze": ("siang_komedi", "Emas Waktu (#FFD000) & Es Cyan (#00E5FF)", "85% golden-ice cyan rim light"),
+    "twilight_mirror": ("misteri_malam", "Perak Cermin (#00E5FF) & Merah Senja (#FF2A4B)", "85% silver-cyan mirror rim light"),
+    "office_warm": ("siang_komedi", "Emas Hangat (#FFD000)", "85% crisp amber gold rim light"),
+    "rain_action": ("misteri_malam", "Neon Merah Jam (#FF2A4B) & Cyan Hujan (#00E5FF)", "85% crimson-cyan rain rim light"),
+    "suburb_comedy": ("siang_komedi", "Kuning Cerah (#FFD000)", "85% warm sunlit gold rim light"),
+    "elevator_horror": ("misteri_malam", "Merah Darurat Lift (#FF2A4B) & Senter Cyan (#00E5FF)", "85% crimson-blue split rim light"),
+    "living_room_warm": ("siang_komedi", "Emas Koin (#FFD000) & Riak Cyan (#00E5FF)", "85% golden time-ripple rim light"),
+    "cafe_drama": ("siang_komedi", "Hologram Cyan (#00E5FF) & Emas Kafe (#FFD000)", "85% holographic cyan-amber rim light"),
+    "dark_box": ("misteri_malam", "Angka Merah Kotak (#FF2A4B) & Bulan Perak (#00E5FF)", "85% crimson-silver moonlit rim light"),
+    "storm_lighthouse": ("misteri_malam", "Suar Emas (#FFD000) & Kilat Cyan (#00E5FF)", "85% crisp white-cyan lightning rim light"),
+    "vintage_station": ("siang_komedi", "Kuningan Emas Jam (#FFD000)", "85% warm brass gold rim light"),
+    "burned_suburb": ("misteri_malam", "Merah Bara (#FF2A4B) & Kabut Cyan (#00E5FF)", "85% pale headlight-cyan rim light"),
+    "harbor_sketch": ("misteri_malam", "Perak Dermaga (#00E5FF) & Lentera (#FFD000)", "85% silver-cyan harbor rim light"),
+    "tunnel_train": ("misteri_malam", "Indikator Merah Kabin (#FF2A4B) & Cyan (#00E5FF)", "85% crimson-steel cool rim light"),
+    "midnight_bakery": ("misteri_malam", "Oven Emas (#FFD000) & Hujan Biru (#00E5FF)", "85% warm amber gold rim light"),
+    "museum_lab": ("misteri_malam", "Sinar-X Cyan (#00E5FF) & Emas Arsip (#FFD000)", "85% cold X-ray cyan rim light"),
+    "deep_dam": ("misteri_malam", "Oksigen Kritis (#FF2A4B) & Senter Emas (#FFD000)", "85% crisp underwater amber-cyan rim light"),
+}
+
+_CAMERA_TECH_SPECS = {
+    "wide": ("Eye-Level / Sedikit Low 10 derajat", "24mm Wide", "DoF Blur Latar 15%", "24mm wide lens, subtle 10 deg low-eye angle", "15% gentle background depth blur"),
+    "tracking": ("Eye-Level Dinamis 3/4", "35mm Medium", "DoF Blur Latar 18%", "35mm cinematic lens, dynamic three-quarter tracking angle", "18% subtle motion depth blur"),
+    "over_shoulder": ("Over-Shoulder 3/4", "50mm Standard", "DoF Blur Latar 22%", "50mm lens, over-the-shoulder three-quarter angle", "22% shallow background depth blur"),
+    "close_up": ("Eye-Level Angled 3/4", "85mm Portrait", "DoF Blur Latar 32%", "85mm portrait lens, tight angled three-quarter close-up", "32% shallow depth of field background blur"),
+    "low_angle": ("Low Angle 20 derajat", "28mm Dramatic", "DoF Blur Latar 16%", "28mm dramatic low-angle tilted upward 20 deg", "16% atmospheric background depth blur"),
+    "high_angle": ("High Angle 25 derajat", "28mm Oblique", "DoF Blur Latar 16%", "28mm high-angle oblique tilted downward 25 deg", "16% downward corner falloff blur"),
+    "two_shot": ("Eye-Level Counter 3/4", "50mm Dialogue", "DoF Blur Latar 22%", "50mm lens, counter three-quarter dialogue framing", "22% shallow background separation"),
+    "dutch_angle": ("Dutch Tilt 14 derajat", "35mm Tension", "DoF Blur Latar 28%", "35mm lens, 14 deg dutch-tilt tension angle", "28% background bokeh blur"),
+    "ultra_close_up": ("Ultra Close-Up Eye/Iris Lock", "85mm Macro", "DoF Blur Latar 38%", "85mm macro portrait lens, eye-level iris lock", "38% deep bokeh background blur"),
+    "medium": ("Eye-Level 3/4", "50mm Natural", "DoF Blur Latar 18%", "50mm lens, balanced three-quarter medium angle", "18% soft background separation"),
+}
+
 _CAMERA_MOTION_MAP = {
-    "wide": "Diam stabil 0.8s membangun skala ruang, lalu slow lateral pan halus mengikuti arah pergerakan.",
-    "tracking": "Tracking menyamping/mundur mulus mengikuti langkah tokoh sambil menjaga garis komposisi dinamis.",
-    "over_shoulder": "Rack focus halus 0.7s dari bahu karakter di foreground menuju objek utama yang diamati.",
-    "close_up": "Slow push-in 12% mendekati garis mata lalu berhenti mendadak (hold) tepat di ekspresi puncak.",
-    "low_angle": "Statik mendongak stabil di ketukan awal, diikuti micro tilt-up tipis menonjolkan ketegangan.",
-    "high_angle": "Slow crane-down pelan menekan ruang sekitar sehingga karakter tampak terpojok.",
-    "two_shot": "Counter-dolly halus membingkai dua karakter dengan perpindahan fokus antar tatapan.",
-    "dutch_angle": "Subtle handheld jitter ringan diikuti snap push-in 8% tepat di ketukan perubahan emosi.",
-    "ultra_close_up": "Fast crash-push 18% mengunci pupil mata lalu freeze hold tajam sebelum transisi cut.",
-    "medium": "Floating subtle drift ringan lalu settle stabil saat tokoh mengayunkan gestur tangan.",
+    "wide": "Diam stabil 0.8s membangun skala ruang, lalu slow lateral pan halus (Ease-in/out).",
+    "tracking": "Tracking menyamping/mundur mulus mengikuti langkah 3/4 tokoh (Ease-in/out).",
+    "over_shoulder": "Rack focus 0.7s dari bahu foreground menuju titik fokus objek utama (Ease-in/out).",
+    "close_up": "Slow push-in 12% mendekati garis mata lalu berhenti mendadak hold 0.3s (Ease-in/out).",
+    "low_angle": "Statik mendongak stabil lalu micro tilt-up tipis menonjolkan dominasi/ketegangan (Ease-in/out).",
+    "high_angle": "Slow crane-down pelan menekan ruang sekitar sehingga karakter tampak terpojok (Ease-in/out).",
+    "two_shot": "Counter-dolly halus membingkai dua karakter berganti fokus antar tatapan (Ease-in/out).",
+    "dutch_angle": "Subtle handheld micro-shake ringan diikuti snap push-in 8% di ketukan emosi (Ease-in/out).",
+    "ultra_close_up": "Fast crash-push 18% mengunci pupil mata lalu freeze hold 0.3s sebelum cut (Ease-out).",
+    "medium": "Floating subtle drift ringan lalu settle stabil saat gestur tangan berayun (Ease-in/out).",
 }
 
 _DIEGETIC_UI_RULES = (
@@ -134,6 +174,89 @@ def _shot_family_key(shot_text: str) -> str:
     return "medium"
 
 
+def _resolve_measured_scene_specs(
+    env_key: str,
+    shot: str,
+    vo_clean: str,
+    lighting: str,
+    texture_env: str,
+    idx: int,
+    total_scenes: int,
+) -> dict:
+    """Turunkan standar terukur 60-30-10, kecerahan HP 50%, bayangan, roughness & DoF ke setiap adegan."""
+    mood_key, accent_label, accent_en = _ENV_MEASURED_PROFILES.get(
+        env_key,
+        ("misteri_malam", "Cyan (#00E5FF) & Merah (#FF2A4B)", "85% crisp accent rim light"),
+    )
+    mood = MOOD_PRESETS[mood_key]
+    fam = _shot_family_key(shot)
+    angle_id, lens_id, dof_id, lens_angle_en, dof_en = _CAMERA_TECH_SPECS.get(
+        fam, _CAMERA_TECH_SPECS["medium"]
+    )
+
+    low_vo = vo_clean.lower()
+    is_tense = (
+        mood_key == "misteri_malam"
+        or idx >= total_scenes - 2
+        or any(k in low_vo for k in ("panik", "kaget", "tiba-tiba", "mendadak", "ternyata", "rahasia", "meledak", "ancaman", "darurat", "bahaya"))
+    )
+    face_ratio = "4:1" if is_tense else mood["default_shadow_ratio"]
+    ratio_desc_id = "35%-45% soft falloff sisi wajah" if face_ratio == "4:1" else "bayangan lembut satu sisi pipi/leher"
+
+    diegetic_notes = [desc for kws, desc in _DIEGETIC_UI_RULES if any(k in low_vo for k in kws)]
+    diegetic_id = diegetic_notes[0] if diegetic_notes else "Kontak bayangan benda tajam dan partikel debu mikro aktif."
+
+    env_specs = (
+        f"{mood['bg_60']} | {mood['char_30']} | Aksen 10%: {accent_label} | "
+        f"Roughness: kain 0.85-0.95 (matte), kulit 0.65-0.75, dinding 0.70-0.85 (noise/bump halus), lantai 0.30-0.45 (semi-reflektif) | "
+        f"Depth Fog 14% + floating dust | Diegetic: {diegetic_id}"
+    )
+    lighting_specs = (
+        f"Ambient latar {mood['ambient_range']} | Key light 70% dari samping 45-60 derajat | "
+        f"Rim light 85% [{accent_label}] (0% tumpah ke tengah wajah) | Bloom maks 22%"
+    )
+    shadow_specs = (
+        f"Rasio wajah {face_ratio} ({ratio_desc_id}) | Shadow density sudut 80% S-Curve | "
+        f"AO contact shadow 72% (sepatu, dagu, saku, sela jari) | Vignette 18% | {dof_id}"
+    )
+    lighting_props_env = f"{lighting}; Material & Tekstur: {texture_env} | {lighting_specs} | {shadow_specs}"
+
+    peak_cut_indices = {max(2, total_scenes // 2), total_scenes}
+    if total_scenes >= 12:
+        peak_cut_indices.add(max(3, total_scenes - 3))
+    is_punch = (idx in peak_cut_indices) and (
+        idx == total_scenes
+        or fam in ("dutch_angle", "ultra_close_up", "low_angle", "dynamic")
+        or any(k in low_vo for k in ("tiba-tiba", "mendadak", "boom", "meledak", "ternyata", "kaget", "pecah"))
+    )
+    transition_cut = (
+        "Zoom Punch / Whip Pan (perubahan emosi mendadak — 20% aksen)"
+        if is_punch
+        else "Hard Cut (tepat di jeda napas/titik kalimat — 80% alur)"
+    )
+
+    measured_en = (
+        f"{mood['bg_tone_en']}, {mood['ambient_en']}, key light 70% at 45-60 deg angle, "
+        f"{accent_en} zero spill on center face, {face_ratio} facial soft shadow falloff, "
+        f"80% S-curve corner shadow density, 72% AO contact shadows under shoes chin and pocket folds, "
+        f"0.85 matte fabric roughness, 0.75 fine textured walls, 0.35 semi-reflective floor, "
+        f"14% atmospheric depth fog with floating dust particles, {dof_en}, 22% subtle sharp bloom, 18% corner vignette"
+    )
+
+    return {
+        "mood_key": mood_key,
+        "camera_angle": angle_id,
+        "camera_lens": lens_id,
+        "lens_angle_en": lens_angle_en,
+        "env_specs": env_specs,
+        "lighting_specs": lighting_specs,
+        "shadow_specs": shadow_specs,
+        "lighting_props_env": lighting_props_env,
+        "transition_cut": transition_cut,
+        "measured_en": measured_en,
+    }
+
+
 def _build_director_layers(
     vo_clean: str,
     pose_expr: str,
@@ -143,8 +266,9 @@ def _build_director_layers(
     char_sheet: str,
     idx: int,
     total_scenes: int,
+    env_key: str = "school_aura",
 ) -> dict:
-    """Bangun Blueprint 5 Lapisan lengkap (VO + Cues, Micro-Expression, Camera Motion, Lighting/Diegetic UI, SFX Beats)."""
+    """Bangun Blueprint 5 Lapisan lengkap dengan angka sinematografi terukur."""
     lead_name = char_sheet.split(",")[0].strip() or "Tokoh"
     expr1, expr2 = _detect_expr_pair(vo_clean, idx - 1, total_scenes)
     d1 = EXPRESSION_DICTIONARY[expr1]
@@ -152,36 +276,41 @@ def _build_director_layers(
 
     vo_cues = _inject_inline_cues(vo_clean, expr1, expr2, pose_expr)
     acting_beats = [
-        f"Beat 1 (0.0s–2.5s): {lead_name} memulai dalam pose *{pose_expr}*. `[EXPR: {expr1}]` — {d1['eyes_brows']} {d1['mouth']} {d1['head_hands']}",
-        f"Beat 2 (2.5s–5.5s): Transisi gestur selaras ketukan kata berikutnya ke `[EXPR: {expr2}]` — {d2['eyes_brows']} {d2['mouth']} {d2['head_hands']}",
+        f"Beat 1 (0.0s–2.5s): {lead_name} dalam pose sudut 3/4 bahu berputar 15-25 derajat (*{pose_expr}*). `[EXPR: {expr1}]` — {d1['eyes_brows']} {d1['mouth']} {d1['head_hands']}",
+        f"Beat 2 (2.5s–5.5s): Transisi gestur aktif selaras ketukan kata ke `[EXPR: {expr2}]` (hold 0.3s) — {d2['eyes_brows']} {d2['mouth']} {d2['head_hands']}",
     ]
 
     fam = _shot_family_key(shot)
     cam_motion = _CAMERA_MOTION_MAP.get(fam, _CAMERA_MOTION_MAP["medium"])
+    specs = _resolve_measured_scene_specs(env_key, shot, vo_clean, lighting, texture_env, idx, total_scenes)
 
     low_vo = vo_clean.lower()
-    diegetic_notes = [desc for kws, desc in _DIEGETIC_UI_RULES if any(k in low_vo for k in kws)]
-    diegetic_str = f" | Diegetic UI/FX: {diegetic_notes[0]}" if diegetic_notes else " | Props & Depth: Elemen latar memiliki bayangan tajam dan kedalaman atmosferik."
-    lighting_env = f"{lighting}; Material & Ruang: {texture_env}{diegetic_str}"
-
-    sfx_beats = ["[rel:0.10] Subtle cloth rustle & ambience ruang tipis saat perubahan pose awal."]
+    sfx_beats = ["[rel:0.10] Subtle cloth rustle (roughness 0.90) & ambience ruang tipis saat perubahan pose 3/4 awal."]
     matched_sfx = [desc for kws, desc in _SFX_KEYWORD_RULES if any(k in low_vo for k in kws)]
     if matched_sfx:
         sfx_beats.append(f"[rel:0.48] {matched_sfx[0]}")
     else:
-        sfx_beats.append("[rel:0.48] Soft airy whoosh (0.4s) menandai gerak mata & kemiringan kepala.")
+        sfx_beats.append("[rel:0.48] Soft airy whoosh (0.4s) menandai lirikan mata & kemiringan dagu.")
     if idx == 1:
         sfx_beats.append("[rel:0.82] Sub-bass sting rendah mengunci hook 3 detik pertama.")
     elif idx == total_scenes:
-        sfx_beats.append("[rel:0.85] Resonant tension riser berhenti mendadak tepat di akhir kalimat.")
+        sfx_beats.append("[rel:0.85] Resonant tension riser berhenti mendadak tepat sebelum Hard Cut / Black Cut.")
 
     return {
         "vo_cues": vo_cues,
         "acting_beats": acting_beats,
         "camera_shot": shot,
+        "camera_angle": specs["camera_angle"],
+        "camera_lens": specs["camera_lens"],
         "camera_motion": cam_motion,
-        "lighting_props_env": lighting_env,
+        "env_specs": specs["env_specs"],
+        "lighting_specs": specs["lighting_specs"],
+        "shadow_specs": specs["shadow_specs"],
+        "lighting_props_env": specs["lighting_props_env"],
         "sfx_beats": sfx_beats,
+        "transition_cut": specs["transition_cut"],
+        "_measured_en": specs["measured_en"],
+        "_lens_angle_en": specs["lens_angle_en"],
     }
 
 
@@ -301,11 +430,15 @@ def _compose_4part_prompt(
     lighting: str,
     texture_env: str,
     style_desc: str,
+    measured_en: str = "",
+    lens_angle_en: str = "",
 ) -> str:
-    """Bangun 1 prompt visual 4 elemen sinematik berbahasa Inggris bersih."""
+    """Bangun 1 prompt visual 4 elemen + parameter sinematografi terukur berbahasa Inggris bersih."""
+    cam_block = f"{camera_shot}, {lens_angle_en}" if lens_angle_en else camera_shot
+    extra_specs = f", {measured_en}" if measured_en else ""
     return (
-        f"{char_sheet}, {pose_expr}, {camera_shot}, {lighting}, "
-        f"{texture_env}, {style_desc}, vertical 9:16 portrait video"
+        f"{char_sheet}, 3/4 body posture rotated 15-25 deg with {pose_expr}, {cam_block}, "
+        f"{lighting}, {texture_env}{extra_specs}, {style_desc}, 3D stylized cinematic animation, vertical 9:16 portrait video"
     )
 
 
@@ -899,14 +1032,24 @@ SERIES_VAULT = {
 
 
 class ScriptwriterAgent:
-    """Karyawan AI: Head Screenwriter (VO Natural Ramah TTS + Sinematografi 4-Elemen + Dual-Scope + Series)"""
+    """Karyawan AI: Head Screenwriter (VO Natural Ramah TTS + Sinematografi Terukur 60-30-10 + Dual-Scope + Series)"""
 
     def __init__(self, llm_client: LLMClient = None):
         self.role = "Head Screenwriter"
         self.llm = llm_client or LLMClient()
 
-    def _format_ai_scenes(self, raw_scenes: list, char_sheet: str, style_desc: str) -> list:
-        """Memformat output scenes dari LLM tanpa menutupi celah QA (Hard Gate mengaudit keaslian cue & acting)."""
+    def _resolve_mood_preset(self, env_key: str = "", niche: str = "", raw_mood: str = "") -> str:
+        if raw_mood in MOOD_PRESETS:
+            return raw_mood
+        if env_key in _ENV_MEASURED_PROFILES:
+            return _ENV_MEASURED_PROFILES[env_key][0]
+        low_niche = niche.lower()
+        if any(k in low_niche for k in ("komedi", "comedy", "kantor", "office", "sekolah", "slice")):
+            return "siang_komedi"
+        return "misteri_malam"
+
+    def _format_ai_scenes(self, raw_scenes: list, char_sheet: str, style_desc: str, mood_key: str = "misteri_malam") -> list:
+        """Memformat output scenes dari LLM tanpa menutupi celah QA (Hard Gate mengaudit cue, acting & metrik terukur)."""
         formatted = []
         lead_name = char_sheet.split(",")[0].strip().lower()
         for idx, item in enumerate(raw_scenes, start=1):
@@ -916,8 +1059,10 @@ class ScriptwriterAgent:
             vp = str(item.get("visual_prompt", "")).strip()
             if lead_name and lead_name not in vp.lower():
                 vp = f"{char_sheet}, {vp}"
-            if "vertical 9:16" not in vp.lower() and "9:16" not in vp.lower():
-                vp = f"{vp}, {style_desc}, vertical 9:16 portrait video"
+            if "3d stylized cinematic animation" not in vp.lower():
+                vp = f"{vp}, {style_desc}, 3D stylized cinematic animation"
+            if "9:16" not in vp.lower():
+                vp = f"{vp}, vertical 9:16 portrait video"
 
             sc_obj = {
                 "scene_id": sid,
@@ -925,7 +1070,19 @@ class ScriptwriterAgent:
                 "vo_cues": raw_vo,
                 "visual_prompt": vp,
             }
-            for opt_key in ("acting_beats", "camera_shot", "camera_motion", "lighting_props_env", "sfx_beats"):
+            for opt_key in (
+                "acting_beats",
+                "camera_shot",
+                "camera_angle",
+                "camera_lens",
+                "camera_motion",
+                "env_specs",
+                "lighting_specs",
+                "shadow_specs",
+                "lighting_props_env",
+                "sfx_beats",
+                "transition_cut",
+            ):
                 if item.get(opt_key):
                     sc_obj[opt_key] = item[opt_key]
             if item.get("tone"):
@@ -936,7 +1093,7 @@ class ScriptwriterAgent:
         return formatted
 
     def _format_vault_scenes(self, raw_scenes: list, char_sheet: str, env_key: str, style_desc: str) -> list:
-        """Menyusun prompt 4-elemen sinematik bersih + 5 Lapisan Blueprint Sutradara untuk naskah Vault & Fallback."""
+        """Menyusun prompt 4-elemen sinematik terukur + 5 Lapisan Blueprint Sutradara untuk naskah Vault & Fallback."""
         lighting, texture_env = _CINEMATIC_ENVIRONMENTS.get(
             env_key,
             (
@@ -948,9 +1105,20 @@ class ScriptwriterAgent:
         total_scenes = len(raw_scenes)
         for idx, item in enumerate(raw_scenes, start=1):
             vo, pose_expr, shot = item
-            vp = _compose_4part_prompt(char_sheet, pose_expr, shot, lighting, texture_env, style_desc)
             director = _build_director_layers(
-                vo, pose_expr, shot, lighting, texture_env, char_sheet, idx, total_scenes
+                vo, pose_expr, shot, lighting, texture_env, char_sheet, idx, total_scenes, env_key=env_key
+            )
+            measured_en = director.pop("_measured_en", "")
+            lens_angle_en = director.pop("_lens_angle_en", "")
+            vp = _compose_4part_prompt(
+                char_sheet,
+                pose_expr,
+                shot,
+                lighting,
+                texture_env,
+                style_desc,
+                measured_en=measured_en,
+                lens_angle_en=lens_angle_en,
             )
             sc_obj = {
                 "scene_id": idx,
@@ -985,39 +1153,46 @@ class ScriptwriterAgent:
                 f"Tema: {title} ({niche}) — {premise}\n"
                 + (f"Hindari meniru cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
                 + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
-                + "ATURAN KETAT VOICEOVER & BLUEPRINT SUTRADARA 3D (1 KALIMAT = 2-3 VISUAL BEATS):\n"
+                + "ATURAN KETAT VOICEOVER, AKTING MIKRO & SINEMATOGRAFI TERUKUR:\n"
                 + pov_rule
                 + "2. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !).\n"
                 "3. Adegan 1 WAJIB hook 3 detik langsung masuk aksi/misteri. Total 180-220 kata.\n"
-                "4. WAJIB sisipkan minimal 2 penanda aksi/ekspresi inline `[CUE 1: ...]` dan `[CUE 2: EXPR: ...]` di DALAM 'voiceover' tepat pada kata pemicunya agar Edge-TTS membersihkan tag `[...]` dan animator tahu detik perubahan ekspresi!\n"
-                "   Kamus Emosi Baku: [EXPR: SHOCK], [EXPR: SMIRK], [EXPR: SUSPICIOUS], [EXPR: PANIC], [EXPR: FOCUS], [EXPR: REALIZATION].\n"
-                "5. Lengkapi 5 Lapisan per adegan: 'acting_beats' (2-3 beat anatomi kelopak mata/alis/mulut/tangan), 'camera_shot' & 'camera_motion' (mis. Slow push-in 10% lalu hold; dilarang shot sama berurutan), 'lighting_props_env' (termasuk Diegetic UI 3D jika ada angka/sinyal/hologram), dan 'sfx_beats' (mis. '[rel:0.25] Engsel pintu berderit pelan').\n"
-                "6. Sertakan 'character_sheet' tetap & 'visual_prompt' 100% BAHASA INGGRIS mengikuti 4 elemen: [Character Sheet + Dynamic Pose/Expression] + [Camera Shot & Angle] + [3-Point Key/Rim Light] + [Material Texture & Depth].\n"
+                "4. WAJIB sisipkan minimal 2 penanda aksi/ekspresi inline `[CUE 1: ...]` dan `[CUE 2: EXPR: ...]` di DALAM 'voiceover' tepat pada kata pemicu (Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION).\n"
+                "5. Lengkapi 5 Lapisan TERUKUR per adegan:\n"
+                "   - 'acting_beats': 2-3 beat anatomi spesifik (bahu putar 15-25 deg 3/4 anti-kaku + mata/pupil/alis/bibir + gestur tangan + hold 0.3s).\n"
+                "   - 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (mis. 85mm + Slow push-in 12% Ease-in/out; dilarang shot sama berurutan).\n"
+                "   - 'env_specs' (aturan warna 60-30-10 desaturated 15%-30% + roughness baju 0.85-0.95, kulit 0.65-0.75, dinding 0.70-0.85, lantai 0.30-0.45 + Depth Fog 10%-18%), 'lighting_specs' (Ambient 18%-25% malam atau 65%-75% siang, Key 65%-75% sudut 45-60 deg, Rim 80%-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (Key-to-Fill 2:1 normal / 4:1 tegang, Shadow Density 75%-85% S-Curve, AO 65%-80%, Vignette 15%-20%, DoF 25%-40% di Close-Up), dan rangkuman 'lighting_props_env'.\n"
+                "   - 'sfx_beats' ('[rel:0.25] ...') dan 'transition_cut' (~80% Hard Cut di jeda napas / ~20% Whip Pan & Zoom Punch di puncak emosi).\n"
+                "6. Pilih 'mood_preset' ('misteri_malam' atau 'siang_komedi'), lock 'character_sheet', & tulis 'visual_prompt' 100% BAHASA INGGRIS (NO hex #RRGGBB di visual_prompt) mengikuti format: [Character sheet + 15-25 deg 3/4 micro-expression pose], [shot + lens + angle], [textured walls 0.75 & semi-reflective floor 0.35 + fog], [key light 70% 45-60 deg, 85% rim light color, ambient %, 4:1 or 2:1 soft shadows, 25-40% DoF], 3D stylized cinematic animation, vertical 9:16 portrait video.\n"
                 "Kembalikan HANYA JSON valid (strict ASCII):\n"
-                "{\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
+                "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
                 "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
                 "\"voiceover\":\"Kalimat [CUE 1: EXPR: SUSPICIOUS, lirik ke pintu] lanjutan [CUE 2: EXPR: SHOCK, tersentak].\","
-                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): ...\",\"Beat 2 (2.5s-5.5s): ...\"],"
-                "\"camera_shot\":\"...\",\"camera_motion\":\"...\",\"lighting_props_env\":\"...\","
-                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.60] ...\"],\"visual_prompt\":\"...\"}]}"
+                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
+                "\"camera_shot\":\"...\",\"camera_angle\":\"...\",\"camera_lens\":\"...\",\"camera_motion\":\"...\",\"env_specs\":\"...\",\"lighting_specs\":\"...\",\"shadow_specs\":\"...\",\"lighting_props_env\":\"...\","
+                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.60] ...\"],\"transition_cut\":\"Hard Cut\",\"visual_prompt\":\"...\"}]}"
             )
             ai_res = self.llm.call_json(
                 prompt,
                 system_role=(
-                    "You are an expert Indonesian YouTube Shorts screenwriter and cinematographer. "
+                    "You are an expert Indonesian YouTube Shorts screenwriter and technical 3D lighting director. "
                     "Write natural Indonesian voiceover strictly without typos, abbreviations, or foreign words, "
-                    "and craft detailed 4-element English visual prompts. Output valid JSON only."
+                    "enforce measurable 60-30-10 color, brightness %, 2:1/4:1 shadows, roughness, and 100% English render prompts. Output valid JSON only."
                 ),
                 task="scriptwriter",
             )
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
+                mood_key = self._resolve_mood_preset("", niche, str(ai_res.get("mood_preset", "")).strip())
                 char_sheet = str(ai_res.get("character_sheet") or "an expressive young Indonesian protagonist").strip()
-                scenes = self._format_ai_scenes(ai_res["scenes"][:14], char_sheet, style_desc)
+                scenes = self._format_ai_scenes(ai_res["scenes"][:14], char_sheet, style_desc, mood_key=mood_key)
                 final_title = str(ai_res.get("title") or title).strip()
-                print(f"   ✅ Naskah Standalone AI selesai: '{final_title}' ({len(scenes)} adegan, {story_format})", flush=True)
+                print(f"   ✅ Naskah Standalone AI selesai: '{final_title}' ({len(scenes)} adegan, {story_format}, mood={mood_key})", flush=True)
                 return {
                     "idea_id": idea_id,
                     "story_format": story_format,
+                    "mood_preset": mood_key,
+                    "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                    "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
                     "title": final_title,
                     "niche": niche,
                     "premise": str(ai_res.get("premise") or premise).strip(),
@@ -1032,17 +1207,22 @@ class ScriptwriterAgent:
 
         vault_entry = CURATED_STORY_VAULT.get(idea_id)
         if vault_entry:
+            env_key = vault_entry.get("env_key", "school_aura")
+            mood_key = self._resolve_mood_preset(env_key, niche)
             char_sheet = vault_entry["character_sheet"]
             scenes = self._format_vault_scenes(
                 vault_entry["scenes"],
                 char_sheet,
-                vault_entry.get("env_key", "school_aura"),
+                env_key,
                 style_desc,
             )
             print(f"   ℹ️ Memakai naskah terkurasi (1:20-1:50, {story_format}): '{title}' ({len(scenes)} adegan)", flush=True)
             return {
                 "idea_id": idea_id,
                 "story_format": story_format,
+                "mood_preset": mood_key,
+                "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
                 "title": title,
                 "niche": niche,
                 "premise": premise,
@@ -1096,14 +1276,18 @@ class ScriptwriterAgent:
                 ("Menurut kalian semua, kejadian gila kayak begini berkah luar biasa atau malah kutukan berat?", "turning jawline softly into crisp warm light with subtle knowing half-smile", _CAMERA_SHOT_CYCLE[11]),
             ]
         scenes = self._format_vault_scenes(beats, char_sheet, env_key, style_desc)
+        mood_key = self._resolve_mood_preset(env_key, niche)
         return {
             "idea_id": idea_id,
             "story_format": story_format,
+            "mood_preset": mood_key,
+            "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+            "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
             "title": title,
             "niche": niche,
             "premise": premise,
             "hook_3s": scenes[0]["voiceover"],
-            "visual_concept": visual_concept or f"Konsep short movie 9:16 tentang {topic_clean} dengan hook 3 detik kuat & sinematografi dinamis.",
+            "visual_concept": visual_concept or f"Konsep short movie 9:16 tentang {topic_clean} dengan hook 3 detik kuat & sinematografi terukur.",
             "voice_preset": voice_preset,
             "character_sheet": char_sheet,
             "scenes": scenes,
@@ -1112,7 +1296,7 @@ class ScriptwriterAgent:
         }
 
     def write_series_script(self, series_state: dict, series_format: str = "per_part", allow_ai: bool = True) -> dict:
-        """Membuat 1 Naskah SERIAL berdurasi 1:20 - 1:50 dengan Open Loop, Cliffhanger & 4-Elemen Sinematografi."""
+        """Membuat 1 Naskah SERIAL berdurasi 1:20 - 1:50 dengan Open Loop, Cliffhanger & Sinematografi Terukur."""
         series_id = series_state.get("series_id", "aura_nol_kronik")
         title = series_state.get("title", "Serial AI Studio")
         niche = series_state.get("niche", "Serial Fantasi Misteri")
@@ -1149,37 +1333,41 @@ class ScriptwriterAgent:
                 f"{arc_instruction}\n"
                 f"Judul Serial: {title} ({niche})\n"
                 f"Story Bible Karakter Tetap: {char_bible}\n\n"
-                "ATURAN KETAT VO, DIRECTOR BLUEPRINT 3D & SINEMATOGRAFI:\n"
+                "ATURAN KETAT VO, AKTING MIKRO & SINEMATOGRAFI TERUKUR:\n"
                 "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !).\n"
                 "2. WAJIB sisipkan minimal 2 tag inline `[CUE 1: ...]` dan `[CUE 2: EXPR: ...]` di DALAM 'voiceover' per adegan memakai Kamus Ekspresi: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION.\n"
-                "3. Sertakan 5 Lapisan per adegan: 'acting_beats' (2-3 beat anatomi mata/alis/mulut/tangan), 'camera_shot' & 'camera_motion' (variasi shot dilarang kembar berurutan), 'lighting_props_env', 'sfx_beats', dan 'visual_prompt' 100% BAHASA INGGRIS 4-elemen (Pose Dinamis + Shot + Key/Rim Light + Tekstur/Depth).\n"
+                "3. Sertakan 5 Lapisan TERUKUR per adegan: 'acting_beats' (bahu putar 15-25 deg 3/4 + anatomi mata/alis/mulut/tangan + hold 0.3s), 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (Ease-in/out; variasi anti-kembar), 'env_specs' (warna 60-30-10 desaturated 15%-30% + roughness baju 0.85-0.95, dinding 0.70-0.85, lantai 0.30-0.45 + Depth Fog 10%-18%), 'lighting_specs' (Ambient 18%-25%, Key 65%-75% 45-60 deg, Rim 80%-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (4:1 soft falloff / 2:1 normal, Shadow 75%-85% S-Curve, AO 65%-80%, Vignette 15%-20%, DoF 25%-40% di Close-Up), 'lighting_props_env', 'sfx_beats', 'transition_cut' (~80% Hard Cut / ~20% Zoom Punch), dan 'visual_prompt' 100% BAHASA INGGRIS (NO hex #RRGGBB) dengan parameter terukur + 3D stylized cinematic animation, vertical 9:16 portrait video.\n"
                 "4. Adegan TERAKHIR wajib visual cliffhanger berdampak tinggi (ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n"
                 "Kembalikan HANYA JSON object valid:\n"
-                "{\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
+                "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
                 "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
                 "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
                 "\"voiceover\":\"... [CUE 1: EXPR: SHOCK, ...] ... [CUE 2: EXPR: PANIC, ...].\","
-                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): ...\",\"Beat 2 (2.5s-5.5s): ...\"],"
-                "\"camera_shot\":\"...\",\"camera_motion\":\"...\",\"lighting_props_env\":\"...\","
-                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.65] ...\"],\"visual_prompt\":\"...\"}]}"
+                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
+                "\"camera_shot\":\"...\",\"camera_angle\":\"...\",\"camera_lens\":\"...\",\"camera_motion\":\"...\",\"env_specs\":\"...\",\"lighting_specs\":\"...\",\"shadow_specs\":\"...\",\"lighting_props_env\":\"...\","
+                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.65] ...\"],\"transition_cut\":\"Hard Cut\",\"visual_prompt\":\"...\"}]}"
             )
             ai_res = self.llm.call_json(
                 prompt,
                 system_role=(
-                    "You are a viral Indonesian animated series screenwriter and cinematic director. "
-                    "Write natural Indonesian VO without gibberish or abbreviations, and 4-element English visual prompts. Output valid JSON only."
+                    "You are a viral Indonesian animated series screenwriter and technical 3D lighting director. "
+                    "Write natural Indonesian VO without gibberish or abbreviations, enforce measurable 60-30-10 color, brightness %, 2:1/4:1 shadows, roughness, and 100% English render prompts. Output valid JSON only."
                 ),
                 task="scriptwriter",
             )
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
+                mood_key = self._resolve_mood_preset("school_aura", niche, str(ai_res.get("mood_preset", "")).strip())
                 ep_title = str(ai_res.get("episode_title") or f"Part {part_num}").strip()
                 lead_char = char_bible.split(";")[0].strip() or "protagonist"
-                scenes = self._format_ai_scenes(ai_res["scenes"][:15], lead_char, style_desc)
+                scenes = self._format_ai_scenes(ai_res["scenes"][:15], lead_char, style_desc, mood_key=mood_key)
                 full_title = f"{title} — {ep_title}" if is_full_arc else f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
-                print(f"   ✅ Naskah Series AI selesai: '{full_title}' ({len(scenes)} adegan)", flush=True)
+                print(f"   ✅ Naskah Series AI selesai: '{full_title}' ({len(scenes)} adegan, mood={mood_key})", flush=True)
                 return {
                     "idea_id": f"{series_id}_part_{part_num}",
                     "series_id": series_id,
+                    "mood_preset": mood_key,
+                    "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                    "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
                     "title": full_title,
                     "episode_title": ep_title,
                     "part_number": part_num,
@@ -1203,17 +1391,22 @@ class ScriptwriterAgent:
         lead_char = char_bible.split(";")[0].strip() if char_bible else "protagonist"
         arc_data = SERIES_VAULT.get(series_id, {}).get(part_num)
         if arc_data and not is_full_arc:
+            env_key = arc_data.get("env_key", "school_aura")
+            mood_key = self._resolve_mood_preset(env_key, niche)
             ep_title = arc_data["episode_title"]
             scenes = self._format_vault_scenes(
                 arc_data["scenes"],
                 lead_char,
-                arc_data.get("env_key", "school_aura"),
+                env_key,
                 style_desc,
             )
             full_title = f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
             return {
                 "idea_id": f"{series_id}_part_{part_num}",
                 "series_id": series_id,
+                "mood_preset": mood_key,
+                "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
                 "title": full_title,
                 "episode_title": ep_title,
                 "part_number": part_num,
@@ -1256,6 +1449,9 @@ class ScriptwriterAgent:
         return {
             "idea_id": f"{series_id}_part_{part_num}",
             "series_id": series_id,
+            "mood_preset": self._resolve_mood_preset("bedroom_thriller", niche),
+            "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+            "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
             "title": full_title,
             "episode_title": ep_title,
             "part_number": part_num,

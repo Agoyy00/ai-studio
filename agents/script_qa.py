@@ -3,6 +3,7 @@ from config import (
     EXPRESSION_DICTIONARY,
     MAX_QA_REWRITES,
     MIN_QA_PASS_SCORE,
+    MOOD_PRESETS,
     STANDALONE_FORMAT_NARRATOR,
     STANDALONE_FORMAT_POV,
     TARGET_MAX_DURATION_SEC,
@@ -14,12 +15,12 @@ from agents.llm_client import LLMClient, find_text_glitches, normalize_clean_tex
 from agents.voiceover import plan_script_speech, strip_speech_markers
 
 _ACTING_ANATOMY_KEYWORDS = (
-    "mata", "alis", "bibir", "rahang", "kepala", "bahu", "tangan", "jari",
-    "napas", "menunduk", "mendongak", "menoleh", "melirik", "mengerjap",
+    "mata", "alis", "bibir", "rahang", "dagu", "kepala", "bahu", "tangan", "jari",
+    "napas", "menunduk", "mendongak", "menoleh", "melirik", "mengerjap", "hold 0.3",
     "menyeringai", "gemetar", "pupil", "kelopak", "kening", "eye", "eyes",
-    "brow", "brows", "eyebrow", "lip", "lips", "mouth", "jaw", "head",
+    "brow", "brows", "eyebrow", "lip", "lips", "mouth", "jaw", "chin", "head",
     "shoulder", "hand", "hands", "finger", "fingers", "breath", "glance",
-    "tilt", "blink", "smirk", "clench", "gaze", "stare", "squint",
+    "tilt", "blink", "smirk", "clench", "gaze", "stare", "squint", "3/4", "derajat",
 )
 
 
@@ -76,12 +77,14 @@ _POSE_KEYWORDS = (
     "blinking", "clasping", "adjusting", "tip-toeing", "hugging", "pouring",
     "switching", "stretching", "yanking", "latching", "flinching",
     "clenching", "edging", "slowing", "loosening", "pacing", "spreading",
+    "15-25", "3/4", "deg",
 )
 
 _LIGHTING_KEYWORDS = (
     "key light", "rim light", "shadow", "shadows", "glow", "volumetric",
     "backlight", "chiaroscuro", "flare", "spotlight", "glare", "strobe",
     "sunlight", "moonlight", "neon", "lit by", "lighting", "beam",
+    "ambient", "bloom", "falloff", "4:1", "2:1", "45-60",
 )
 
 _TEXTURE_DEPTH_KEYWORDS = (
@@ -90,6 +93,7 @@ _TEXTURE_DEPTH_KEYWORDS = (
     "metal", "steel", "glass", "fog", "mist", "haze", "depth of field",
     "dust", "rain", "spray", "steam", "patina", "silt", "cobblestone",
     "asphalt", "bokeh", "porous", "linen", "brass", "soot", "splintered",
+    "roughness", "semi-reflective", "vignette", "dof",
 )
 
 
@@ -367,6 +371,10 @@ class ScriptQAAgent:
         tech_ok = 0
         expr_keys = tuple(EXPRESSION_DICTIONARY.keys())
 
+        mood_preset = script_data.get("mood_preset")
+        if mood_preset and mood_preset not in MOOD_PRESETS:
+            hg4_issues.append(f"Preset mood '{mood_preset}' tidak dikenal di standar MOOD_PRESETS.")
+
         for idx, sc in enumerate(scenes, start=1):
             vo_cued_src = str(sc.get("vo_cues") or sc.get("voiceover") or "")
             cue_matches = re.findall(r"\[CUE[^\]]*\]", vo_cued_src, flags=re.IGNORECASE)
@@ -404,8 +412,20 @@ class ScriptQAAgent:
                 if isinstance(sfx_beats, list)
                 else (1 if str(sfx_beats).strip() else 0)
             )
-            if len(cam_motion.split()) >= 2 and sfx_count >= 1:
+            spec_blob = " ".join(
+                str(sc.get(k, ""))
+                for k in ("lighting_props_env", "env_specs", "lighting_specs", "shadow_specs", "visual_prompt")
+            ).lower()
+            has_measured_specs = bool(
+                re.search(r"\b\d{1,3}%", spec_blob)
+                and (re.search(r"\b[24]:1\b", spec_blob) or "roughness" in spec_blob or "shadow" in spec_blob)
+            )
+            if len(cam_motion.split()) >= 2 and sfx_count >= 1 and has_measured_specs:
                 tech_ok += 1
+            elif not has_measured_specs:
+                hg4_issues.append(
+                    f"Adegan {idx} wajib menyertakan spesifikasi pencahayaan/bayangan terukur (% kecerahan, rasio 2:1/4:1, atau roughness material)."
+                )
             else:
                 hg4_issues.append(
                     f"Adegan {idx} kurang arahan camera_motion atau sfx_beats sinkron."
@@ -529,21 +549,22 @@ class ScriptQAAgent:
                     f"Tulis ulang dan perbaiki naskah video pendek berikut agar LOLOS semua 4 Hard Gate QA (target skor >= 92/100):\n"
                     f"Temuan Masalah QA: {issues_str}\n"
                     f"Judul: {title}\n"
+                    f"Preset Mood: {working.get('mood_preset', 'misteri_malam')}\n"
                     f"Character Sheet: {working.get('character_sheet', '')}\n"
                     f"Konsep Visual: {working.get('visual_concept', '')}\n"
                     f"Draf saat ini (JSON): {working.get('scenes', [])}\n\n"
-                    "ATURAN MUTLAK BLUEPRINT SUTRADARA 5-LAPIS:\n"
+                    "ATURAN MUTLAK BLUEPRINT SUTRADARA 5-LAPIS & SINEMATOGRAFI TERUKUR:\n"
                     f"1. Total 11-13 adegan, masing-masing VO bersih 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat). {pov_style_rule} Durasi total target 1:20-1:50.\n"
-                    f"2. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] visual/zoom/UI/aksi (contoh: [EXPR: SUSPICIOUS] ... [CUE ZOOM: Push-in mata] ... [CUE UI: 3D pop-up]). Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] untuk Edge-TTS.\n"
-                    "3. Field 'acting_beats' WAJIB list berisi minimal 2 aksi mikro-ekspresi/bahasa tubuh spesifik per adegan (harus menyebut mata/alis/bibir/rahang/bahu/tangan).\n"
-                    "4. Wajib isi 'camera_shot', 'camera_motion', 'lighting_props_env', dan 'sfx_beats' (minimal 1 SFX dengan [MM:SS.d]) untuk setiap adegan.\n"
-                    "5. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo!) dengan 4 elemen wajib: [Character Sheet + Dynamic Pose & Facial Expression (no stiff facing camera)] + [Unique Camera Shot (dilarang shot kembar 2 adegan berurutan!)] + [Directional Key Light + Rim Light] + [Material Texture + Depth/Fog].\n"
+                    f"2. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] visual/zoom/UI/aksi. Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] untuk Edge-TTS.\n"
+                    "3. Field 'acting_beats' WAJIB list minimal 2 beat spesifik (bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + hold 0.3s).\n"
+                    "4. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (Ease-in/out), 'env_specs' (warna 60-30-10 & roughness 0.85/0.75/0.35), 'lighting_specs' (Ambient 18-25% malam / 65-75% siang, Key 65-75% 45-60 deg, Rim 80-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (2:1/4:1, Shadow 75-85%, AO 65-80%, Vignette 15-20%, DoF 25-40% Close-Up), 'lighting_props_env', 'sfx_beats', dan 'transition_cut' (~80% Hard Cut / ~20% Zoom Punch).\n"
+                    "5. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo, NO hex #RRGGBB!) memuat karakter sheet + pose 15-25 deg 3/4 + shot/lens/angle + material roughness + key/rim light % + ratio 2:1/4:1 + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
                     f"6. {series_rule}\n"
-                    "Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{'scene_id':1,'tone':'hook','context_shift':false,'voiceover':'...','vo_cues':'...','acting_beats':['...','...'],'camera_shot':'...','camera_motion':'...','lighting_props_env':'...','sfx_beats':['...'],'visual_prompt':'...'}])."
+                    "Kembalikan HANYA JSON object dengan key 'mood_preset', 'hook_3s', 'visual_concept', 'scenes'."
                 )
                 polished = self.llm.call_json(
                     polish_prompt,
-                    system_role="You are a strict director-level script doctor fixing Indonesian VO glitches, enforcing 5-layer animation acting/cue blueprints, and upgrading visual prompts to 4-element cinema prompts. Valid JSON only.",
+                    system_role="You are a strict director-level script doctor fixing Indonesian VO glitches, enforcing measurable 60-30-10 cinematography + 5-layer animation acting/cue blueprints, and upgrading visual prompts to 100% English 3D cinema prompts. Valid JSON only.",
                     task="scriptwriter",
                 )
                 if not polished or not isinstance(polished.get("scenes"), list) or len(polished["scenes"]) < 9:
@@ -567,7 +588,19 @@ class ScriptQAAgent:
                     sc_obj = {"scene_id": idx, "voiceover": vo_clean, "visual_prompt": vp}
                     if vo_cues_val:
                         sc_obj["vo_cues"] = vo_cues_val
-                    for key in ("acting_beats", "camera_shot", "camera_motion", "lighting_props_env", "sfx_beats"):
+                    for key in (
+                        "acting_beats",
+                        "camera_shot",
+                        "camera_angle",
+                        "camera_lens",
+                        "camera_motion",
+                        "env_specs",
+                        "lighting_specs",
+                        "shadow_specs",
+                        "lighting_props_env",
+                        "sfx_beats",
+                        "transition_cut",
+                    ):
                         val = sc.get(key) if sc.get(key) else orig_sc.get(key)
                         if val:
                             sc_obj[key] = val
@@ -583,6 +616,8 @@ class ScriptQAAgent:
 
                 candidate = dict(working)
                 candidate["scenes"] = updated_scenes
+                if polished.get("mood_preset") in MOOD_PRESETS:
+                    candidate["mood_preset"] = polished["mood_preset"]
                 if polished.get("hook_3s"):
                     candidate["hook_3s"] = polished["hook_3s"]
                 if polished.get("visual_concept"):
