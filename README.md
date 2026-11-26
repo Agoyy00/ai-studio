@@ -7,8 +7,13 @@ Studio otomatis untuk memproduksi **3 paket naskah cerita pendek berdurasi 1:20�
   - **Standalone Arah 1 — POV Orang Pertama (`"Gue"`):** Gaya cepat & relatable (*Misteri Sci-Fi, Komedi Absurd, Plot Twist*) anti-duplikat.
   - **Standalone Arah 2 — Narator Orang Ketiga (`"Nyeritain Seseorang"`):** Gaya narator sinematik dengan latar dunia lebih luas (*Thriller Psikologis, Survival Laut/Waduk, Drama Karma, Misteri Profesi & Sejarah*).
   - **1 Naskah Series** (~1:25–1:50): Bisa dikirim **ber-Part bersambung** setiap 2 hari (`Part 1 -> Part 2 -> ...`) memakai teknik psikologi *Zeigarnik Open Loop & Cliffhanger*, atau **panjang utuh sekaligus** (`full_arc`) lewat input manual workflow.
-- **Agent Script QA (`agents/script_qa.py`):** Menilai & memoles setiap naskah (Skor `0–100`) untuk menjamin Hook 3 detik tajam, durasi `1:20–1:50` (`80–115s`, `>= 195 kata`), konsistensi sudut pandang (POV vs Narator), eskalasi ketegangan, cliffhanger psikologis pada Series, dan detail prompt AI video.
+- **Agent Script QA — 3 Hard Gates (`agents/script_qa.py`):** Menilai setiap naskah (35 Bahasa + 35 Hook/Alur/Durasi + 30 Sinematografi Visual, minimum lolos **`85/100`** + auto-rewrite maks 2 kali):
+  1. **Hard Gate #1 (Bahasa & Anti-Gibberish):** Nol kata ngawur/typo/bocor bahasa asing, konsisten POV vs Narator.
+  2. **Hard Gate #2 (Kebersihan TTS):** Normalisasi otomatis singkatan (`yg`, `dgn`, `tdk`, `gak`, `bgt`) dan simbol.
+  3. **Hard Gate #3 (Prompt Sinematik 4 Elemen):** 100% Bahasa Inggris (`[Character Sheet + Pose Dinamis] + [Shot Kamera Bervariasi] + [Key/Rim Light] + [Tekstur & Kedalaman]`), tanpa sudut kamera kembar berurutan.
+- **Anti-Glitch LLM Client (`agents/llm_client.py`):** Pemisahan `temperature` (`0.65` kreatif vs `0.2` QA objektif), daftar model prioritas tetap, dan sanitizer non-ASCII/kata asing dengan retry otomatis maks 2 kali.
 - **Voiceover Prosody & Jeda Konteks (`Edge-TTS` + FFmpeg):** Memecah narasi per klausa & perpindahan konteks dengan jeda yang tepat (jeda hook, suspens `...`, dialog petik, ganti waktu/tempat) dan modulasi rate/pitch per momen cerita, lalu di-master menjadi `.mp3` 192kbps jernih dengan timestamp akurat `[MM:SS–MM:SS]`.
+- **Telegram Smart Delivery (`.md` Lengkap + MP3):** Bila detail 12 prompt adegan melebihi batas pesan ringkas Telegram, bot otomatis mengirim kartu ringkasan singkat + file `.md` lengkap (`sendDocument`) beserta audio `.mp3` (`sendAudio`).
 - **Jadwal Otomatis Jam 06:00 WIB (2 Hari Sekali):** Berjalan otomatis lewat GitHub Actions (`23:00 UTC`) dengan gate tanggal anchor `2026-11-26` WIB dan auto-commit progres serial di `history/series_state.json`.
 
 ## 📁 Struktur Proyek

@@ -25,9 +25,20 @@ STANDALONE_FORMAT_META = {
 # Target Kualitas & Durasi Naskah (1:20 - 1:50an)
 TARGET_MIN_DURATION_SEC = 80.0
 TARGET_MAX_DURATION_SEC = 115.0
-TARGET_MIN_WORDS = 195
-TARGET_MIN_SCENES = 10
-MIN_QA_PASS_SCORE = 80
+TARGET_MIN_WORDS = 165
+TARGET_MIN_SCENES = 11
+MIN_QA_PASS_SCORE = 85
+MAX_QA_REWRITES = 2
+MAX_LLM_SANITIZER_RETRIES = 2
+
+# Pengaturan Sampling LLM per Tugas (mencegah gibberish & menjaga objektivitas QA)
+LLM_TEMP_CREATIVE = 0.65
+LLM_TOP_P_CREATIVE = 0.9
+LLM_TEMP_QA = 0.2
+LLM_TOP_P_QA = 0.9
+
+# Ambang karakter pesan Telegram sebelum beralih ke pengiriman file .md lengkap
+TELEGRAM_MAX_INLINE_CHARS = 3600
 
 # Jeda hening kontekstual (detik) agar voiceover tidak datar / asal berhenti
 SCENE_PAUSE_SECONDS = 0.36
@@ -71,9 +82,11 @@ TONE_PROFILES = {
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_DIR = os.path.join(BASE_DIR, "output")
 AUDIO_DIR = os.path.join(OUTPUT_DIR, "audio")
+SCRIPTS_DIR = os.path.join(OUTPUT_DIR, "scripts")
 HISTORY_DIR = os.path.join(BASE_DIR, "history")
 HISTORY_FILE = os.path.join(HISTORY_DIR, "sent_topics.json")
 SERIES_STATE_FILE = os.path.join(HISTORY_DIR, "series_state.json")
 
 os.makedirs(AUDIO_DIR, exist_ok=True)
+os.makedirs(SCRIPTS_DIR, exist_ok=True)
 os.makedirs(HISTORY_DIR, exist_ok=True)

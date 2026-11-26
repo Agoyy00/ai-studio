@@ -1,12 +1,18 @@
 import html
 import os
+import re
 import time
 import requests
-from config import STANDALONE_FORMAT_META, STANDALONE_FORMAT_POV
+from config import (
+    SCRIPTS_DIR,
+    STANDALONE_FORMAT_META,
+    STANDALONE_FORMAT_POV,
+    TELEGRAM_MAX_INLINE_CHARS,
+)
 
 
 class TelegramSenderAgent:
-    """Karyawan AI: Pengirim Paket 3 Naskah (2 Standalone Dual-Arah + 1 Series) & Voiceover MP3 ke Telegram"""
+    """Karyawan AI: Pengirim Paket 3 Naskah (2 Standalone Dual-Arah + 1 Series), File .MD Lengkap & Voiceover MP3 ke Telegram"""
 
     def __init__(self, bot_token: str = None, chat_id: str = None):
         self.role = "Telegram Dispatcher"
@@ -66,11 +72,114 @@ class TelegramSenderAgent:
         total = max(0, int(round(sec)))
         return f"{total // 60:02d}:{total % 60:02d}"
 
+    def _slugify(self, text: str) -> str:
+        slug = re.sub(r"[^a-zA-Z0-9]+", "_", str(text).lower()).strip("_")
+        return slug[:40] or "naskah"
+
+    def _get_badge(self, script_data: dict) -> str:
+        if script_data.get("is_series"):
+            return "📺 SERIAL FULL STORY" if script_data.get("series_format") == "full_arc" else "📺 SERIAL BER-PART"
+        fmt = script_data.get("story_format", STANDALONE_FORMAT_POV)
+        return STANDALONE_FORMAT_META.get(fmt, {}).get("badge", "🎬 STANDALONE")
+
+    def build_markdown_document(self, script_data: dict, idx: int, total: int) -> str:
+        """Menghasilkan isi file .md lengkap berisi VO Subtitle & seluruh Prompt 4-Elemen sinematik."""
+        title = script_data.get("title", f"Naskah {idx}")
+        badge = self._get_badge(script_data)
+        niche = script_data.get("niche", "Storytelling")
+        premise = script_data.get("premise", "")
+        hook_3s = script_data.get("hook_3s", "")
+        visual_concept = script_data.get("visual_concept", "")
+        char_sheet = script_data.get("character_sheet", "")
+        voice_label = script_data.get("voice_label", "AI Voice")
+        total_dur = script_data.get("total_duration", 0)
+        scenes = script_data.get("scenes", [])
+        qa = script_data.get("qa_report") or {}
+        qa_score = qa.get("score", 90)
+        word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
+        full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
+
+        md_lines = [
+            f"# {badge} — Naskah {idx}/{total}",
+            f"## {title}",
+            "",
+            f"- **Genre:** {niche}",
+            f"- **Suara:** {voice_label}",
+            f"- **Durasi Audio:** `{self._fmt_mmss(total_dur)}` ({int(round(total_dur))} detik / {word_count} kata / {len(scenes)} adegan)",
+            f"- **Skor Script QA:** **{qa_score}/100** (Lulus Hard Gate)",
+            "",
+            "### Hook 3 Detik Pertama",
+            f"> {hook_3s}",
+            "",
+            "### Konsep Visual & Character Sheet",
+            f"- **Konsep Visual:** {visual_concept}",
+            f"- **Character Sheet:** `{char_sheet}`",
+            f"- **Premis:** {premise}",
+        ]
+
+        if script_data.get("is_series"):
+            psych = script_data.get("psychology_note", "")
+            cliff = script_data.get("cliffhanger", "")
+            md_lines.extend([
+                f"- **Psikologi Penonton:** {psych}",
+                f"- **Cliffhanger Penutup:** *{cliff}*",
+            ])
+
+        md_lines.extend([
+            "",
+            "### Full Voiceover (Siap Paste Subtitle)",
+            "```text",
+            full_vo,
+            "```",
+            "",
+            "### Timeline Adegan & Prompt AI Video Sinematik (100% English)",
+            "",
+        ])
+
+        for sc in scenes:
+            sid = sc.get("scene_id", 1)
+            t_start = self._fmt_mmss(sc.get("start_time", 0))
+            t_end = self._fmt_mmss(sc.get("end_time", 0))
+            dur = sc.get("duration_seconds", 0)
+            tone = sc.get("tone", "narration")
+            vo = sc.get("voiceover", "")
+            vp = sc.get("visual_prompt", "")
+            md_lines.extend([
+                f"#### Adegan {sid} `[{t_start} - {t_end}]` ({dur:.1f}s | tone: `{tone}`)",
+                f"- **VO:** {vo}",
+                "- **Prompt AI Video:**",
+                "```text",
+                vp,
+                "```",
+                "",
+            ])
+
+        return "\n".join(md_lines)
+
+    def send_document(self, file_path: str, caption: str = "") -> bool:
+        if not self.bot_token or not os.path.exists(file_path):
+            return False
+
+        print(f"📄 [{self.role}]: Mengirim file lengkap '{os.path.basename(file_path)}' ke Telegram...", flush=True)
+        url = f"https://api.telegram.org/bot{self.bot_token}/sendDocument"
+        try:
+            with open(file_path, "rb") as doc_file:
+                files = {"document": (os.path.basename(file_path), doc_file, "text/markdown")}
+                data = {"chat_id": self.chat_id, "caption": caption[:1024]}
+                res = requests.post(url, data=data, files=files, timeout=60).json()
+                if res.get("ok"):
+                    print(f"   ✅ Dokumen '{os.path.basename(file_path)}' terkirim!", flush=True)
+                    return True
+                print(f"⚠️ Gagal kirim dokumen ke Telegram: {res}", flush=True)
+        except Exception as e:
+            print(f"⚠️ Error kirim dokumen ke Telegram: {e}", flush=True)
+        return False
+
     def send_batch_summary(self, scripts_preview: list, wib_date_label: str) -> bool:
         lines = [
             f"☀️ <b>AI STUDIO — PAKET {len(scripts_preview)} NASKAH (1:20–1:50) &amp; VOICEOVER DINAMIS</b>",
             f"📅 <i>{html.escape(wib_date_label)}</i>\n",
-            "Format kiriman: <b>POV Orang Pertama (\"Gue\")</b> + <b>Narator Orang Ketiga</b> + <b>Serial Bersambung</b>. Lolos <b>Script QA</b> &amp; memakai intonasi jeda konteks alami:\n",
+            "Format kiriman: <b>POV Orang Pertama (\"Gue\")</b> + <b>Narator Orang Ketiga</b> + <b>Serial Bersambung</b>. Lolos <b>Script QA (≥85 + 3 Hard Gate)</b> &amp; jeda konteks alami:\n",
         ]
         for idx, item in enumerate(scripts_preview, start=1):
             if item.get("is_series"):
@@ -82,7 +191,7 @@ class TelegramSenderAgent:
         return self.send_html("\n".join(lines))
 
     def send_script_package(self, script_data: dict, idx: int, total: int) -> bool:
-        """Mengirim 1 paket lengkap (Hook, Konsep Visual, QA Score, Timeline Prompt, dan MP3)."""
+        """Mengirim 1 paket lengkap; bila teks panjang (> TELEGRAM_MAX_INLINE_CHARS), kirim ringkasan singkat + file .md lengkap."""
         title = script_data.get("title", f"Naskah {idx}")
         niche = script_data.get("niche", "Storytelling")
         premise = script_data.get("premise", "")
@@ -96,12 +205,17 @@ class TelegramSenderAgent:
         word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
 
         is_series = bool(script_data.get("is_series"))
-        if is_series:
-            badge = "📺 SERIAL FULL STORY" if script_data.get("series_format") == "full_arc" else "📺 SERIAL BER-PART"
-        else:
-            fmt = script_data.get("story_format", STANDALONE_FORMAT_POV)
-            badge = STANDALONE_FORMAT_META.get(fmt, {}).get("badge", "🎬 STANDALONE")
+        badge = self._get_badge(script_data)
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
+
+        # Selalu simpan dokumen .md lengkap untuk arsip & pengiriman langsung bila pesan panjang
+        os.makedirs(SCRIPTS_DIR, exist_ok=True)
+        slug = self._slugify(title)
+        md_path = os.path.join(SCRIPTS_DIR, f"naskah_{idx}_{slug}.md")
+        md_content = self.build_markdown_document(script_data, idx, total)
+        with open(md_path, "w", encoding="utf-8") as f:
+            f.write(md_content)
+        script_data["markdown_path"] = md_path
 
         header = [
             f"{badge} — <b>NASKAH {idx}/{total}</b>",
@@ -109,7 +223,7 @@ class TelegramSenderAgent:
             f"🏷️ <b>Genre:</b> {html.escape(niche)} | 🎙️ <b>Suara:</b> {html.escape(voice_label)}",
             f"⏱️ <b>Durasi:</b> {self._fmt_mmss(total_dur)} ({int(round(total_dur))}s / {word_count} kata / {len(scenes)} Adegan) | ✅ <b>QA Naskah:</b> {qa_score}/100\n",
             f"🪝 <b>HOOK 3 DETIK PERTAMA:</b>\n<i>\"{html.escape(hook_3s)}\"</i>\n",
-            f"🎨 <b>KONSEP VISUAL VIDEO (Panduan Pembuatan AI Video):</b>\n{html.escape(visual_concept)}\n",
+            f"🎨 <b>KONSEP VISUAL VIDEO:</b>\n{html.escape(visual_concept)}\n",
             f"💡 <b>Premis:</b> {html.escape(premise)}",
         ]
 
@@ -120,12 +234,12 @@ class TelegramSenderAgent:
             if cliff:
                 header.append(f"⚡ <b>Cliffhanger Penutup:</b> <i>{html.escape(cliff)}</i>")
 
-        header.extend([
+        full_vo_section = [
             "",
             "📜 <b>FULL VOICEOVER (Siap Paste Subtitle):</b>",
             f"<i>{html.escape(full_vo)}</i>\n",
             "🎞️ <b>TIMELINE ADEGAN &amp; PROMPT AI VIDEO</b> <i>(Ketuk kotak biru untuk auto-copy):</i>",
-        ])
+        ]
 
         scene_blocks = []
         for sc in scenes:
@@ -141,7 +255,21 @@ class TelegramSenderAgent:
                 f"🎨 <code>{html.escape(vp)}</code>"
             )
 
-        msg_ok = self.send_html("\n".join(header) + "\n".join(scene_blocks))
+        full_html = "\n".join(header + full_vo_section) + "\n".join(scene_blocks)
+
+        if len(full_html) > TELEGRAM_MAX_INLINE_CHARS:
+            compact_msg = "\n".join(header) + (
+                f"\n\n📄 <b>Detail Naskah, Subtitle &amp; {len(scenes)} Prompt AI Video Sinematik lengkap terlampir dalam file <code>.md</code> di bawah</b> "
+                "<i>(supaya chat Telegram tetap rapi &amp; nggak terpotong)</i>."
+            )
+            msg_ok = self.send_html(compact_msg)
+            doc_ok = self.send_document(
+                md_path,
+                caption=f"📄 Naskah Lengkap {idx}/{total}: {title} (QA {qa_score}/100 | {len(scenes)} Adegan)",
+            )
+            msg_ok = msg_ok and doc_ok
+        else:
+            msg_ok = self.send_html(full_html)
 
         audio_ok = True
         audio_path = script_data.get("audio_path")

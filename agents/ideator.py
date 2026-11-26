@@ -95,7 +95,7 @@ CONCEPT_POOL = [
         "niche": "Komedi / Misteri",
         "premise": "Gue pikir hewan peliharaan itu polos... sampai denger kucing komplek ngegibahin rahasia tetangga dan nyusun rencana bobol kulkas!",
         "default_voice": "female_energetic",
-        "visual_style": "bright stylized 3D comedy, funny smug orange cat close-up, lively neighborhood",
+        "visual_style": "bright stylized 3D comedy, expressive funny orange cat character, lively neighborhood",
         "visual_concept": "3D komedi cerah penuh warna; sudut pandang rendah sejajar mata kucing berwajah licik dengan efek gelombang telepati kartun.",
     },
     {
@@ -135,7 +135,7 @@ CONCEPT_POOL = [
         "niche": "Drama Misteri / Plot Twist",
         "premise": "Semua sahabat gue punya skor 95 ke atas. Tapi pas pacar terbaik gue ulang tahun dan bilang setia, skornya berubah merah jadi angka 2!",
         "default_voice": "female_expressive",
-        "visual_style": "sleek modern anime film style, glowing digital holographic scores over heads, emotional café lighting",
+        "visual_style": "sleek modern anime film style, glowing digital holographic scores over heads, emotional cafe lighting",
         "visual_concept": "Anime romansa-drama estetik kafe malam; efek visual angka holografik hijau '100' pecah berubah merah menyala '2'.",
     },
     {

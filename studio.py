@@ -115,6 +115,19 @@ def main():
             allow_ai=allow_ai,
         )
         qa_script = qa_agent.review_and_polish(raw_script, allow_ai=allow_ai)
+        if not qa_script["qa_report"]["passed"] and raw_script.get("source") == "AI":
+            print(
+                f"   ⚠️ Naskah AI gagal lolos Hard Gate QA ({qa_script['qa_report']['score']}/100) setelah 2x rewrite; "
+                "beralih ke naskah terkurasi yang terverifikasi...",
+                flush=True,
+            )
+            fallback_raw = scriptwriter.write_standalone_script(
+                idea,
+                sent_titles=history_data.get("sent_titles", []),
+                allow_ai=False,
+            )
+            qa_script = qa_agent.review_and_polish(fallback_raw, allow_ai=False)
+
         voiced_script = voice_agent.generate_script_voiceover(
             qa_script,
             script_index=idx,
@@ -134,6 +147,19 @@ def main():
             allow_ai=allow_ai,
         )
         qa_series = qa_agent.review_and_polish(raw_series, allow_ai=allow_ai)
+        if not qa_series["qa_report"]["passed"] and raw_series.get("source") == "AI":
+            print(
+                f"   ⚠️ Series AI gagal lolos Hard Gate QA ({qa_series['qa_report']['score']}/100) setelah 2x rewrite; "
+                "beralih ke Series terkurasi yang terverifikasi...",
+                flush=True,
+            )
+            fallback_series = scriptwriter.write_series_script(
+                series_state,
+                series_format=args.series_format,
+                allow_ai=False,
+            )
+            qa_series = qa_agent.review_and_polish(fallback_series, allow_ai=False)
+
         voiced_series = voice_agent.generate_script_voiceover(
             qa_series,
             script_index=s_idx,

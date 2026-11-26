@@ -91,11 +91,13 @@ jobs:
           git add history/
           git diff --staged --quiet || (git commit -m "chore(history): update sent scripts & series state" && git pull --rebase && git push)
 
-      - name: 📤 Simpan Backup File Audio MP3 (Artifact)
+      - name: 📤 Simpan Backup File Audio MP3 & Naskah MD (Artifact)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: voiceovers-${{ github.run_id }}
-          path: output/audio/*.mp3
+          name: voiceovers-and-scripts-${{ github.run_id }}
+          path: |
+            output/audio/*.mp3
+            output/scripts/*.md
           if-no-files-found: ignore
           retention-days: 14

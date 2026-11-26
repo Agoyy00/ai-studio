@@ -3,14 +3,172 @@ import os
 import re
 import time
 import requests
-from config import LLM_COOLDOWN_SECONDS
+from config import (
+    LLM_COOLDOWN_SECONDS,
+    LLM_TEMP_CREATIVE,
+    LLM_TEMP_QA,
+    LLM_TOP_P_CREATIVE,
+    LLM_TOP_P_QA,
+    MAX_LLM_SANITIZER_RETRIES,
+)
+
+
+# Daftar model prioritas tetap (tanpa pemilihan acak)
+GEMINI_PRIORITY_MODELS = (
+    "gemini-2.5-flash",
+    "gemini-2.0-flash",
+    "gemini-2.5-pro",
+)
+
+# Model Pollinations yang dikunci berurutan (tier gratis anonim memakai openai-fast / GPT-OSS 20B)
+POLLINATIONS_PRIORITY_MODELS = (
+    "openai-fast",
+)
+
+# Token bahasa asing yang kerap bocor saat model kecil menghasilkan bahasa Indonesia
+FOREIGN_LEAK_WORDS_IN_VO = {
+    "fertig", "kaputt", "schaden", "nicht", "und", "duong", "nguoi", "thuat",
+    "avec", "pour", "pero", "suddenly", "because", "however", "actually",
+    "meanwhile", "something", "everything", "everyone", "whispered", "remember",
+    "yesterday", "tomorrow", "nightmare", "darkness", "himself", "herself",
+    "standing", "running", "smiling", "shadow", "shadows", "through", "between",
+}
+
+INDONESIAN_LEAK_WORDS_IN_PROMPT = {
+    "yang", "dengan", "untuk", "dari", "adalah", "gue", "aku", "kamu", "mereka",
+    "sedang", "tiba-tiba", "ketika", "saat", "pintu", "lantai", "kepala", "malam",
+    "wajah", "orang", "tangan", "kaki", "melihat", "berlari", "berdiri", "terkejut",
+    "gelap", "sekolah", "rumah", "kamar", "suara", "bayangan", "cahaya", "merah",
+}
+
+_ALLOWED_TYPOGRAPHY_CHARS = set(" \t\r\n\u2013\u2014\u2018\u2019\u201c\u201d\u2026")
+
+
+def normalize_clean_text(text: str) -> str:
+    """Normalisasi kutipan/dash tipografi dan bersihkan spasi berlebih."""
+    if not text:
+        return ""
+    replacements = {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2013": "-",
+        "\u2014": "—",
+        "\u2026": "...",
+        "\u00a0": " ",
+    }
+    out = str(text)
+    for k, v in replacements.items():
+        out = out.replace(k, v)
+    return re.sub(r"[ \t]+", " ", out).strip()
+
+
+def find_text_glitches(text: str, expected_lang: str = "id") -> list:
+    """Deteksi karakter non-ASCII asing/diakritik non-Indonesia & kebocoran kata lintas bahasa."""
+    issues = []
+    if not text:
+        return issues
+
+    # 1. Karakter non-ASCII/diakritik asing (Vietnamese đ/ư/ờ, Cyrillic, CJK, Jerman/Prancis beraksen, dll.)
+    bad_chars = []
+    for ch in text:
+        code = ord(ch)
+        if not (0x20 <= code <= 0x7E or ch in _ALLOWED_TYPOGRAPHY_CHARS):
+            if ch not in bad_chars:
+                bad_chars.append(ch)
+    if bad_chars:
+        issues.append(f"karakter non-ASCII/diakritik asing: {' '.join(bad_chars[:6])}")
+
+    # 2. Kebocoran kata asing pada VO Indonesia atau kata Indonesia pada prompt Inggris
+    words = re.findall(r"[a-zA-Z]+(?:-[a-zA-Z]+)?", text.lower())
+    if expected_lang == "id":
+        leaked = sorted({w for w in words if w in FOREIGN_LEAK_WORDS_IN_VO})
+        if leaked:
+            issues.append(f"kata asing bocor di VO Indonesia: {', '.join(leaked[:5])}")
+        # Cek duplikasi kata beruntun yang tidak wajar (mis. 'dia dia dia' atau dua kata persis sama selain kata ulang)
+        for i in range(len(words) - 1):
+            w1, w2 = words[i], words[i + 1]
+            if w1 == w2 and w1 not in {"kira", "tiba", "pelan", "masing", "diam", "rata", "bisa", "kali"}:
+                issues.append(f"pengulangan kata glitch '{w1} {w2}'")
+                break
+    elif expected_lang == "en":
+        leaked_id = sorted({w for w in words if w in INDONESIAN_LEAK_WORDS_IN_PROMPT})
+        if leaked_id:
+            issues.append(f"kata bahasa Indonesia bocor di prompt visual Inggris: {', '.join(leaked_id[:5])}")
+
+    # 3. Token huruf+angka menyatu aneh atau gugus konsonan mustahil (gejala gibberish)
+    for raw_tok in re.findall(r"[A-Za-z0-9\-]+", text):
+        if re.search(r"[a-zA-Z]+\d+[a-zA-Z]+", raw_tok):
+            issues.append(f"token rusak campur angka: '{raw_tok}'")
+            break
+        letters = re.sub(r"[^a-zA-Z]", "", raw_tok.lower())
+        if len(letters) >= 6 and expected_lang == "id":
+            simplified = re.sub(r"(ng|ny|sy|kh|str|skr|spr|ktr|ntr|ndr|mpl|mbr|prt|dr|tr|kr|pr|br|gr|fr|bl|pl|kl|fl|sl|st|sp|sk|sw|dw)", "K", letters)
+            if re.search(r"[bcdfghjklmnpqrstvwxyz]{5,}", simplified):
+                issues.append(f"kata typo/gibberish tak terbaca: '{raw_tok}'")
+                break
+
+    return issues
+
+
+def sanitize_script_payload(payload: dict) -> list:
+    """Audit menyeluruh seluruh field JSON naskah/ide sebelum diterima dari LLM."""
+    if not isinstance(payload, dict):
+        return ["Payload bukan JSON object."]
+
+    issues = []
+    for key in ("title", "premise", "hook_3s", "visual_concept", "episode_title", "part_summary", "open_loop", "cliffhanger"):
+        if key in payload and payload[key]:
+            val = normalize_clean_text(str(payload[key]))
+            payload[key] = val
+            # Jangan cek kata Inggris ketat pada visual_concept yang memang boleh menyebut style Inggris sesekali
+            if key in ("title", "premise", "hook_3s", "episode_title", "part_summary", "open_loop", "cliffhanger"):
+                g = find_text_glitches(val, expected_lang="id")
+            else:
+                # Tetap tolak non-ASCII asing pada visual_concept
+                g = [x for x in find_text_glitches(val, expected_lang="none") if "non-ASCII" in x]
+            issues.extend(f"{key}: {x}" for x in g)
+
+    if "character_sheet" in payload and payload["character_sheet"]:
+        cs = normalize_clean_text(str(payload["character_sheet"]))
+        payload["character_sheet"] = cs
+        issues.extend(f"character_sheet: {x}" for x in find_text_glitches(cs, expected_lang="en"))
+
+    if isinstance(payload.get("scenes"), list):
+        for idx, sc in enumerate(payload["scenes"], start=1):
+            if not isinstance(sc, dict):
+                issues.append(f"scene {idx} bukan dict")
+                continue
+            vo = normalize_clean_text(str(sc.get("voiceover", "")))
+            vp = normalize_clean_text(str(sc.get("visual_prompt", "")))
+            sc["voiceover"] = vo
+            sc["visual_prompt"] = vp
+            issues.extend(f"scene {idx} VO: {x}" for x in find_text_glitches(vo, expected_lang="id"))
+            issues.extend(f"scene {idx} prompt: {x}" for x in find_text_glitches(vp, expected_lang="en"))
+
+    return issues
 
 
 class LLMClient:
-    """Client LLM gratis terpusat (Gemini Flash / Pollinations POST JSON) dengan manajemen cooldown otomatis."""
+    """Client LLM terpusat dengan pemisahan temperature tugas, model prioritas tetap, dan sanitizer anti-gibberish."""
 
     def __init__(self):
         self._last_pollinations_ts = 0.0
+
+    def get_sampling_params(self, task: str = "scriptwriter", temperature: float = None, top_p: float = None) -> tuple:
+        if task == "script_qa":
+            default_t, default_p = LLM_TEMP_QA, LLM_TOP_P_QA
+        else:
+            default_t, default_p = LLM_TEMP_CREATIVE, LLM_TOP_P_CREATIVE
+
+        eff_t = default_t if temperature is None else float(temperature)
+        if task != "script_qa":
+            eff_t = min(0.75, max(0.1, eff_t))
+        else:
+            eff_t = min(0.35, max(0.0, eff_t))
+        eff_p = default_p if top_p is None else float(top_p)
+        return round(eff_t, 2), round(eff_p, 2)
 
     def extract_json(self, raw_text: str):
         try:
@@ -25,14 +183,18 @@ class LLMClient:
                     pass
         return None
 
-    def call_json(self, prompt: str, system_role: str = "You are a viral YouTube Shorts storytelling screenwriter. Reply strictly with valid JSON only.") -> dict:
-        gemini_key = os.getenv("GEMINI_API_KEY")
-        if gemini_key:
+    def _call_gemini_once(self, prompt: str, system_role: str, temperature: float, top_p: float, gemini_key: str):
+        for model_name in GEMINI_PRIORITY_MODELS:
             try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}"
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
                 payload = {
+                    "systemInstruction": {"parts": [{"text": system_role}]},
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"responseMimeType": "application/json"},
+                    "generationConfig": {
+                        "responseMimeType": "application/json",
+                        "temperature": temperature,
+                        "topP": top_p,
+                    },
                 }
                 res = requests.post(url, json=payload, timeout=50)
                 if res.status_code == 200:
@@ -40,11 +202,17 @@ class LLMClient:
                     parsed = self.extract_json(text)
                     if parsed:
                         return parsed
+                elif res.status_code in (400, 404):
+                    continue
+                elif res.status_code == 429:
+                    time.sleep(3)
+                    continue
             except Exception as e:
-                print(f"   ⚠️ Gemini API dilewati: {e}", flush=True)
+                print(f"   ⚠️ Gemini '{model_name}' dilewati: {e}", flush=True)
+        return None
 
-        # Rate-limit aware call ke Pollinations POST JSON
-        for attempt in range(1, 3):
+    def _call_pollinations_once(self, prompt: str, system_role: str, temperature: float, top_p: float):
+        for model_name in POLLINATIONS_PRIORITY_MODELS:
             if self._last_pollinations_ts > 0:
                 elapsed = time.time() - self._last_pollinations_ts
                 wait_needed = LLM_COOLDOWN_SECONDS - elapsed
@@ -59,7 +227,9 @@ class LLMClient:
                         {"role": "system", "content": system_role},
                         {"role": "user", "content": prompt},
                     ],
-                    "model": "openai",
+                    "model": model_name,
+                    "temperature": temperature,
+                    "top_p": top_p,
                     "jsonMode": True,
                 }
                 res = requests.post("https://text.pollinations.ai/", json=payload, timeout=70)
@@ -72,10 +242,56 @@ class LLMClient:
                     match = re.search(r"Retry after (\d+)s", res.text)
                     if match:
                         wait_sec = int(match.group(1)) + 3
-                    print(f"   ⏳ Cooldown LLM {wait_sec}s (percobaan {attempt}/2)...", flush=True)
+                    print(f"   ⏳ Cooldown LLM '{model_name}' {wait_sec}s...", flush=True)
                     time.sleep(wait_sec)
             except Exception as e:
-                print(f"   ⚠️ Pollinations LLM error: {e}", flush=True)
+                print(f"   ⚠️ Pollinations '{model_name}' error: {e}", flush=True)
                 time.sleep(3)
+        return None
 
+    def call_json(
+        self,
+        prompt: str,
+        system_role: str = "You are a viral YouTube Shorts storytelling screenwriter. Reply strictly with valid JSON only.",
+        task: str = "scriptwriter",
+        temperature: float = None,
+        top_p: float = None,
+        validate_fn=None,
+        sanitize: bool = True,
+    ) -> dict:
+        """Panggil LLM terprioritas dengan kontrol temperature/top_p per tugas & sanitizer retry maks 2 kali."""
+        eff_temp, eff_top_p = self.get_sampling_params(task=task, temperature=temperature, top_p=top_p)
+        gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+        active_prompt = prompt
+
+        max_attempts = 1 + MAX_LLM_SANITIZER_RETRIES
+        for attempt in range(1, max_attempts + 1):
+            parsed = None
+            if gemini_key:
+                parsed = self._call_gemini_once(active_prompt, system_role, eff_temp, eff_top_p, gemini_key)
+            if not parsed:
+                parsed = self._call_pollinations_once(active_prompt, system_role, eff_temp, eff_top_p)
+
+            if not parsed:
+                return None
+
+            glitch_issues = sanitize_script_payload(parsed) if sanitize else []
+            if validate_fn:
+                extra_issues = validate_fn(parsed) or []
+                glitch_issues.extend(extra_issues)
+
+            if not glitch_issues:
+                return parsed
+
+            summary = "; ".join(glitch_issues[:3])
+            print(f"   ⚠️ [LLM Sanitizer] Deteksi noise/glitch ({summary}) — retry {attempt}/{MAX_LLM_SANITIZER_RETRIES}...", flush=True)
+            eff_temp = max(0.2, round(eff_temp - 0.15, 2))
+            active_prompt = (
+                f"{prompt}\n\n"
+                f"PERINGATAN KETAT RETRY ({attempt}/{MAX_LLM_SANITIZER_RETRIES}): "
+                f"Output sebelumnya ditolak karena: {summary}. "
+                "Gunakan 100% ASCII Bahasa Indonesia natural untuk VO (nol diakritik asing/kata acak) dan 100% Bahasa Inggris bersih untuk visual_prompt!"
+            )
+
+        print("   ❌ [LLM Sanitizer] Respons tetap bermasalah setelah 2 kali retry; beralih ke fallback terkurasi.", flush=True)
         return None

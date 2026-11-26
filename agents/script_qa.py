@@ -1,5 +1,6 @@
 import re
 from config import (
+    MAX_QA_REWRITES,
     MIN_QA_PASS_SCORE,
     STANDALONE_FORMAT_NARRATOR,
     STANDALONE_FORMAT_POV,
@@ -8,21 +9,126 @@ from config import (
     TARGET_MIN_SCENES,
     TARGET_MIN_WORDS,
 )
-from agents.llm_client import LLMClient
+from agents.llm_client import LLMClient, find_text_glitches, normalize_clean_text
 from agents.voiceover import plan_script_speech, strip_speech_markers
 
 
-class ScriptQAAgent:
-    """Karyawan AI: Head of Script QA (Quality Assurance Naskah, Jeda Konteks, Konsistensi Format & Psikologi Penonton)
+_ABBREVIATION_MAP = {
+    "yg": "yang",
+    "dgn": "dengan",
+    "tdk": "tidak",
+    "bgt": "banget",
+    "krn": "karena",
+    "utk": "untuk",
+    "sdh": "sudah",
+    "blm": "belum",
+    "sm": "sama",
+    "dlm": "dalam",
+    "dr": "dari",
+    "org": "orang",
+    "skrg": "sekarang",
+    "tp": "tapi",
+    "jg": "juga",
+    "kmrn": "kemarin",
+    "bsk": "besok",
+    "lg": "lagi",
+    "msh": "masih",
+    "klo": "kalau",
+    "kl": "kalau",
+    "spt": "seperti",
+    "tsb": "tersebut",
+}
 
-    Memastikan setiap naskah memenuhi standar tinggi:
-    1. Hook 3 detik pertama nendang (bukan pembuka klise)
-    2. Durasi pas di rentang 1:20 - 1:50an (80 - 115 detik termasuk jeda konteks & intonasi alami)
-    3. Ada konflik bereskalasi & psikologi open-loop/cliffhanger (wajib pada Series)
-    4. Konsisten sudut pandang: POV Orang Pertama ('gue') atau Narator Orang Ketiga ('ia'/'dia'/nama tokoh)
-    5. Prompt AI video berbahasa Inggris detail, konsisten karakter, tanpa bocor teks Indo
-    6. Jika skor < MIN_QA_PASS_SCORE, otomatis diperbaiki sebelum masuk Voiceover!
-    """
+_SHOT_FAMILIES = (
+    ("ultra_close_up", ("ultra close-up", "extreme close-up", "extreme macro", "macro close-up")),
+    ("over_shoulder", ("over-the-shoulder", "over the shoulder")),
+    ("low_angle", ("low-angle", "low angle")),
+    ("high_angle", ("high-angle", "high angle", "bird's-eye", "top-down")),
+    ("dutch_angle", ("dutch-angle", "dutch tilt", "oblique")),
+    ("tracking", ("side-tracking", "tracking angle", "tracking shot", "dolly")),
+    ("two_shot", ("two-shot", "two shot")),
+    ("close_up", ("tight angled close-up", "close-up", "tight close")),
+    ("wide", ("wide three-quarter", "wide dynamic", "wide shot", "wide angle", "establishing", "panorama")),
+    ("medium", ("medium", "three-quarter")),
+)
+
+_POSE_KEYWORDS = (
+    "three-quarter", "leaning", "gripping", "clutching", "looking", "staring",
+    "peeking", "crouching", "sprinting", "lunging", "turning", "kneeling",
+    "holding", "pointing", "ducking", "glancing", "halting", "bracing",
+    "stepping", "widening", "widened", "expression", "posture", "stance", "brow",
+    "jaw", "shoulder", "recoiling", "shielding", "hunched", "hunching", "twisting",
+    "freezing", "tilting", "slumping", "reaching", "climbing", "sliding",
+    "wiping", "pushing", "pulling", "vaulting", "diving", "jerking",
+    "trembling", "sweating", "gasping", "smiling", "laughing", "waving",
+    "sitting", "standing", "gliding", "descending", "riding", "squinting",
+    "narrowing", "pinching", "propped", "rubbing", "spotting", "listening",
+    "blinking", "clasping", "adjusting", "tip-toeing", "hugging", "pouring",
+    "switching", "stretching", "yanking", "latching", "flinching",
+    "clenching", "edging", "slowing", "loosening", "pacing", "spreading",
+)
+
+_LIGHTING_KEYWORDS = (
+    "key light", "rim light", "shadow", "shadows", "glow", "volumetric",
+    "backlight", "chiaroscuro", "flare", "spotlight", "glare", "strobe",
+    "sunlight", "moonlight", "neon", "lit by", "lighting", "beam",
+)
+
+_TEXTURE_DEPTH_KEYWORDS = (
+    "texture", "textured", "matte", "damp", "wet", "reflective", "concrete",
+    "brick", "wood", "wooden", "fabric", "cotton", "denim", "wool", "nylon",
+    "metal", "steel", "glass", "fog", "mist", "haze", "depth of field",
+    "dust", "rain", "spray", "steam", "patina", "silt", "cobblestone",
+    "asphalt", "bokeh", "porous", "linen", "brass", "soot", "splintered",
+)
+
+
+def classify_camera_shot(prompt_text: str) -> str:
+    low = prompt_text.lower()
+    for family, triggers in _SHOT_FAMILIES:
+        if any(t in low for t in triggers):
+            return family
+    return "unspecified"
+
+
+def clean_text_for_tts(text: str, story_format: str = STANDALONE_FORMAT_POV, is_series: bool = False) -> tuple:
+    """Hard Gate #2: Bersihkan singkatan chat dan simbol aneh agar Edge-TTS Ardi membaca mulus."""
+    cleaned = normalize_clean_text(text)
+    fixes = []
+
+    # Ganti 'gak' menjadi 'nggak' (POV santai) atau 'tidak' (Narator formal)
+    def _replace_word(match):
+        orig = match.group(0)
+        low = orig.lower()
+        if low == "gak":
+            rep = "tidak" if (story_format == STANDALONE_FORMAT_NARRATOR and not is_series) else "nggak"
+        elif low in _ABBREVIATION_MAP:
+            rep = _ABBREVIATION_MAP[low]
+        else:
+            return orig
+        fixes.append(f"{orig}->{rep}")
+        if orig[0].isupper():
+            rep = rep[0].upper() + rep[1:]
+        return rep
+
+    abbrevs = list(_ABBREVIATION_MAP.keys()) + ["gak"]
+    pat = r"\b(" + "|".join(re.escape(w) for w in abbrevs) + r")\b"
+    cleaned = re.sub(pat, _replace_word, cleaned, flags=re.IGNORECASE)
+
+    # Bersihkan simbol pengganggu TTS kecuali tanda baca narasi standar
+    before_sym = cleaned
+    cleaned = re.sub(r"[*#_~@^`|<>]+", "", cleaned)
+    cleaned = re.sub(r"!{2,}", "!", cleaned)
+    cleaned = re.sub(r"\?{2,}", "?", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if cleaned != before_sym:
+        fixes.append("simbol_berlebih")
+
+    return cleaned, fixes
+
+
+class ScriptQAAgent:
+    """Karyawan AI: Head of Script QA (3 Hard Gates Bahasa, TTS, Sinematografi Visual & Skor Minimal 85/100)"""
 
     def __init__(self, llm_client: LLMClient = None):
         self.role = "Script QA Director"
@@ -32,8 +138,38 @@ class ScriptQAAgent:
         plan = plan_script_speech(script_data)
         return plan["word_count"], plan["est_total_duration_sec"]
 
-    def evaluate(self, script_data: dict) -> dict:
-        """Memberikan skor 0-100 + daftar temuan QA secara objektif."""
+    def _audit_language_with_llm(self, script_data: dict) -> list:
+        """Audit kata-per-kata via LLM pada temperature 0.2 untuk menangkap kata ngawur/rancu yang lolos regex."""
+        scenes_vo = [
+            f"{sc.get('scene_id', i + 1)}. {strip_speech_markers(sc.get('voiceover', ''))}"
+            for i, sc in enumerate(script_data.get("scenes", []))
+        ]
+        if not scenes_vo:
+            return ["Naskah kosong."]
+
+        audit_prompt = (
+            "Lakukan AUDIT KEWAJARAN BAHASA INDONESIA kata demi kata pada teks voiceover video pendek berikut.\n"
+            f"Judul: {script_data.get('title', '')}\n"
+            f"Teks VO:\n" + "\n".join(scenes_vo) + "\n\n"
+            "Tugas ketat:\n"
+            "- Bahasa gaul wajar ('gue', 'lu', 'nggak', 'kaget', 'ngibrit', 'beneran') DIPERBOLEHKAN.\n"
+            "- Tandai HANYA jika ada kata typo parah, kata asing acak/gibberish tidak masuk akal (seperti 'fertig', 'duong', 'dapo', 'nija sadang'), atau kalimat rancu tidak bisa dimengerti.\n"
+            "Kembalikan JSON strictly:\n"
+            "{\"language_ok\": true, \"glitches_found\": []}"
+        )
+        res = self.llm.call_json(
+            audit_prompt,
+            system_role="You are a strict Indonesian linguistic QA auditor. Reply strictly with valid JSON only.",
+            task="script_qa",
+            sanitize=False,
+        )
+        if isinstance(res, dict) and res.get("language_ok") is False:
+            found = res.get("glitches_found") or ["kalimat rancu/tidak wajar terdeteksi oleh QA linguistik"]
+            return [f"Audit QA LLM: {'; '.join(str(x) for x in found[:4])}"]
+        return []
+
+    def evaluate(self, script_data: dict, run_llm_audit: bool = False) -> dict:
+        """Menjalankan 3 Hard Gate & penilaian 100 poin (35 Bahasa + 35 Alur/Hook/Durasi + 30 Sinematografi Visual)."""
         scenes = script_data.get("scenes", [])
         is_series = bool(script_data.get("is_series"))
         series_format = script_data.get("series_format", "per_part")
@@ -41,9 +177,49 @@ class ScriptQAAgent:
         words, est_sec = self._estimate_duration_seconds(script_data)
 
         issues = []
-        score = 0
 
-        # 1. Hook 3 detik (25 poin)
+        # === BOBOT 1 (35 POIN) & HARD GATE #1 + #2: BAHASA INDONESIA, TTS CLEANLINESS & NOL GIBBERISH ===
+        lang_score = 35
+        hg1_issues = []
+        tts_abbrev_hits = 0
+
+        title_glitches = find_text_glitches(script_data.get("title", ""), expected_lang="id")
+        if title_glitches:
+            hg1_issues.extend(f"Judul: {g}" for g in title_glitches)
+
+        for idx, sc in enumerate(scenes, start=1):
+            raw_vo = strip_speech_markers(sc.get("voiceover", ""))
+            g_list = find_text_glitches(raw_vo, expected_lang="id")
+            if g_list:
+                hg1_issues.extend(f"Adegan {idx}: {g}" for g in g_list)
+            _, fixes = clean_text_for_tts(raw_vo, story_format=story_format, is_series=is_series)
+            tts_abbrev_hits += len(fixes)
+
+        full_vo = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes).lower()
+        if (not is_series) and story_format == STANDALONE_FORMAT_NARRATOR:
+            if re.search(r"\b(gue|aku|lu)\b", full_vo):
+                hg1_issues.append("Naskah Narator Orang Ketiga masih memakai kata ganti 'gue'/'aku'/'lu'.")
+
+        if run_llm_audit and not hg1_issues:
+            hg1_issues.extend(self._audit_language_with_llm(script_data))
+
+        hard_gate_language = len(hg1_issues) == 0
+        if not hard_gate_language:
+            issues.extend(hg1_issues)
+            lang_score = 10
+
+        hard_gate_tts = True
+        if tts_abbrev_hits > 0:
+            penalty = min(8, tts_abbrev_hits * 2)
+            lang_score = max(0, lang_score - penalty)
+            issues.append(f"Ditemukan {tts_abbrev_hits} singkatan/simbol kurang ramah TTS (dinormalisasi otomatis).")
+            if tts_abbrev_hits > 5:
+                hard_gate_tts = False
+
+        # === BOBOT 2 (35 POIN): HOOK 3s (10) + DURASI & PACING 1:20-1:50 (15) + KONFLIK & CLIFFHANGER/CTA (10) ===
+        story_score = 0
+
+        # Hook 3 detik (10 poin)
         hook_text = strip_speech_markers(scenes[0].get("voiceover", "")) if scenes else ""
         weak_openers = ("halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang")
         hook_words = len(hook_text.split())
@@ -51,152 +227,245 @@ class ScriptQAAgent:
             "!", "?", "kecuali", "tiba-tiba", "minus", "mati", "terlarang",
             "rahasia", "aneh", "gila", "bohong", "hilang", "jam", "jangan",
             "tak pernah", "mustahil", "tenggelam", "terbakar", "tersembunyi",
-            "sendirian", "terkunci", "darurat", "berhenti", "bukan",
+            "sendirian", "terkunci", "darurat", "berhenti", "bukan", "seram", "kutukan",
         )
-        if hook_words >= 10 and not hook_text.lower().startswith(weak_openers):
+        if hook_words >= 9 and not hook_text.lower().startswith(weak_openers):
             if any(w in hook_text.lower() for w in hook_signals):
-                score += 25
+                story_score += 10
             else:
-                score += 18
-                issues.append("Hook Adegan 1 cukup baik tapi bisa lebih menggigit (tambah unsur aneh/konflik instan).")
+                story_score += 7
+                issues.append("Hook Adegan 1 bisa lebih ekstrem agar menahan penonton di 3 detik pertama.")
         else:
-            score += 8
-            issues.append("Hook Adegan 1 terlalu lemah/klise untuk menahan penonton di 3 detik pertama.")
+            story_score += 3
+            issues.append("Hook Adegan 1 terlalu lemah/klise.")
 
-        # 2. Durasi 1:20 - 1:50an & kecukupan adegan (25 poin)
+        # Durasi 1:20-1:50 & pacing cepat (15 poin)
         if len(scenes) >= TARGET_MIN_SCENES and TARGET_MIN_DURATION_SEC <= est_sec <= TARGET_MAX_DURATION_SEC and words >= TARGET_MIN_WORDS:
-            score += 25
-        elif len(scenes) >= 9 and 72.0 <= est_sec <= 125.0 and words >= 175:
-            score += 16
-            issues.append(
-                f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) masih bisa lebih pas di rentang 1:20–1:50 (80–115s, {TARGET_MIN_SCENES}+ adegan, 205–240 kata)."
-            )
+            story_score += 15
+        elif len(scenes) >= 9 and 72.0 <= est_sec <= 125.0 and words >= 145:
+            story_score += 10
+            issues.append(f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) perlu dioptimalkan ke 1:20-1:50 (80-115s, {TARGET_MIN_SCENES}+ adegan).")
         else:
-            score += 6
-            issues.append(
-                f"Durasi di luar target 1:20–1:50: {est_sec}s ({words} kata, {len(scenes)} adegan)."
-            )
+            story_score += 4
+            issues.append(f"Durasi di luar target 1:20-1:50 ({est_sec}s, {words} kata, {len(scenes)} adegan).")
 
-        # 3. Eskalasi Konflik & Nilai Cerita (20 poin)
-        full_vo = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes).lower()
+        # Eskalasi Ketegangan & Cliffhanger / CTA (10 poin)
         tension_kws = (
             "tapi", "namun", "tiba-tiba", "mendadak", "panik", "rahasia", "gila",
             "ternyata", "kaget", "bahaya", "aneh", "kutukan", "meledak", "hancur",
-            "mengancam", "berubah", "nekat", "nekad", "terkejut", "terungkap",
-            "terjebak", "gelap", "mengerikan", "membeku", "nyawa", "hilang",
-            "menangis", "kelam", "putus asa", "bertahan", "menyelamatkan",
-            "mengorbankan", "sunyi", "dingin", "terima kasih",
+            "mengancam", "berubah", "nekat", "terkejut", "terungkap", "terjebak",
+            "gelap", "mengerikan", "membeku", "nyawa", "hilang", "menangis",
+            "kelam", "menyerah", "bertahan", "menyelamatkan", "terima kasih", "berdarah",
+            "badai", "jurang", "gemetar", "hantu", "bencana", "ledakan",
+            "menjerit", "darurat", "terancam",
         )
         tension_hits = sum(1 for kw in tension_kws if kw in full_vo)
         if tension_hits >= 3:
-            score += 20
+            story_score += 5
         elif tension_hits >= 1:
-            score += 12
-            issues.append("Eskalasi konflik kurang terasa naik menjelang klimaks.")
+            story_score += 3
+            issues.append("Eskalasi ketegangan cerita masih terasa datar.")
         else:
-            score += 5
-            issues.append("Naskah terasa datar tanpa twist atau kata eskalasi ketegangan.")
+            story_score += 1
+            issues.append("Kurang konflik bereskalasi.")
 
-        # 4. Psikologi Penonton (Ending Cliffhanger untuk Series / CTA kuat untuk Standalone) (15 poin)
         last_vo = strip_speech_markers(scenes[-1].get("voiceover", "")) if scenes else ""
         if is_series and series_format == "per_part":
-            cliff_markers = ("part", "lanjut", "ternyata", "berdiri", "suara", "malah", "?", "—", "...")
+            cliff_markers = ("part", "lanjut", "ternyata", "berdiri", "suara", "malah", "?", "—", "...", "season")
             if any(m in last_vo.lower() for m in cliff_markers):
-                score += 15
+                story_score += 5
             else:
-                score += 5
-                issues.append("Ending Series Part kurang menggantung (wajib dipotong di puncak cliffhanger agar penonton penasaran!).")
+                story_score += 1
+                issues.append("Ending Series kurang menggantung (butuh cliffhanger tajam).")
         else:
-            cta_markers = ("komentar", "komen", "menurut", "pilih", "berani", "kalian", "posisi", "pilihan", "percaya")
+            cta_markers = ("komentar", "komen", "menurut", "pilih", "berani", "kalian", "posisi", "pilihan", "percaya", "nggak")
             if "?" in last_vo or any(w in last_vo.lower() for w in cta_markers):
-                score += 15
+                story_score += 5
             else:
-                score += 8
-                issues.append("Ending belum memancing interaksi komentar penonton.")
+                story_score += 2
+                issues.append("Ending belum memancing pertanyaan/komentar penonton.")
 
-        # 5. Kualitas Prompt AI Video & Konsep Visual (15 poin)
-        has_concept = bool(script_data.get("visual_concept"))
-        valid_prompts = 0
-        for sc in scenes:
-            vp = sc.get("visual_prompt", "")
-            # Pastikan prompt Inggris detail (>= 10 kata)
-            if len(vp.split()) >= 10:
-                valid_prompts += 1
-        prompt_ratio = valid_prompts / max(1, len(scenes))
-        if has_concept and prompt_ratio >= 0.9:
-            score += 15
-        elif prompt_ratio >= 0.7:
-            score += 10
-            issues.append("Sebagian prompt AI video kurang detail atau visual_concept belum lengkap.")
+        # === BOBOT 3 (30 POIN) & HARD GATE #3: SINEMATOGRAFI PROMPT VISUAL (100% INGGRIS) ===
+        hg3_issues = []
+        lead_token = str(script_data.get("character_sheet", "")).split(",")[0].strip().lower()
+        char_consistent_count = 0
+        pose_ok = 0
+        light_ok = 0
+        tex_ok = 0
+        en_clean_ok = 0
+        shot_repeat_pairs = []
+        prev_shot = None
+
+        for idx, sc in enumerate(scenes, start=1):
+            vp = normalize_clean_text(sc.get("visual_prompt", ""))
+            vp_low = vp.lower()
+            if not vp or len(vp.split()) < 10:
+                hg3_issues.append(f"Prompt visual adegan {idx} terlalu pendek.")
+                continue
+
+            en_glitches = find_text_glitches(vp, expected_lang="en")
+            if en_glitches:
+                hg3_issues.append(f"Prompt visual adegan {idx} tidak bersih bahasa Inggris ({'; '.join(en_glitches)})")
+            else:
+                en_clean_ok += 1
+
+            if not lead_token or lead_token in vp_low:
+                char_consistent_count += 1
+
+            if any(pk in vp_low for pk in _POSE_KEYWORDS):
+                pose_ok += 1
+            else:
+                hg3_issues.append(f"Adegan {idx} kurang deskripsi pose dinamis/ekspresi wajah.")
+
+            if any(lk in vp_low for lk in _LIGHTING_KEYWORDS):
+                light_ok += 1
+            else:
+                hg3_issues.append(f"Adegan {idx} kurang arahan pencahayaan/rim light/kontras.")
+
+            if any(tk in vp_low for tk in _TEXTURE_DEPTH_KEYWORDS):
+                tex_ok += 1
+            else:
+                hg3_issues.append(f"Adegan {idx} kurang detail tekstur material atau kedalaman atmosfer.")
+
+            shot_fam = classify_camera_shot(vp)
+            if shot_fam == "unspecified":
+                hg3_issues.append(f"Adegan {idx} belum menyebut jenis shot/sudut kamera.")
+            elif prev_shot is not None and shot_fam == prev_shot:
+                shot_repeat_pairs.append(f"{idx - 1}-{idx} ({shot_fam})")
+            prev_shot = shot_fam
+
+        if shot_repeat_pairs:
+            hg3_issues.append(f"Sudut kamera sama berturut-turut di adegan: {', '.join(shot_repeat_pairs[:4])}")
+
+        n_sc = max(1, len(scenes))
+        visual_score = 0
+        visual_score += int(round(8 * (en_clean_ok / n_sc)))
+        visual_score += int(round(4 * (char_consistent_count / n_sc)))
+        visual_score += int(round(6 * (pose_ok / n_sc)))
+        visual_score += int(round(6 * ((light_ok + tex_ok) / (2 * n_sc))))
+        visual_score += 6 if (not shot_repeat_pairs and en_clean_ok >= len(scenes) - 1) else 2
+
+        hard_gate_visual = len(hg3_issues) == 0
+        if hg3_issues:
+            # Ringkas agar tidak membanjiri log namun tetap akurat
+            issues.extend(hg3_issues[:5])
+
+        raw_total = lang_score + story_score + visual_score
+        # Hard Gate #1: Bila ada 1 saja kata gibberish/typo parah/bocor bahasa -> potong paksa < 70!
+        if not hard_gate_language:
+            final_score = min(68, raw_total)
+        elif not hard_gate_visual:
+            final_score = min(84, raw_total)
         else:
-            score += 4
-            issues.append("Prompt visual terlalu pendek untuk dipakai di AI video generator.")
+            final_score = min(100, max(0, raw_total))
 
-        # Penalti konsistensi format apabila naskah Narator Orang Ketiga bocor kata ganti orang pertama
-        if (not is_series) and story_format == STANDALONE_FORMAT_NARRATOR:
-            if re.search(r"\b(gue|aku)\b", full_vo):
-                score = max(0, score - 12)
-                issues.append("Naskah berformat Narator Orang Ketiga masih memakai kata ganti 'gue'/'aku'; wajib ubah menjadi sudut pandang orang ketiga ('ia'/'dia'/nama tokoh).")
+        passed = (
+            final_score >= MIN_QA_PASS_SCORE
+            and hard_gate_language
+            and hard_gate_tts
+            and hard_gate_visual
+        )
 
-        final_score = max(0, min(100, score))
         return {
             "score": final_score,
-            "passed": final_score >= MIN_QA_PASS_SCORE and not any("Narator Orang Ketiga" in i for i in issues),
+            "passed": passed,
+            "hard_gates": {
+                "language_ok": hard_gate_language,
+                "tts_clean_ok": hard_gate_tts,
+                "visual_cinematic_ok": hard_gate_visual,
+            },
+            "breakdown": {
+                "language_pts": lang_score,
+                "story_pts": story_score,
+                "visual_pts": visual_score,
+            },
             "est_duration_sec": est_sec,
             "word_count": words,
             "scene_count": len(scenes),
             "issues": issues,
         }
 
+    def _apply_tts_cleaning(self, script_data: dict) -> dict:
+        cleaned_script = dict(script_data)
+        story_format = cleaned_script.get("story_format", STANDALONE_FORMAT_POV)
+        is_series = bool(cleaned_script.get("is_series"))
+        new_scenes = []
+        for sc in cleaned_script.get("scenes", []):
+            sc_c = dict(sc)
+            vo, _ = clean_text_for_tts(sc_c.get("voiceover", ""), story_format=story_format, is_series=is_series)
+            sc_c["voiceover"] = vo
+            new_scenes.append(sc_c)
+        cleaned_script["scenes"] = new_scenes
+        if cleaned_script.get("hook_3s"):
+            hook_clean, _ = clean_text_for_tts(cleaned_script["hook_3s"], story_format=story_format, is_series=is_series)
+            cleaned_script["hook_3s"] = hook_clean
+        return cleaned_script
+
     def review_and_polish(self, script_data: dict, allow_ai: bool = True) -> dict:
-        """Menjalankan audit QA dan memperbaiki naskah bila belum memenuhi standar."""
-        report = self.evaluate(script_data)
-        title = script_data.get("title", "Naskah")
-        story_format = script_data.get("story_format", STANDALONE_FORMAT_POV)
+        """Audit 3 Hard Gate (minimal skor 85/100) + auto-rewrite maks 2 kali + pembersihan TTS sebelum voiceover."""
+        working = self._apply_tts_cleaning(script_data)
+        run_llm = allow_ai and (working.get("source") == "AI")
+        report = self.evaluate(working, run_llm_audit=run_llm)
+
+        title = working.get("title", "Naskah")
+        story_format = working.get("story_format", STANDALONE_FORMAT_POV)
         print(
             f"   🔍 [Script QA]: '{title}' -> Skor {report['score']}/100 "
-            f"(~{report['est_duration_sec']}s, {report['word_count']} kata, {report['scene_count']} adegan)",
+            f"(~{report['est_duration_sec']}s, {report['word_count']} kata, {report['scene_count']} adegan | "
+            f"Gates B:{'OK' if report['hard_gates']['language_ok'] else 'FAIL'} "
+            f"V:{'OK' if report['hard_gates']['visual_cinematic_ok'] else 'FAIL'})",
             flush=True,
         )
 
-        # Jika skor belum lulus dan AI aktif -> minta AI perbaiki persis bagian yang dikritik QA
+        is_series = bool(working.get("is_series"))
+        is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
+
         if not report["passed"] and allow_ai:
-            issues_str = "; ".join(report["issues"])
-            print(f"   🛠️ [Script QA]: Perbaikan via AI ({issues_str})...", flush=True)
-            is_series = bool(script_data.get("is_series"))
-            is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
-            pov_style_rule = (
-                "Sudut pandang NARATOR ORANG KETIGA ('ia'/'dia'/nama tokoh, DILARANG pakai 'gue'/'aku' di narasi!), gaya cerita film thriller/drama/survival dewasa."
-                if is_narrator
-                else "Sudut pandang POV orang pertama santai ('gue', 'lu', 'tiba-tiba')."
-            )
-            series_rule = (
-                "Ini adalah NASKAH SERIES: gunakan teknik psikologi Zeigarnik Effect (open loop misteri baru sebelum pertanyaan lama tuntas) dan potong Adegan terakhir tepat di puncak CLIFFHANGER ekstrem agar penonton wajib nonton Part berikutnya!"
-                if (is_series and script_data.get("series_format", "per_part") == "per_part")
-                else "Pastikan ending punya plot twist memuaskan + pertanyaan pancing komentar."
-            )
-            polish_prompt = (
-                f"Perbaiki dan level-up naskah video pendek berikut berdasarkan temuan Script QA:\n"
-                f"Masalah QA: {issues_str}\n"
-                f"Judul: {title}\n"
-                f"Konsep Visual: {script_data.get('visual_concept', '')}\n"
-                f"Adegan saat ini (JSON): {script_data.get('scenes', [])}\n\n"
-                f"Target wajib:\n"
-                f"1. Tepat 10 sampai 13 adegan; tiap adegan voiceover 18-24 kata Bahasa Indonesia agar total durasi 1:20 - 1:50 (205-235 kata + jeda alami). {pov_style_rule}\n"
-                f"2. Sisipkan tanda baca napas & konteks ('...', koma setelah frasa pengantar, konjungsi kontras, atau dialog petik) serta field 'tone' (hook/narration/suspense/action/twist/emotional/closing) dan 'context_shift' (true/false).\n"
-                f"3. Adegan 1 HARUS hook 3 detik yang bikin penonton langsung penasaran.\n"
-                f"4. {series_rule}\n"
-                f"5. Pertahankan & detailkan 'visual_prompt' BAHASA INGGRIS setiap adegan (shot kamera, lighting, aksi karakter).\n"
-                f"Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{{'scene_id':1,'tone':'hook','context_shift':false,'voiceover':'...','visual_prompt':'...'}}])."
-            )
-            polished = self.llm.call_json(polish_prompt)
-            if polished and isinstance(polished.get("scenes"), list) and len(polished["scenes"]) >= 9:
-                char_sheet = script_data.get("character_sheet", "expressive Indonesian young protagonist")
+            for rewrite_idx in range(1, MAX_QA_REWRITES + 1):
+                issues_str = "; ".join(report["issues"][:6])
+                print(
+                    f"   🛠️ [Script QA]: Gagal syarat lolos ({report['score']}/100 < {MIN_QA_PASS_SCORE}), "
+                    f"auto-rewrite {rewrite_idx}/{MAX_QA_REWRITES} ({issues_str})...",
+                    flush=True,
+                )
+                pov_style_rule = (
+                    "Sudut pandang NARATOR ORANG KETIGA ('ia'/'dia'/nama tokoh, DILARANG pakai 'gue'/'aku'/'lu'!)."
+                    if is_narrator
+                    else "Sudut pandang POV orang pertama santai ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget')."
+                )
+                series_rule = (
+                    "Ini NASKAH SERIES: pakai Zeigarnik Open Loop & akhiri adegan terakhir dengan visual ultra close-up cliffhanger berdampak tinggi!"
+                    if (is_series and working.get("series_format", "per_part") == "per_part")
+                    else "Pastikan ending punya plot twist & pertanyaan pancing komentar."
+                )
+                polish_prompt = (
+                    f"Tulis ulang dan perbaiki naskah video pendek berikut agar LOLOS semua Hard Gate QA (target skor >= 90/100):\n"
+                    f"Temuan Masalah QA: {issues_str}\n"
+                    f"Judul: {title}\n"
+                    f"Character Sheet: {working.get('character_sheet', '')}\n"
+                    f"Konsep Visual: {working.get('visual_concept', '')}\n"
+                    f"Draf saat ini (JSON): {working.get('scenes', [])}\n\n"
+                    "ATURAN MUTLAK:\n"
+                    f"1. Total 11-13 adegan, masing-masing VO 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat). {pov_style_rule} Durasi total target 1:20-1:50.\n"
+                    "2. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo!) dengan 4 elemen wajib: [Character Sheet + Dynamic Pose & Facial Expression (no stiff facing camera)] + [Unique Camera Shot (dilarang shot kembar 2 adegan berurutan!)] + [Directional Key Light + Rim Light] + [Material Texture + Depth/Fog].\n"
+                    f"3. {series_rule}\n"
+                    "Kembalikan HANYA JSON object dengan key 'hook_3s', 'visual_concept', 'scenes' ([{'scene_id':1,'tone':'hook','context_shift':false,'voiceover':'...','visual_prompt':'...'}])."
+                )
+                polished = self.llm.call_json(
+                    polish_prompt,
+                    system_role="You are a strict script doctor fixing Indonesian VO glitches and upgrading visual prompts to 4-element cinema prompts. Valid JSON only.",
+                    task="scriptwriter",
+                )
+                if not polished or not isinstance(polished.get("scenes"), list) or len(polished["scenes"]) < 9:
+                    continue
+
+                char_sheet = working.get("character_sheet", "an expressive young Indonesian protagonist")
+                lead_name = char_sheet.split(",")[0].strip().lower()
                 updated_scenes = []
                 for idx, sc in enumerate(polished["scenes"][:15], start=1):
                     vo = str(sc.get("voiceover", "")).strip()
                     vp = str(sc.get("visual_prompt", "")).strip()
-                    if char_sheet.split(",")[0].lower() not in vp.lower():
+                    if lead_name and lead_name not in vp.lower():
                         vp = f"{char_sheet}, {vp}"
                     sc_obj = {"scene_id": idx, "voiceover": vo, "visual_prompt": vp}
                     if sc.get("tone"):
@@ -205,29 +474,35 @@ class ScriptQAAgent:
                         sc_obj["context_shift"] = bool(sc.get("context_shift"))
                     updated_scenes.append(sc_obj)
 
-                candidate = dict(script_data)
+                candidate = dict(working)
                 candidate["scenes"] = updated_scenes
                 if polished.get("hook_3s"):
                     candidate["hook_3s"] = polished["hook_3s"]
                 if polished.get("visual_concept"):
                     candidate["visual_concept"] = polished["visual_concept"]
 
-                new_report = self.evaluate(candidate)
-                if new_report["score"] >= report["score"]:
-                    script_data = candidate
+                candidate = self._apply_tts_cleaning(candidate)
+                new_report = self.evaluate(candidate, run_llm_audit=True)
+                if new_report["score"] >= report["score"] or new_report["passed"]:
+                    working = candidate
                     report = new_report
-                    print(f"   ✅ [Script QA]: Lolos setelah poles! Skor baru: {report['score']}/100 (~{report['est_duration_sec']}s)", flush=True)
+                    print(
+                        f"   ✅ [Script QA]: Auto-rewrite {rewrite_idx} -> Skor {report['score']}/100 "
+                        f"(Passed={report['passed']})",
+                        flush=True,
+                    )
+                if report["passed"]:
+                    break
 
-        # Deterministic safety polish jika masih kurang Hook/Visual Concept/Ending CTA
-        result = dict(script_data)
-        if not result.get("hook_3s") and result.get("scenes"):
-            result["hook_3s"] = result["scenes"][0].get("voiceover", "")
-        if not result.get("visual_concept"):
-            result["visual_concept"] = (
-                f"Karakter utama konsisten ({result.get('character_sheet', 'anak muda Indonesia')}), "
-                "rasio 9:16 vertikal, transisi cepat tiap 5-8 detik."
+        working = self._apply_tts_cleaning(working)
+        if not working.get("hook_3s") and working.get("scenes"):
+            working["hook_3s"] = working["scenes"][0].get("voiceover", "")
+        if not working.get("visual_concept"):
+            working["visual_concept"] = (
+                f"Karakter utama konsisten ({working.get('character_sheet', 'anak muda Indonesia')}), "
+                "rasio 9:16 vertikal dengan pencahayaan sinematik dinamis."
             )
 
-        report = self.evaluate(result)
-        result["qa_report"] = report
-        return result
+        final_report = self.evaluate(working, run_llm_audit=False)
+        working["qa_report"] = final_report
+        return working
