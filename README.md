@@ -4,9 +4,9 @@ Studio otomatis untuk memproduksi **3 paket naskah cerita pendek berdurasi 1:20�
 
 ## ✨ Fitur Utama
 - **Paket 2 Standalone (2 Arah Berbeda) + 1 Series (Total 3 Naskah/Batch):**
-  - **Standalone Arah 1 — POV Orang Pertama (`"Gue"`):** Gaya cepat & relatable (*Misteri Sci-Fi, Komedi Absurd, Plot Twist*) anti-duplikat.
-  - **Standalone Arah 2 — Narator Orang Ketiga (`"Nyeritain Seseorang"`):** Gaya narator sinematik dengan latar dunia lebih luas (*Thriller Psikologis, Survival Laut/Waduk, Drama Karma, Misteri Profesi & Sejarah*).
-  - **1 Naskah Series** (~1:25–1:50): Bisa dikirim **ber-Part bersambung** setiap 2 hari (`Part 1 -> Part 2 -> ...`) memakai teknik psikologi *Zeigarnik Open Loop & Cliffhanger*, atau **panjang utuh sekaligus** (`full_arc`) lewat input manual workflow.
+  - **Standalone Arah 1 — POV Orang Pertama (`"Gue"`):** Gaya cepat & relatable (*Misteri Sci-Fi, Komedi Absurd, Plot Twist*) dengan pelacakan anti-duplikat permanen & auto-ideation AI bila stok bank konsep habis.
+  - **Standalone Arah 2 — Narator Orang Ketiga (`"Nyeritain Seseorang"`):** Gaya narator sinematik dengan latar dunia lebih luas (*Thriller Psikologis, Survival Laut/Waduk, Drama Karma, Misteri Profesi & Sejarah*) plus auto-generate konsep baru tanpa mengulang judul lama.
+  - **1 Naskah Series** (~1:20–1:50): Bisa dikirim **ber-Part bersambung** setiap 2 hari (`Part 1 -> Part 2 -> ...`) memakai teknik psikologi *Zeigarnik Open Loop & Cliffhanger*, atau **panjang utuh sekaligus** (`full_arc`). Setelah seluruh serial katalog tamat, sistem otomatis menciptakan Season baru tanpa berputar ke Season 1.
 - **Agent Script QA — 3 Hard Gates (`agents/script_qa.py`):** Menilai setiap naskah (35 Bahasa + 35 Hook/Alur/Durasi + 30 Sinematografi Visual, minimum lolos **`85/100`** + auto-rewrite maks 2 kali):
   1. **Hard Gate #1 (Bahasa & Anti-Gibberish):** Nol kata ngawur/typo/bocor bahasa asing, konsisten POV vs Narator.
   2. **Hard Gate #2 (Kebersihan TTS):** Normalisasi otomatis singkatan (`yg`, `dgn`, `tdk`, `gak`, `bgt`) dan simbol.

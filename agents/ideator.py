@@ -1,9 +1,13 @@
 import random
+import re
 from config import (
     STANDALONE_FORMAT_META,
     STANDALONE_FORMAT_NARRATOR,
     STANDALONE_FORMAT_POV,
+    VOICE_PRESETS,
 )
+from agents.history_manager import is_title_duplicate
+from agents.llm_client import LLMClient, find_text_glitches
 
 
 CONCEPT_POOL = [
@@ -243,30 +247,183 @@ CONCEPT_POOL = [
 ]
 
 
+_PROC_POV_SEEDS = (
+    ("Dika", "Jam Dinding Rumah Gue Jalan Mundur Tiap Malam", "Misteri Waktu / Rumah", "Setiap tengah malam jarum jam dinding kamar berputar mundur dan memanggil kejadian kemarin yang belum selesai."),
+    ("Farhan", "Kamera Bekas Pasar Loak Bisa Memfoto Masa Depan Lima Menit", "Thriller Sci-Fi", "Foto jepretan kamera tua selalu menunjukkan bahaya yang menimpa orang di depan lensa lima menit kemudian."),
+    ("Bella", "Semua Orang Lupa Nama Gue Setiap Matahari Terbit", "Drama Misteri / Plot Twist", "Setiap pagi sahabat dan keluargaku bangun tanpa ingat siapa gue kecuali satu orang asing di halte."),
+    ("Andre", "Kopi Buatan Gue Bikin Orang Bicara Jujur Tanpa Rem", "Komedi Absurd / Kantor", "Salah mencampur bubuk aneh, siapa pun yang meminum kopi racikan gue langsung membocorkan rahasia paling memalukan."),
+    ("Tania", "Nomor Kursi Bioskop yang Nggak Pernah Ada di Denah", "Horor Misteri", "Tiket nonton tengah malam menuntun gue duduk di baris M yang seharusnya tembok bata kosong."),
+    ("Gilang", "Suara Langkah Kaki Gue Terdengar dari Lantai Atas Kosong", "Thriller Psikologis", "Tiap kali gue menginjak ubin kamar, gema langkah kembar selalu menjawab persis satu detik setelahnya dari loteng terkunci."),
+    ("Nando", "Notifikasi Saldo Bank Bertambah Tiap Kali Gue Menolong Orang", "Drama Moral / Fantasi", "Ponsel usang gue menerima transfer uang nyata setiap berbuat baik tanpa ada pengirim yang terlacak."),
+    ("Salsa", "Resep Masakan Nenek Mengembalikan Ingatan yang Hilang", "Drama Menyentuh / Fantasi", "Semangkuk sup hangat dari catatan lama membuat kakek yang pikun mendadak mengingat rahasia keluarga."),
+    ("Yoga", "Peta Ponsel Selalu Mengarahkan Motor ke Alamat Misterius", "Thriller Aksi", "Setiap menyalakan navigasi rute pulang, garis biru peta berbelok memaksa masuk ke gudang pelabuhan tua."),
+    ("Reno", "Lagu di Earphone Gue Selalu Bocor Suara Masa Kecil", "Misteri Psikologis", "Tengah malam saat memutar musik santai, terselip rekaman suara anak kecil memanggil dari ruang bawah tanah."),
+)
+
+_PROC_NARRATOR_SEEDS = (
+    ("Pak Herman", "Penjaga Pintu Rel Tua yang Menghentikan Kereta Tengah Kabut", "Thriller Aksi / Survival", "Di pos penjagaan sunyi, Pak Herman melihat sinyal lampu kereta malam padahal jalur itu ditutup bertahun-tahun lalu."),
+    ("Sari", "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A", "Misteri Psikologis / Udara", "Sepanjang penerbangan melewati badai, tombol panggil penumpang terus menyala dari kursi kosong yang sabuknya terpasang rapi."),
+    ("Pak Wahyu", "Petugas Kebersihan Stadion yang Menemukan Ruang Loker Terkunci", "Horor Urban / Misteri", "Usai pertandingan malam berakhir, Pak Wahyu membersihkan lorong stadion namun menemukan ruang ganti tahun delapan puluhan menyala terang."),
+    ("Nadia", "Penerjemah Kaset Pita Tua yang Mendengar Suara Dirinya Sendiri", "Thriller Misteri / Audio", "Saat mendigitalkan kaset rekaman arsip lawas museum, Nadia kaget mendengar suara dirinya berteriak meminta tolong di pita itu."),
+    ("Haris", "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit", "Misteri Sci-Fi / Alam", "Tepat pukul dua pagi, puluhan satwa buas di kandang masing-masing berhenti bergerak dan kompak menatap ke satu arah."),
+    ("Bu Ratna", "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik", "Drama Misteri / Karma", "Setiap kali menjahit ulang kebaya warisan langka, Bu Ratna melihat bayangan pemilik aslinya memberi petunjuk keberadaan ahli waris."),
+    ("Ilham", "Montir Bengkel Pinggir Hutan yang Memperbaiki Mobil Tanpa Pengemudi", "Thriller Horor Urban", "Sebuah sedan klasik berhenti di depan bengkel pukul tiga pagi, tetapi kabin setirnya benar-benar kosong meski mesin menyala."),
+    ("Laras", "Jurnalis Desa Terpencil yang Menemukan Surat Kabar Terbit Besok", "Misteri Time Twist", "Di bawah pintu penginapan tua, Laras menemukan koran lokal berbau tinta segar dengan tanggal penerbitan hari esok."),
+    ("Pak Joko", "Nelayan Pulau Karang yang Menarik Jaring Berisi Kotak Besi Tersegel", "Survival Laut / Misteri", "Dari kedalaman selat sunyi, jaring Pak Joko mengangkat peti baja berdetak lambat yang berisi catatan pencarian dirinya sendiri."),
+    ("Dewi", "Pustakawan Arsip Malam dan Buku Kosong yang Menulis Sendiri", "Fantasi Misteri", "Setiap tengah malam di lantai tiga perpustakaan kota, tinta hitam muncul perlahan di halaman kosong mencatat nama pengunjung berikutnya."),
+)
+
+
 class IdeatorAgent:
-    """Karyawan AI: Creative Director (Memilih Ide Dual-Format Standalone: POV + Narator)"""
+    """Karyawan AI: Creative Director (Dual-Scope POV + Narator + Auto-Ideation Anti-Ulang Permanen)"""
 
-    def __init__(self):
+    def __init__(self, llm_client: LLMClient = None):
         self.role = "Creative Director & Trend Researcher"
+        self.llm = llm_client or LLMClient()
 
-    def _pick_from_pool(self, pool: list, sent_set: set, used_ids: set) -> dict:
-        fresh = [c for c in pool if c["id"] not in sent_set and c["id"] not in used_ids]
+    def _pick_fresh_from_pool(self, pool: list, sent_set: set, used_ids: set, seen_titles: list):
+        fresh = [
+            c for c in pool
+            if c["id"] not in sent_set
+            and c["id"] not in used_ids
+            and not is_title_duplicate(c["title"], seen_titles)
+        ]
         if fresh:
             return random.choice(fresh)
-        older = [c for c in pool if c["id"] not in used_ids]
-        if older:
-            return random.choice(older)
-        return random.choice(pool)
+        return None
 
-    def pick_standalone_ideas(self, count: int = 2, sent_ids: list = None, custom_topic: str = None) -> list:
+    def _generate_fresh_idea_via_ai(self, target_fmt: str, seen_titles: list, used_ids: set):
+        is_narrator = target_fmt == STANDALONE_FORMAT_NARRATOR
+        fmt_desc = (
+            "NARATOR ORANG KETIGA ('nyeritain seseorang': tokoh dewasa/profesi unik seperti penjaga pos, penyelam, koki, pilot, montir, peneliti; latar luas, thriller/survival/drama karma/misteri)"
+            if is_narrator
+            else "POV ORANG PERTAMA ('gue': cepat, imajinatif, plot twist, fantasi/sci-fi/komedi absurd/horor urban)"
+        )
+        avoid_ctx = ", ".join((seen_titles or [])[-35:])
+        prompt = (
+            f"Buat 1 KONSEP IDE CERITA PENDEK BARU yang sangat menarik & viral (durasi 1:20-1:50) untuk format:\n"
+            f"{fmt_desc}\n"
+            + (f"WAJIB 100% ORISINAL dan BERBEDA JAUH dari daftar judul yang pernah dibuat ini: {avoid_ctx}\n" if avoid_ctx else "")
+            + "Kembalikan HANYA JSON valid (strict ASCII Bahasa Indonesia untuk title/niche/premise/protagonist; Bahasa Inggris untuk visual_style & setting_hint):\n"
+            "{\"title\":\"...\",\"niche\":\"...\",\"premise\":\"...\",\"protagonist\":\"Nama, usia & peran singkat\","
+            "\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
+            "\"visual_style\":\"cinematic 3D animation style, vibrant atmospheric mood\","
+            "\"visual_concept\":\"1 kalimat konsep warna & gaya visual 9:16\","
+            "\"setting_hint\":\"english short scene setting description\"}"
+        )
+
+        def _validate_idea(data):
+            errs = []
+            title = str(data.get("title", "")).strip()
+            if not title or len(title.split()) < 4:
+                errs.append("judul terlalu pendek")
+            elif is_title_duplicate(title, seen_titles):
+                errs.append(f"judul terlalu mirip ide sebelumnya: '{title}'")
+            errs.extend(find_text_glitches(title, expected_lang="id"))
+            errs.extend(find_text_glitches(str(data.get("premise", "")), expected_lang="id"))
+            return errs
+
+        ai_res = self.llm.call_json(
+            prompt,
+            system_role="You are a viral YouTube Shorts creative director inventing completely original unrepeated story premises. Valid JSON only.",
+            task="ideator",
+            validate_fn=_validate_idea,
+            sanitize=False,
+        )
+        if not ai_res:
+            return None
+
+        title = str(ai_res["title"]).strip()
+        slug = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:26] or "cerita"
+        cand_id = f"ai_{target_fmt}_{slug}"
+        n = 1
+        while cand_id in used_ids:
+            n += 1
+            cand_id = f"ai_{target_fmt}_{slug}_{n}"
+
+        voice = ai_res.get("default_voice", "male_narrator" if is_narrator else "male_energetic")
+        if voice not in VOICE_PRESETS:
+            voice = "male_narrator" if is_narrator else "male_energetic"
+
+        return {
+            "id": cand_id,
+            "format": target_fmt,
+            "title": title,
+            "niche": str(ai_res.get("niche") or ("Thriller / Misteri" if is_narrator else "Fantasi / Plot Twist")).strip(),
+            "premise": str(ai_res.get("premise") or title).strip(),
+            "protagonist": str(ai_res.get("protagonist") or ("Ardi, 30yo investigator" if is_narrator else "Rama, 20yo young man")).strip(),
+            "setting_hint": str(ai_res.get("setting_hint") or "rainy evening Indonesian street corner").strip(),
+            "default_voice": voice,
+            "visual_style": str(ai_res.get("visual_style") or "cinematic stylized 3D animated film, dramatic rim light").strip(),
+            "visual_concept": str(ai_res.get("visual_concept") or f"Visual sinematik 9:16 tentang {title}.").strip(),
+            "is_auto_generated": True,
+        }
+
+    def _generate_procedural_idea(self, target_fmt: str, seen_titles: list, sent_set: set, used_ids: set) -> dict:
+        """Cadangan ide dinamis anti-ulang saat bank Vault habis dan AI sedang tidak tersedia."""
+        is_narrator = target_fmt == STANDALONE_FORMAT_NARRATOR
+        seeds = _PROC_NARRATOR_SEEDS if is_narrator else _PROC_POV_SEEDS
+
+        for idx, (lead, title, niche, premise) in enumerate(seeds, start=1):
+            pid = f"proc_{target_fmt}_{idx}"
+            if pid not in sent_set and pid not in used_ids and not is_title_duplicate(title, seen_titles):
+                return {
+                    "id": pid,
+                    "format": target_fmt,
+                    "title": title,
+                    "niche": niche,
+                    "premise": premise,
+                    "protagonist": lead,
+                    "default_voice": "male_narrator" if is_narrator else "male_energetic",
+                    "visual_style": "cinematic atmospheric 3D thriller animation, sharp contrast shadows" if is_narrator else "vibrant stylized 3D short film, dynamic rim lighting",
+                    "visual_concept": f"Konsep visual 9:16 tentang {title} dengan komposisi kontras dan ketegangan naik.",
+                    "is_auto_generated": True,
+                }
+
+        # Kombinatorik tak terbatas jika cadangan prosedural dasar terpakai semua
+        objects = ("Sinyal Radio", "Kunci Kuningan", "Peta Tua", "Catatan Harian", "Koper Besi", "Rekaman Kaset", "Kompas Perak", "Tiket Kuno")
+        places = ("Dermaga Kabut", "Gudang Garam", "Stasiun Selatan", "Hotel Tua", "Menara Air", "Jembatan Timur", "Bengkel Sunyi", "Terowongan Batu")
+        batch_num = len(sent_set) + len(used_ids) + 1
+        obj = objects[batch_num % len(objects)]
+        plc = places[(batch_num // len(objects)) % len(places)]
+        lead_choices = ("Arga", "Bram", "Citra", "Dani", "Eka", "Fajar", "Gita", "Hadi")
+        lead_pick = lead_choices[batch_num % len(lead_choices)]
+        if is_narrator:
+            title = f"{obj} dari {plc} Episode {batch_num}"
+            premise = f"Ketika menemukan {obj.lower()} di {plc.lower()}, {lead_pick} justru terseret konspirasi lama yang mengancam nyawa."
+        else:
+            title = f"Gue Menemukan {obj} di {plc} Ke-{batch_num}"
+            premise = f"Awalnya gue mengira {obj.lower()} di {plc.lower()} cuma barang rongsokan biasa sampai benda itu mengubah takdir."
+        return {
+            "id": f"proc_{target_fmt}_dyn_{batch_num}",
+            "format": target_fmt,
+            "title": title,
+            "niche": "Misteri Thriller / Twist",
+            "premise": premise,
+            "protagonist": lead_pick if not is_narrator else f"Pak {lead_pick}",
+            "default_voice": "male_narrator" if is_narrator else "male_energetic",
+            "visual_style": "cinematic stylized 3D suspense film, moody night contrast lighting",
+            "visual_concept": f"Visual sinematik 9:16 untuk {title} dengan pencahayaan kontras dramatis.",
+            "is_auto_generated": True,
+        }
+
+    def pick_standalone_ideas(
+        self,
+        count: int = 2,
+        sent_ids: list = None,
+        custom_topic: str = None,
+        sent_titles: list = None,
+        allow_ai: bool = True,
+    ) -> list:
         sent_set = set(sent_ids or [])
+        seen_titles = list(sent_titles or [])
 
         if custom_topic and custom_topic.strip():
             clean = custom_topic.strip()
             print(f"✨ [{self.role}]: Meracik {count} variasi dual-arah dari topik '{clean}'...", flush=True)
             angles = [
                 ("POV 'Gue' — Aksi & Twist Cepat", STANDALONE_FORMAT_POV, "male_energetic", "3D Pixar-style action cinema, dramatic lighting"),
-                ("Narator Sinematik — Drama & Thriller", STANDALONE_FORMAT_NARRATOR, "male_narrator", "cinematic thriller film look, moody shadows, wide atmospheric framing"),
+                ("Narator Sinematik — Drama & Thriller", STANDALONE_FORMAT_NARRATOR, "male_narrator", "cinematic thriller film look, moody shadows, atmospheric night mist"),
                 ("POV 'Gue' — Komedi Absurd & Kocak", STANDALONE_FORMAT_POV, "female_energetic", "bright 3D cartoon comedy, expressive faces"),
                 ("Narator Sinematik — Misteri & Karma", STANDALONE_FORMAT_NARRATOR, "female_expressive", "emotional modern anime cinema, warm and cool contrast lighting"),
             ]
@@ -275,11 +432,11 @@ class IdeatorAgent:
                 angle, fmt, voice, vstyle = angles[idx % len(angles)]
                 fmt_label = STANDALONE_FORMAT_META[fmt]["short_label"]
                 ideas.append({
-                    "id": f"custom_{fmt}_{idx + 1}",
+                    "id": f"custom_{fmt}_{len(sent_set) + idx + 1}",
                     "format": fmt,
                     "title": f"{clean} — {angle.split('—')[0].strip()}",
                     "niche": angle,
-                    "premise": f"Cerita short movie 1-2 menit ({fmt_label}) sudut pandang {angle} tentang: {clean}.",
+                    "premise": f"Cerita short movie 1:20-1:50 ({fmt_label}) sudut pandang {angle} tentang: {clean}.",
                     "default_voice": voice,
                     "visual_style": vstyle,
                     "visual_concept": f"Gaya {angle} konsisten 9:16 tentang {clean} dengan hook 3 detik kuat & transisi sinematik.",
@@ -293,25 +450,28 @@ class IdeatorAgent:
 
         chosen = []
         used_ids = set()
+        format_order = [STANDALONE_FORMAT_POV, STANDALONE_FORMAT_NARRATOR]
 
-        if count == 1:
-            picked = self._pick_from_pool(CONCEPT_POOL, sent_set, used_ids)
+        for idx in range(count):
+            target_fmt = format_order[idx % 2] if count > 1 else random.choice(format_order)
+            target_pool = pov_pool if target_fmt == STANDALONE_FORMAT_POV else narrator_pool
+            picked = self._pick_fresh_from_pool(target_pool, sent_set, used_ids, seen_titles)
+
+            if not picked:
+                print(f"💡 [{self.role}]: Stok bank konsep '{target_fmt}' sudah habis terpakai -> meracik konsep BARU anti-duplikat...", flush=True)
+                if allow_ai:
+                    picked = self._generate_fresh_idea_via_ai(target_fmt, seen_titles, used_ids)
+                if not picked:
+                    picked = self._generate_procedural_idea(target_fmt, seen_titles, sent_set, used_ids)
+
+            used_ids.add(picked["id"])
+            seen_titles.append(picked["title"])
             chosen.append(picked)
-        else:
-            # Bergantian Arah 1 (POV "Gue") dan Arah 2 (Narator "Nyeritain Seseorang")
-            format_order = [STANDALONE_FORMAT_POV, STANDALONE_FORMAT_NARRATOR]
-            for idx in range(count):
-                target_fmt = format_order[idx % 2]
-                target_pool = pov_pool if target_fmt == STANDALONE_FORMAT_POV else narrator_pool
-                if not target_pool:
-                    target_pool = CONCEPT_POOL
-                picked = self._pick_from_pool(target_pool, sent_set, used_ids)
-                used_ids.add(picked["id"])
-                chosen.append(picked)
 
-        print(f"🎬 [{self.role}]: Memilih {len(chosen)} konsep Standalone (Dual-Scope):", flush=True)
+        print(f"🎬 [{self.role}]: Memilih {len(chosen)} konsep Standalone segar (Dual-Scope Anti-Ulang):", flush=True)
         for i, idea in enumerate(chosen, start=1):
             fmt = idea.get("format", STANDALONE_FORMAT_POV)
             fmt_tag = STANDALONE_FORMAT_META.get(fmt, {}).get("short_label", fmt)
-            print(f"   {i}. [{fmt_tag}] {idea['title']} ({idea['niche']})", flush=True)
+            src_tag = "BARU/Auto" if idea.get("is_auto_generated") else "Vault Segar"
+            print(f"   {i}. [{fmt_tag} | {src_tag}] {idea['title']} ({idea['niche']})", flush=True)
         return chosen

@@ -63,7 +63,8 @@ def main():
         print(f"⏰ Jadwal pengiriman 2-harian aktif hari ini ({today_wib}, h+{days_diff})!", flush=True)
 
     llm_client = LLMClient()
-    ideator = IdeatorAgent()
+    allow_ai = not args.no_ai
+    ideator = IdeatorAgent(llm_client=llm_client)
     scriptwriter = ScriptwriterAgent(llm_client=llm_client)
     qa_agent = ScriptQAAgent(llm_client=llm_client)
     voice_agent = VoiceoverAgent()
@@ -77,6 +78,8 @@ def main():
         count=standalone_count,
         sent_ids=history_data.get("sent_ids", []),
         custom_topic=args.topic,
+        sent_titles=history_data.get("sent_titles", []),
+        allow_ai=allow_ai,
     )
 
     series_state = history_mgr.load_series_state() if include_series else None
@@ -101,7 +104,6 @@ def main():
 
     telegram.send_batch_summary(summary_items, wib_label)
 
-    allow_ai = not args.no_ai
     produced_standalone = []
     produced_series = None
     sent_ok_count = 0
@@ -176,7 +178,13 @@ def main():
     # Simpan histori standalone & majukan episode series bila sukses terkirim
     history_mgr.record_batch(history_data, produced_standalone, now_wib.date().isoformat())
     if produced_series and series_state:
-        history_mgr.advance_series_state(series_state, produced_series)
+        history_mgr.advance_series_state(
+            series_state,
+            produced_series,
+            sent_titles=history_data.get("sent_titles", []),
+            llm_client=llm_client,
+            allow_ai=allow_ai,
+        )
 
     print(f"\n🎉 SELESAI! {sent_ok_count}/{total_count} naskah lolos QA & audio MP3 terkirim ke Telegram!", flush=True)
 

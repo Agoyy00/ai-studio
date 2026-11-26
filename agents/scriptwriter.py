@@ -851,27 +851,31 @@ class ScriptwriterAgent:
                 "source": "Vault",
             }
 
-        # Fallback custom topic 12 adegan (~13-18 kata/adegan, 4-elemen sinematik)
+        # Fallback dinamis 12 adegan (~13-18 kata/adegan, 4-elemen sinematik) untuk custom topic atau ide baru anti-ulang
         topic_clean = re.sub(r"\s+", " ", str(idea.get("custom_topic") or title)).strip()
+        raw_lead = str(idea.get("protagonist") or "").split(",")[0].strip()
+        lead_safe = re.sub(r"[^a-zA-Z ]", "", raw_lead).strip()
         if is_narrator:
-            char_sheet = "Arif, 32yo Indonesian investigator, tousled dark hair, weathered dark trench coat"
+            lead_name = lead_safe or "Arif"
+            char_sheet = f"{lead_name}, 32yo Indonesian protagonist, tousled dark hair, weathered dark trench coat"
             env_key = "bedroom_thriller"
             beats = [
-                (f"Tak ada warga percaya ketika Arif melaporkan keanehan gila soal {topic_clean} tengah malam itu!", "halting stiffly in three-quarter stance beside doorway gripping rusted flashlight with alarmed expression", _CAMERA_SHOT_CYCLE[0]),
-                (f"Selama bertahun-tahun Arif bekerja sendirian, namun misteri {topic_clean} kali ini menembus batas nalar.", "leaning forward studying rain-streaked glass window with deep creased brows", _CAMERA_SHOT_CYCLE[1]),
-                (f"Di balik arsip lama kota, ia menemukan pola terlarang yang menghubungkan {topic_clean} dengan masa lalu.", "tilting head cautiously turning yellowed folder page beneath hanging metal lamp", _CAMERA_SHOT_CYCLE[2]),
+                (f"Tak ada warga percaya ketika {lead_name} melaporkan peristiwa aneh {topic_clean} tengah malam itu!", "halting stiffly in three-quarter stance beside doorway gripping rusted flashlight with alarmed expression", _CAMERA_SHOT_CYCLE[0]),
+                (f"Selama bertahun-tahun {lead_name} bekerja sendirian, namun fenomena {topic_clean} kali ini menembus batas nalar.", "leaning forward studying rain-streaked glass window with deep creased brows", _CAMERA_SHOT_CYCLE[1]),
+                (f"Di balik arsip lama kota, ia menemukan catatan terlarang yang menghubungkan {topic_clean} dengan masa lalu.", "tilting head cautiously turning yellowed folder page beneath hanging metal lamp", _CAMERA_SHOT_CYCLE[2]),
                 ("Tiba-tiba seluruh lampu gedung padam serentak... meninggalkan ruang arsip sempit dalam kegelapan pekat!", "freezing upright clutching desk edge with widened startled eyes in sudden blackness", _CAMERA_SHOT_CYCLE[3]),
                 ("Suara langkah sepatu berat terdengar mendekat pelan sebelum pintu baja terbanting terkunci rapat!", "crouching sharply behind heavy oak table looking tensely toward shut metal corridor", _CAMERA_SHOT_CYCLE[4]),
-                ("Dengan napas tertahan, Arif mengarahkan senter darurat menyapu sudut ruangan di balik tirai beludru.", "creeping sideways holding trembling light beam across dusty hanging curtain folds", _CAMERA_SHOT_CYCLE[5]),
-                (f"Di balik tirai tersembunyi brankas tua berisi berkas rahasia asli pencipta {topic_clean} sejak lama.", "kneeling awkwardly examining scratched steel lock panel with keen suspicious focus", _CAMERA_SHOT_CYCLE[6]),
+                (f"Dengan napas tertahan, {lead_name} mengarahkan senter darurat menyapu sudut ruangan di balik tirai beludru.", "creeping sideways holding trembling light beam across dusty hanging curtain folds", _CAMERA_SHOT_CYCLE[5]),
+                (f"Di balik tirai tersembunyi brankas tua berisi berkas penting asli di balik {topic_clean} sejak lama.", "kneeling awkwardly examining scratched steel lock panel with keen suspicious focus", _CAMERA_SHOT_CYCLE[6]),
                 (f"Ternyata dalang di balik {topic_clean} bukanlah orang asing... melainkan rekan kerjanya yang dikira hilang!", "recoiling back abruptly pointing sharp flashlight at shadowy traitor silhouette in doorway", _CAMERA_SHOT_CYCLE[7]),
-                ("Lawan langsung menerjang mencoba merebut berkas bukti sebelum Arif sempat menekan tombol alarm darurat!", "twisting swiftly sideways evading desperate lunge across scattering archival sheets", _CAMERA_SHOT_CYCLE[8]),
-                ("Tanpa ragu Arif melompat merebut dokumen utama lalu melesat menembus pintu kaca darurat!", "diving boldly forward clutching sealed folder while shattered window glass gleams bright", _CAMERA_SHOT_CYCLE[9]),
+                (f"Lawan langsung menerjang mencoba merebut berkas bukti sebelum {lead_name} sempat menekan tombol alarm darurat!", "twisting swiftly sideways evading desperate lunge across scattering archival sheets", _CAMERA_SHOT_CYCLE[8]),
+                (f"Tanpa ragu {lead_name} melompat merebut dokumen utama lalu melesat menembus pintu kaca darurat!", "diving boldly forward clutching sealed folder while shattered window glass gleams bright", _CAMERA_SHOT_CYCLE[9]),
                 ("Sirine polisi akhirnya meraung menyapu halaman saat fajar menyingsing menyelamatkan kebenaran yang lama tersembunyi.", "catching breath calmly over shoulder as morning red-blue patrol lights fill street", _CAMERA_SHOT_CYCLE[10]),
-                ("Kalau kalian berada di posisi Arif malam itu, masih berani membongkar rahasia berbahaya ini?", "gazing thoughtfully toward bright sunlit courtyard with firm resolute jawline", _CAMERA_SHOT_CYCLE[11]),
+                (f"Kalau kalian berada di posisi {lead_name} malam itu, masih berani membongkar rahasia berbahaya ini?", "gazing thoughtfully toward bright sunlit courtyard with firm resolute jawline", _CAMERA_SHOT_CYCLE[11]),
             ]
         else:
-            char_sheet = "Raka, 17yo Indonesian boy, messy black hair, dark charcoal hoodie, worn sneakers"
+            lead_name = lead_safe or "Raka"
+            char_sheet = f"{lead_name}, 17yo Indonesian teen, messy black hair, dark charcoal hoodie, worn sneakers"
             env_key = "school_aura"
             beats = [
                 (f"Semua orang di sekitar hidup biasa saja... tapi cuma gue yang mendadak kena kutukan aneh {topic_clean}!", "leaning back slightly looking startled beside bedroom mirror with parted lips", _CAMERA_SHOT_CYCLE[0]),
