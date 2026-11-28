@@ -140,9 +140,11 @@ def _inject_inline_cues(vo_clean: str, expr1: str, expr2: str, pose_expr: str) -
     if "[CUE" in vo_clean:
         return vo_clean
 
-    pose_short = " ".join(pose_expr.split()[:7])
-    cue1_body = f"EXPR: {expr1}, {pose_short}"
-    cue2_body = f"EXPR: {expr2}, lirikan/perubahan pose menanggapi klimaks kalimat"
+    d1 = EXPRESSION_DICTIONARY[expr1]
+    d2 = EXPRESSION_DICTIONARY[expr2]
+    pose_sentence = pose_expr.strip().rstrip(".!?")
+    cue1_body = f"EXPR: {expr1}, karakter bergerak {pose_sentence} sambil menampilkan {d1['eyes_brows'].rstrip('.').lower()}."
+    cue2_body = f"EXPR: {expr2}, {d2['eyes_brows'].rstrip('.')} dan {d2['head_hands'].rstrip('.').lower()}."
 
     # Cari titik belah kalimat paling natural untuk CUE 1: '.', '...', '—', ': ', atau koma tengah
     split_match = re.search(r"(\.{3}|—|[.!?](?=\s+[A-Za-z0-9'])|:\s+(?=\S)|,\s+(?=(?:tapi|namun|tetapi|lalu|terus|kemudian|saat|sampai|sedangkan|sebelum|malah|padahal)\b))", vo_clean, flags=re.IGNORECASE)
@@ -292,9 +294,12 @@ def _build_story_blueprint(
     main_objective: str = "",
     central_mystery: str = "",
     plot_progression: list = None,
+    protagonist_profile: dict = None,
+    ending_secret: dict = None,
+    scene_causal_chain: list = None,
     is_series: bool = False,
 ) -> dict:
-    """Susun peta cerita eksplisit: Objektif Utama, Misteri/Konflik Inti & Alur Plot 4 Babak."""
+    """Susun peta cerita eksplisit: Profil Tokoh, Rahasia & Petunjuk, Objektif, serta Rantai Sebab-Akibat."""
     def _clean_vo(idx: int) -> str:
         if 0 <= idx < len(scenes):
             return strip_speech_markers(scenes[idx].get("voiceover", ""))
@@ -303,10 +308,36 @@ def _build_story_blueprint(
     obj = (main_objective or premise or title).strip()
     mys = (central_mystery or _clean_vo(0) or premise).strip()
 
+    n = max(1, len(scenes))
+    prof = protagonist_profile if isinstance(protagonist_profile, dict) else {}
+    want_txt = str(prof.get("want") or obj).strip()
+    fear_txt = str(prof.get("fear") or f"Gagal mencapai tujuan utama dan menghadapi akibat terburuk dari: {mys}").strip()
+    stakes_txt = str(prof.get("stakes") or _clean_vo(min(2, n - 1)) or premise).strip()
+
+    sec = ending_secret if isinstance(ending_secret, dict) else {}
+    secret_txt = str(sec.get("secret") or _clean_vo(max(0, n - 2)) or mys).strip()
+    raw_clues = sec.get("planted_clues") if isinstance(sec.get("planted_clues"), list) else []
+    clues_list = [str(c).strip() for c in raw_clues if str(c).strip()]
+    if len(clues_list) < 2:
+        c1 = _clean_vo(min(1, n - 1)) or _clean_vo(0)
+        c2 = _clean_vo(min(4, n - 1)) or _clean_vo(min(2, n - 1))
+        if c1 and c1 not in clues_list:
+            clues_list.append(f"Adegan 2: {c1}")
+        if c2 and len(clues_list) < 2:
+            clues_list.append(f"Adegan 5: {c2}")
+
+    if isinstance(scene_causal_chain, list) and len(scene_causal_chain) >= min(3, n):
+        causal_chain = [str(c).strip() for c in scene_causal_chain if str(c).strip()]
+    else:
+        causal_chain = [
+            f"Adegan {i}: {_clean_vo(i - 1)}"
+            for i in range(1, n + 1)
+            if _clean_vo(i - 1)
+        ]
+
     if isinstance(plot_progression, list) and len(plot_progression) >= 4:
         steps = [str(s).strip() for s in plot_progression[:4] if str(s).strip()]
     else:
-        n = max(1, len(scenes))
         b1 = _clean_vo(min(1, n - 1)) or _clean_vo(0)
         b2 = _clean_vo(min(4, n - 1))
         b3 = _clean_vo(min(7, n - 1))
@@ -318,6 +349,16 @@ def _build_story_blueprint(
             f"**4. {'Klimaks & Cliffhanger' if is_series else 'Klimaks & Jawaban Misteri'} (Adegan 10–{n}):** {b4}",
         ]
     return {
+        "protagonist_profile": {
+            "want": want_txt,
+            "fear": fear_txt,
+            "stakes": stakes_txt,
+        },
+        "ending_secret": {
+            "secret": secret_txt,
+            "planted_clues": clues_list,
+        },
+        "scene_causal_chain": causal_chain,
         "main_objective": obj,
         "central_mystery": mys,
         "plot_progression": steps,
@@ -481,7 +522,7 @@ _CAMERA_SHOT_CYCLE = [
     "tight angled close-up",
     "low-angle dramatic tilt shot",
     "high-angle oblique shot",
-    "medium two-shot three-quarter frame",
+    "medium three-quarter reaction shot",
     "dynamic dutch-angle close-up",
     "low-angle heroic medium shot",
     "wide dynamic action panorama",
@@ -597,7 +638,7 @@ CURATED_STORY_VAULT = {
             ("Dan tepat pukul tujuh lewat empat, terdengar tiga ketukan pelan... dari dalam kamar mandi!", "freezing mid-step with arched shoulders listening closely toward faintly vibrating door", "low-angle dramatic tilt shot"),
             ("Darah gue langsung terasa beku! Padahal gue tinggal sendirian dan pintu depan masih terkunci rantai.", "clutching brass front door chain with shaking hand glancing wildly back into hallway", "dynamic dutch-angle close-up"),
             ("Detik jam menyentuh tujuh lewat lima... gagang pintu kamar mandi pelan-pelan berputar sendiri ke bawah!", "crouching stiffly behind wooden chair holding breath while fixing horrified stare forward", "ultra close-up on widening eyes"),
-            ("Ponsel gue menyala lagi memberi jalan keluar: 'Bagus nggak dibuka! Sekarang lari lewat tangga darurat, CEPAT!'", "snatching keys off table in three-quarter lunge as harsh red alert bathes sweating jawline", "medium two-shot three-quarter frame"),
+            ("Ponsel gue menyala lagi memberi jalan keluar: 'Bagus nggak dibuka! Sekarang lari lewat tangga darurat, CEPAT!'", "snatching keys off table in three-quarter lunge as harsh red alert bathes sweating jawline", "medium three-quarter reaction shot"),
             ("Supaya makhluk di dalam nggak sadar, gue mundur pelan menuju pintu keluar tanpa bersuara sedikit pun.", "creeping steadily backward in tight three-quarter angle gripping brass exit knob nervously", "high-angle oblique shot"),
             ("Tepat sebelum pintu tertutup, celah kamar mandi terbuka lebar... menampakkan sepasang mata merah menyala!", "flinging wooden door wide in sudden recoil as towering shadow leans out from bathroom", "over-the-shoulder intense standoff shot"),
             ("Gue membanting pintu kos agar bayangan itu terkurung, lalu akhirnya selamat melesat turun ke jalan ramai!", "bursting through sunlit street exit panting heavily glancing desperately back toward building", "wide dynamic action panorama"),
@@ -680,7 +721,7 @@ CURATED_STORY_VAULT = {
         "scenes": [
             ("CEO baru kantor gue super misterius... ternyata di balik jas mahalnya ada tiga kucing oren!", "peeking sideways around ajar oak door pressing hand over mouth in total comedic disbelief", "over-the-shoulder perspective shot"),
             ("Sebulan ini beliau nggak pernah rapat tatap muka kecuali lewat balik kaca ruangannya yang gelap.", "leaning sideways with coworkers whispering nervously outside frosted glass executive door", "wide three-quarter establishing shot"),
-            ("Semua karyawan dilarang keras masuk jam dua belas siang... katanya beliau lagi meditasi bisnis rahasia!", "hugging manila folder tightly in three-quarter walk checking wristwatch beside corridor", "medium two-shot three-quarter frame"),
+            ("Semua karyawan dilarang keras masuk jam dua belas siang... katanya beliau lagi meditasi bisnis rahasia!", "hugging manila folder tightly in three-quarter walk checking wristwatch beside corridor", "medium three-quarter reaction shot"),
             ("Tapi karena meja kerja gue persis sebelah pintu bos... tiap siang selalu tercium bau tuna bakar!", "tilting head suspiciously toward closed door sniffing air sharply beside lunchbox", "tight angled close-up"),
             ("Ditambah suara cakaran kardus aneh setiap kali klien besar baru selesai menelepon kantor!", "pressing ear cautiously forward near dark wooden door panels with widened curious eyes", "dynamic dutch-angle close-up"),
             ("Sore ini klien penting butuh tanda tangan darurat, sehingga gue nekat menerobos masuk tanpa mengetuk pintu!", "pushing heavy door quickly inward holding urgent clipboard in determined forward lean", "medium three-quarter tracking angle"),
@@ -753,7 +794,7 @@ CURATED_STORY_VAULT = {
             ("Bulu kuduk gue berdiri kaku saat memeriksa lebih dekat... wajah di foto jadul itu mirip teman sekelas!", "holding shaking light close to yellowed glass frame with horrified parted lips", "ultra close-up on widening eyes"),
             ("Semua murid di foto kelam itu punya ekspresi ketakutan persis sama supaya nggak ada yang berani pulang!", "stepping softly backward bumping dusty frame off hook with ragged nervous breaths", "high-angle oblique shot"),
             ("Mendadak lonceng sekolah kuno berdering nyaring dari ujung terowongan... diikuti langkah sepatu lari mengejar!", "whipping flashlight beam down misty colonnade spotting tall dark rushing silhouette", "wide dynamic action panorama"),
-            ("Demi menyelamatkan nyawa, gue melompat ke lift lalu menekan tombol tutup sekuatnya sampai jari memutih!", "jabbing control panel fiercely in desperate crouched lean while watching doorway gap", "medium two-shot three-quarter frame"),
+            ("Demi menyelamatkan nyawa, gue melompat ke lift lalu menekan tombol tutup sekuatnya sampai jari memutih!", "jabbing control panel fiercely in desperate crouched lean while watching doorway gap", "medium three-quarter reaction shot"),
             ("Pintu baja akhirnya terbanting menutup rapat tepat satu detik sebelum lengan hitam pucat meraih celah lift!", "collapsing breathless against cool steel rear wall eyes fixed on shut seam", "over-the-shoulder intense standoff shot"),
             ("Gue selamat sampai lobi, namun besok paginya tombol minus satu hilang bersih! Berani naik lift malam?", "glancing nervously backward inside normal sunny lobby adjusting heavy school backpack", "low-angle heroic medium shot"),
         ],
@@ -839,7 +880,7 @@ CURATED_STORY_VAULT = {
             ("Gue ketawa sinis mengira cuma jebakan konten iseng... lalu menekan tombol merahnya tanpa pikir panjang!", "smirking dryly tilting head aside casually jabbing protruding red glass button once", "medium three-quarter tracking angle"),
             ("Tiga detik kemudian mesin berbunyi TING... dan ponsel bergetar saldo masuk SATU MILIAR RUPIAH!", "staggering back clutching shaking phone in both palms with bulging wide unbelieving eyes", "dynamic dutch-angle close-up"),
             ("Namun pas melirik cermin wastafel, sehelai rambut di pelipis mendadak memutih perak sempurna!", "leaning abruptly over porcelain sink pinching sudden pale white strand with terrified fingers", "ultra close-up on widening eyes"),
-            ("Awalnya satu tahun terasa murah karena semua utang lunas dan ibu akhirnya berobat tanpa pusing biaya.", "gazing softly sideways toward framed smiling mother portrait beside crisp paid medical receipts", "medium two-shot three-quarter frame"),
+            ("Awalnya satu tahun terasa murah karena semua utang lunas dan ibu akhirnya berobat tanpa pusing biaya.", "gazing softly sideways toward framed smiling mother portrait beside crisp paid medical receipts", "medium three-quarter reaction shot"),
             ("Masalahnya kotak hitam ini nggak mau pergi... tiap malam suaranya menggoda tangan gue terus menekan!", "sitting hunched alone in midnight shadows staring helplessly at tempting red glow", "low-angle dramatic tilt shot"),
             ("Dalam sebulan gue menekan terlalu sering demi gaya hidup mewah tanpa pernah mengecek sisa waktu.", "loosening collar nervously pacing small dark room drenched in pale neon blue reflections", "wide dynamic action panorama"),
             ("Malam ini pas gue memberanikan diri memeriksa layar belakang... akhirnya terungkap: 'SISA WAKTU: TIGA TAHUN.'", "slumping stiffly backward against wooden chair grasping trembling edge over glowing red counter", "over-the-shoulder intense standoff shot"),
@@ -864,7 +905,7 @@ CURATED_STORY_VAULT = {
             ("Radio pantai putus tersambar petir... sementara motor pemutar lampu menara ikut mati membekukan sorot ke arah karang!", "spinning swiftly toward stalled lantern gear sparking wildly in shadowy upper chamber", "medium three-quarter tracking angle"),
             ("Jika cahaya tak segera ia belokkan ke selat dalam, kapal berhantu itu mengulang tabrakan maut seperti dulu!", "stepping briskly beneath locked colossal glass prism eyeing jammed gears in dread", "low-angle dramatic tilt shot"),
             ("Demi menuntaskan sumpahnya, Pak Darma mematikan listrik lalu memanjat gear menara menarik tuas besi dua ratus kilogram!", "straining hunched shoulders violently gripping rusted iron lever amidst showering sparks", "wide dynamic action panorama"),
-            ("Otot tangannya gemetar menahan badai demi memutar arah sorot lampu tunggal beberapa derajat ke alur aman!", "gritting teeth fiercely leaning entire bodyweight backward against groaning brass gear", "medium two-shot three-quarter frame"),
+            ("Otot tangannya gemetar menahan badai demi memutar arah sorot lampu tunggal beberapa derajat ke alur aman!", "gritting teeth fiercely leaning entire bodyweight backward against groaning brass gear", "medium three-quarter reaction shot"),
             ("Lima meter sebelum menyentuh karang, cahaya emas menembus selat... kapal berbelok selamat lalu lenyap ke kabut!", "shielding squinting eyes beside dazzling golden beam as spectral ship passes safely", "over-the-shoulder intense standoff shot"),
             ("Esok paginya di tangga batu tergeletak pelampung basah KM Nusantara bertuliskan pesan garam: 'Jalur aman, janjimu lunas.'", "kneeling gently along damp mossy stone steps touching weathered lifebuoy with quiet awe", "low-angle heroic medium shot"),
             ("Ternyata sinyal semalam memandu pelayaran terakhir kakaknya sampai tenang. Berani menjaga mercusuar sendirian tengah badai?", "gazing thoughtfully sideways over calm sunlit horizon beneath drifting morning sea mist", "ultra close-up on widening eyes"),
@@ -886,7 +927,7 @@ CURATED_STORY_VAULT = {
             ("Celakanya kereta ekspres penuh keluarga sudah melaju keluar bukit... mustahil sempat berhenti hanya lewat sinyal biasa!", "peering frantically through misty window seeing dark steam train barrel across valley", "wide dynamic action panorama"),
             ("Demi menghentikan waktu lagi sebelum kereta mencapai jurang, Pak Hendra memanjat balok menara menuju rantai pemberat utama!", "climbing steep dusty timber rafters briskly despite trembling knees in urgent lean", "low-angle dramatic tilt shot"),
             ("Dengan seluruh sisa tenaga, ia mencengkeram erat rantai besi berat meski telapak tangannya tergores keras!", "wrapping weathered bleeding arms around massive clanking iron chain straining backward fiercely", "medium three-quarter tracking angle"),
-            ("Roda kuningan menjerit memercikkan api biru... hingga jarum menit raksasa berhasil berhenti tepat di angka lima!", "clenching teeth fiercely holding locked bronze spokes amidst showering golden sparks", "medium two-shot three-quarter frame"),
+            ("Roda kuningan menjerit memercikkan api biru... hingga jarum menit raksasa berhasil berhenti tepat di angka lima!", "clenching teeth fiercely holding locked bronze spokes amidst showering golden sparks", "medium three-quarter reaction shot"),
             ("Sekejap asap dan roda kereta ikut membatu diam di rel, memberi waktu petugas menyalakan suar merah darurat!", "watching relieved worker race rapidly along frozen tracks lighting blazing red flares", "over-the-shoulder intense standoff shot"),
             ("Saat rantai dilepas dan waktu berjalan lagi, kereta akhirnya selamat berhenti tepat tiga meter sebelum bibir jurang!", "sagging peacefully onto wooden platform exhaling deep tearful relief watching train halt", "low-angle heroic medium shot"),
             ("Roda utama menara jam pun retak berhenti selamanya menebus satu penyelamatan terakhir. Layakkah pengorbanan Pak Hendra dikenang?", "gazing gently downward at grateful passengers smiling toward silent sunlit clock tower", "ultra close-up on widening eyes"),
@@ -908,7 +949,7 @@ CURATED_STORY_VAULT = {
             ("Di halaman gelap berdiri rumah hangus menghitam jelaga tanpa satu pun lampu menyala dari lantai bawah maupun atas.", "craning neck nervously upward stepping off scooter holding heavy taped parcel firmly", "low-angle dramatic tilt shot"),
             ("Baru saja Rian melangkah ke teras berdebu, terdengar ketukan tiga kali dari balik kaca jendela yang pecah!", "freezing dead upright shifting trembling helmet slowly toward shattered glass frame", "dynamic dutch-angle close-up"),
             ("Darah Rian serasa membeku saat pintu kayu lapuk berderit terbuka beberapa sentimeter menyisakan celah gelap!", "stepping half-pace backward clutching package near chest spotting pale still fingers", "ultra close-up on widening eyes"),
-            ("Meski gemetar ketakutan, ia tetap menuntaskan misinya meletakkan kotak kenangan itu rapi di depan pintu lalu mundur pelan.", "setting neat cardboard parcel down carefully in tense crouched retreat down mossy steps", "medium two-shot three-quarter frame"),
+            ("Meski gemetar ketakutan, ia tetap menuntaskan misinya meletakkan kotak kenangan itu rapi di depan pintu lalu mundur pelan.", "setting neat cardboard parcel down carefully in tense crouched retreat down mossy steps", "medium three-quarter reaction shot"),
             ("Tiba-tiba suara lirih menjawab tenang dari balik pintu: 'Akhirnya barang ayahku pulang... terima kasih sudah jujur mengantar.'", "spinning frantically backward climbing motorcycle seat with cold sweat streaking jawline", "over-the-shoulder intense standoff shot"),
             ("Saat menoleh terakhir, pintu rumah kembali tertutup rapat... namun amplop uang operasi terselip utuh di keranjang motor!", "staring amazed downward at neatly tied stack of banknotes inside wire basket", "wide dynamic action panorama"),
             ("Ternyata arwah pemilik rumah cuma menunggu barang terakhirnya kembali sebelum pergi tenang. Berani ambil orderan ini?", "speeding toward brightening dawn highway glancing uneasily inside curved side mirror", "low-angle heroic medium shot"),
@@ -930,7 +971,7 @@ CURATED_STORY_VAULT = {
             ("Namun subuh tadi ia terbangun kaget duduk tegak di kursi makan dengan jari penuh debu arang hitam!", "bolting awake abruptly in cold sweat gazing horrified at soot-stained trembling palms", "dynamic dutch-angle close-up"),
             ("Di atas meja tergeletak satu sketsa baru bergambar wajah suaminya sendiri, Bram, berdiri di dermaga berkabut!", "clutching table rim desperately with quivering parted lips tracing husband portrait", "ultra close-up on widening eyes"),
             ("Di sudut gambar tergores petunjuk penyelamatan: jam menara feri menunjuk tepat pukul tujuh lewat lima belas!", "leaning nose inches toward shaded background corner highlighting crisp painted clock hands", "medium three-quarter tracking angle"),
-            ("Saat mengecek kamar tidur kosong, pesan Bram masuk mengabarkan ia baru saja menaiki kapal feri pagi!", "bursting through sunlit hallway grabbing car keys frantically checking glowing phone alert", "medium two-shot three-quarter frame"),
+            ("Saat mengecek kamar tidur kosong, pesan Bram masuk mengabarkan ia baru saja menaiki kapal feri pagi!", "bursting through sunlit hallway grabbing car keys frantically checking glowing phone alert", "medium three-quarter reaction shot"),
             ("Demi menyelamatkan suaminya sebelum jam tujuh lima belas, Maya mengebut membelah kabut menuju dermaga utama!", "sprinting breathlessly along wet timber dock waving both arms wildly toward departing ferry", "wide dynamic action panorama"),
             ("Ia menarik paksa Bram turun dari dek... tepat lima menit sebelum mesin kapal mengalami kebocoran dan terbakar!", "clinging desperately onto shocked husband arm beside railing while ferry smoke erupts", "over-the-shoulder intense standoff shot"),
             ("Sketsa itu terbukti bukan kutukan pembawa maut, melainkan peringatan waktu untuk bertindak. Percaya firasat mimpi?", "holding husband hand calmly on clearing sunny boardwalk smiling tearfully at sea", "low-angle heroic medium shot"),
@@ -953,7 +994,7 @@ CURATED_STORY_VAULT = {
             ("Tiba-tiba pria di layar menempelkan wajahnya ke kaca pengawas... menunjuk depan sambil menyilangkan kedua tangan!", "leaning sharply forward grasping steel throttle grip watching figure warn wildly on camera", "medium three-quarter tracking angle"),
             ("Bagus tersentak paham: tanda silang tangan itu sinyal darurat teknisi supaya kereta langsung berhenti sekarang juga!", "gripping cab windshield frame tensely hitting high-beam spotlight toward black tunnel curves", "low-angle dramatic tilt shot"),
             ("Saat lampu sorot utama menembus tikungan gelap... tampak longsoran batu raksasa menutup penuh seluruh jalur rel!", "flinching back horrified as glaring halogen beams hit colossal collapsed boulder pile", "wide dynamic action panorama"),
-            ("Tanpa menunda sedetik pun, Bagus membanting tuas rem darurat sekuat tenaga hingga percikan api menerangi terowongan!", "throwing entire bodyweight backward across heavy brass brake lever amid fierce screeching sparks", "medium two-shot three-quarter frame"),
+            ("Tanpa menunda sedetik pun, Bagus membanting tuas rem darurat sekuat tenaga hingga percikan api menerangi terowongan!", "throwing entire bodyweight backward across heavy brass brake lever amid fierce screeching sparks", "medium three-quarter reaction shot"),
             ("Kereta berdecit hebat lalu berhenti aman tepat lima meter di depan dinding batu yang nyaris menghancurkan semua gerbong!", "exhaling sharply slumped over console watching dust settle along safe steel headlights", "over-the-shoulder intense standoff shot"),
             ("Saat polisi memeriksa gerbong delapan ruangannya tetap kosong... namun foto pos jaga terbukti wajah Pak Budi! Percaya arwah penjaga?", "standing quietly beside empty dark carriage along clearing dawn tracks glancing thoughtfully", "low-angle heroic medium shot"),
         ],
@@ -994,7 +1035,7 @@ CURATED_STORY_VAULT = {
             ("Demi melihat lukisan aslinya, Laras menyapu lapisan pernis cokelat tua di permukaan kanvas menggunakan pelarut khusus.", "guiding slender cotton swab delicately sideways over cracked amber paint under magnifying glass", "medium three-quarter tracking angle"),
             ("Begitu debu pernis di sudut kanan terangkat bersih, tangannya membeku melihat jari pucat mencengkeram bingkai dari dalam!", "halting motionless above canvas spotlight spotting pale gray layer beneath peeling varnish", "dynamic dutch-angle close-up"),
             ("Yakin sang pelukis sengaja melukis pesan darurat di bawah cat bangsawan, ia langsung menyalakan pemindai sinar X!", "leaning visor dangerously close gliding sleek X-ray scanner over cracked oil canvas", "ultra close-up on widening eyes"),
-            ("Layar laptop memutih menampilkan lapisan dasar mengejutkan: bukan potret indah, melainkan peta lorong rahasia gedung museum ini!", "leaning sharply sideways squinting intently at stark monochrome X-ray blueprint on screen", "medium two-shot three-quarter frame"),
+            ("Layar laptop memutih menampilkan lapisan dasar mengejutkan: bukan potret indah, melainkan peta lorong rahasia gedung museum ini!", "leaning sharply sideways squinting intently at stark monochrome X-ray blueprint on screen", "medium three-quarter reaction shot"),
             ("Di tengah sketsa ruang bawah tanah tertulis nama pelukis 1890 itu beserta tanda panah menuju ruang arsip barat!", "pointing quivering gloved finger directly at hidden stone corridor plan beneath painted portrait", "low-angle dramatic tilt shot"),
             ("Belum sempat menelepon kepala kurator, suara ketukan berirama terdengar persis dari balik dinding bata ruang kerjanya!", "whipping round rapidly gripping flashlight beam toward damp cracked stone museum wall", "high-angle oblique shot"),
             ("Mengikuti peta sinar X tadi, Laras menemukan bekas pintu batu kecil di balik rak yang sengaja disemen rapat!", "pulling rolling archival shelf aside exposing freshly cracked mortar behind dusty stone wall", "over-the-shoulder intense standoff shot"),
@@ -1018,7 +1059,7 @@ CURATED_STORY_VAULT = {
             ("Situasi makin kritis ketika lampu merah visor menyala tajam: selang udaranya terjepit balok, oksigen tinggal enam menit!", "widening frantic terrified eyes behind misting glass gauge flashing urgent red needle", "ultra close-up on widening eyes"),
             ("Karena radio mati total tanpa bantuan tim atas, satu-satunya cara bertahan hidup adalah memutus kawat pengikat itu sendiri.", "jerking hand desperately toward snapped dangling cord beside thigh sheath in dark water", "dynamic dutch-angle close-up"),
             ("Mengandalkan ketenangan dingin, ia mencabut pisau baja lalu menggesek sekuat tenaga belitan kawat di tengah lumpur pekat!", "crouching stubbornly across seabed sawing rusted wire fiercely amidst cloudy silt bursts", "medium three-quarter tracking angle"),
-            ("Di menit kedua terakhir, kawat paling tebal akhirnya putus tepat sebelum isi tabung udaranya habis tersedot!", "wrenching trapped backpack free in desperate upward kick leaving twisted iron cage", "medium two-shot three-quarter frame"),
+            ("Di menit kedua terakhir, kawat paling tebal akhirnya putus tepat sebelum isi tabung udaranya habis tersedot!", "wrenching trapped backpack free in desperate upward kick leaving twisted iron cage", "medium three-quarter reaction shot"),
             ("Getaran dentang lonceng kedua ternyata melepaskan kantong udara besar dari kubah menara menjadi pusaran gelembung naik ke atas!", "riding billowing silver bubble plume swiftly upward escaping dark looming ruins below", "wide dynamic action panorama"),
             ("Saat ditarik naik ke perahu dengan sisa oksigen satu persen, Arman segera menyerahkan foto lokasi kebocoran ke mandor!", "gasping greedily into crisp air leaning exhausted over inflatable rescue boat passing waterproof cam", "over-the-shoulder intense standoff shot"),
             ("Berkat fokus mencari jalan keluar dan kantong udara menara, nyawa dan bendungan terselamatkan! Masih tenang kalau sisa enam menit?", "sitting wrapped in foil emergency blanket staring quietly over calm glassy lake horizon", "low-angle heroic medium shot"),
@@ -1140,7 +1181,7 @@ SERIES_VAULT = {
                 ("Vina berteriak panik menunjuk tengah dada beliau karena kesadaran ayah dikendalikan kristal merah terkutuk!", "squinting sharply past father swinging blade locking focus on pulsing chest crystal", "over-the-shoulder perspective shot"),
                 ("Setiap tebasan pedang gelapnya membelah beton atap, tapi gue sadar nggak mungkin melawan ayah memakai kebencian!", "sliding rapidly aside ducking whistling dark blade smashing gravel concrete edge", "low-angle dramatic tilt shot"),
                 ("Saat beliau mengangkat tinggi pedang untuk tebasan terakhir... gue membuang pertahanan supaya bisa maju meluknya!", "lunging courageously straight forward spreading open arms right past deadly descending edge", "wide dynamic action panorama"),
-                ("Gue memeluk dadanya kuat-kuat membiarkan seluruh aura anti-materi menyentuh langsung kristal merah beracun itu!", "burying shoulder fiercely into cold dark plate clinging firmly despite burning impact", "medium two-shot three-quarter frame"),
+                ("Gue memeluk dadanya kuat-kuat membiarkan seluruh aura anti-materi menyentuh langsung kristal merah beracun itu!", "burying shoulder fiercely into armored father cold dark plate clinging firmly despite burning impact", "medium two-shot three-quarter frame"),
                 ("Energi hitam-emas di tubuh gue langsung menyedot paksa seluruh kutukan gelap keluar dari dalam dada beliau!", "clenching tight determined eyelids as blinding gold-black threads drain glowing crimson core", "tight angled close-up"),
                 ("Suara jeritan kutukan menggema membelah malam sebelum kristal merah itu hancur menjadi jutaan debu cahaya!", "flinching calmly back watching shattered crystal sparks dissolve into starry clear sky", "dynamic dutch-angle close-up"),
                 ("Seluruh armor hitam itu pelan-pelan luntur ke udara sehingga mata ayah kembali jernih sambil tersenyum lemah.", "supporting weak smiling father gently in relieved three-quarter embrace beneath soft moonlight", "high-angle oblique shot"),
@@ -1276,25 +1317,30 @@ class ScriptwriterAgent:
                 f"Tema: {title} ({niche}) — {premise}\n"
                 + (f"Hindari meniru cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
                 + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
-                + "ATURAN KETAT KEJELASAN OBJEKTIF, ALUR PLOT & ANTI PLOT-HOLE (WAJIB DIPAHAMI PENONTON):\n"
-                + "- Tentukan 'story_blueprint' lebih dulu: 'main_objective' (misi konkret tokoh), 'central_mystery' (pertanyaan inti cerita), & 4 langkah 'plot_progression' (Setup -> Clue/Hambatan -> Aksi Menuju Objektif -> Klimaks & Jawaban).\n"
-                + "- BABAK 1 (Adegan 1-3): Perkenalkan tokoh, konflik, & OBJEKTIF UTAMA dengan jelas. Semua benda/fakta/relasi kunci (mis. hubungan keluarga, catatan, alasan bahaya) WAJIB diperkenalkan di awal — DILARANG memunculkan fakta dadakan di adegan akhir!\n"
-                + "- BABAK 2-3 (Adegan 4-9): Setiap adegan wajib punya jembatan sebab-akibat ('karena', 'demi', 'agar', 'satu-satunya cara') menuju objektif melalui petunjuk konkret & rintangan yang terjelaskan.\n"
-                + "- BABAK 4 (Adegan 10-12): Tuntaskan objektif tokoh dan JAWAB misteri intinya lewat bukti nyata sebelum menutup dengan pertanyaan CTA.\n"
-                + "ATURAN KETAT VOICEOVER, AKTING MIKRO & SINEMATOGRAFI TERUKUR:\n"
+                + "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
+                + "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
+                + "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya di adegan awal/tengah).\n"
+                + "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
+                + "- 'main_objective', 'central_mystery', & 4 langkah 'plot_progression' (Setup -> Clue/Hambatan -> Aksi Menuju Objektif -> Klimaks & Jawaban).\n"
+                + "ATURAN CERITA (WAJIB DIPATUHI):\n"
+                + "- Setiap informasi WAJIB jelas dari mana tokoh mengetahuinya (sumber info terlihat/terdengar, jangan tahu tiba-tiba).\n"
+                + "- Tokoh bernama harus punya fungsi nyata; kalau tidak berfungsi, hapus.\n"
+                + "- Hubungan penting dikenalkan paling lambat Adegan 4 — DILARANG memunculkan fakta/relasi kunci dadakan di akhir!\n"
+                + "- Hook (Adegan 1) pendek, memancing tanya, TANPA membocorkan rahasia akhir.\n"
+                + "- VO tidak mengulang detail yang sudah cukup ditunjukkan visual.\n"
+                + "- Emosi ditunjukkan lewat pilihan atau tindakan spesifik (bukan sekadar menyebut kata emosi).\n"
+                + "- Akhiri dengan bukti nyata, gambar bermakna, atau pertanyaan CTA yang lahir dari cerita.\n"
+                + "ATURAN PRODUKSI & VOICEOVER:\n"
                 + pov_rule
-                + "2. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !).\n"
-                "3. Adegan 1 WAJIB hook 3 detik langsung masuk aksi/misteri. Total 180-220 kata.\n"
-                "4. WAJIB sisipkan minimal 2 penanda aksi/ekspresi inline `[CUE 1: ...]` dan `[CUE 2: EXPR: ...]` di DALAM 'voiceover' tepat pada kata pemicu (Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION).\n"
-                "5. Lengkapi 5 Lapisan TERUKUR per adegan:\n"
-                "   - 'acting_beats': 2-3 beat anatomi spesifik (bahu putar 15-25 deg 3/4 anti-kaku + mata/pupil/alis/bibir + gestur tangan + hold 0.3s).\n"
-                "   - 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (mis. 85mm + Slow push-in 12% Ease-in/out; dilarang shot sama berurutan).\n"
-                "   - 'env_specs' (aturan warna 60-30-10 desaturated 15%-30% + roughness baju 0.85-0.95, kulit 0.65-0.75, dinding 0.70-0.85, lantai 0.30-0.45 + Depth Fog 10%-18%), 'lighting_specs' (Ambient 18%-25% malam atau 65%-75% siang, Key 65%-75% sudut 45-60 deg, Rim 80%-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (Key-to-Fill 2:1 normal / 4:1 tegang, Shadow Density 75%-85% S-Curve, AO 65%-80%, Vignette 15%-20%, DoF 25%-40% di Close-Up), dan rangkuman 'lighting_props_env'.\n"
-                "   - 'sfx_beats' ('[rel:0.25] ...') dan 'transition_cut' (~80% Hard Cut di jeda napas / ~20% Whip Pan & Zoom Punch di puncak emosi).\n"
-                "6. Pilih 'mood_preset' ('misteri_malam' atau 'siang_komedi'), lock 'character_sheet', & tulis 'visual_prompt' 100% BAHASA INGGRIS (NO hex #RRGGBB di visual_prompt) mengikuti format: [Character sheet + 15-25 deg 3/4 micro-expression pose], [shot + lens + angle], [textured walls 0.75 & semi-reflective floor 0.35 + fog], [key light 70% 45-60 deg, 85% rim light color, ambient %, 4:1 or 2:1 soft shadows, 25-40% DoF], 3D stylized cinematic animation, vertical 9:16 portrait video.\n"
+                + "2. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !). Total 180-220 kata.\n"
+                "3. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN — TIDAK wajib bervariasi atau memakai semua jenis.\n"
+                "4. Two-shot HANYA boleh dipakai jika ada DUA subjek dalam adegan itu.\n"
+                "5. Setiap '[CUE ...]' wajib berisi aksi spesifik dan kalimat utuh (minimal 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION).\n"
+                "6. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu — JANGAN bawa detail cerita atau adegan lain! Sertakan character sheet + pose 15-25 deg 3/4 + shot/lens/angle + roughness (0.85/0.75/0.35) + key/rim light % + 2:1/4:1 shadows + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
+                "7. Lengkapi 5 Lapisan TERUKUR per adegan: 'acting_beats' (min 2 beat spesifik + hold 0.3s), 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', 'mood_preset' ('misteri_malam' atau 'siang_komedi'), dan lock 'character_sheet'.\n"
                 "Kembalikan HANYA JSON valid (strict ASCII):\n"
                 "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
-                "\"story_blueprint\":{\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Jawaban: ...\"]},"
+                "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Jawaban: ...\"]},"
                 "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
                 "\"voiceover\":\"Kalimat [CUE 1: EXPR: SUSPICIOUS, lirik ke pintu] lanjutan [CUE 2: EXPR: SHOCK, tersentak].\","
                 "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
@@ -1325,6 +1371,9 @@ class ScriptwriterAgent:
                     main_objective=ai_bp.get("main_objective", ""),
                     central_mystery=ai_bp.get("central_mystery", ""),
                     plot_progression=ai_bp.get("plot_progression"),
+                    protagonist_profile=ai_bp.get("protagonist_profile"),
+                    ending_secret=ai_bp.get("ending_secret"),
+                    scene_causal_chain=ai_bp.get("scene_causal_chain"),
                     is_series=False,
                 )
                 print(f"   ✅ Naskah Standalone AI selesai: '{final_title}' ({len(scenes)} adegan, {story_format}, mood={mood_key})", flush=True)
@@ -1504,15 +1553,21 @@ class ScriptwriterAgent:
                 f"{arc_instruction}\n"
                 f"Judul Serial: {title} ({niche})\n"
                 f"Story Bible Karakter Tetap: {char_bible}\n\n"
-                "ATURAN KETAT KEJELASAN ALUR, VO, AKTING MIKRO & SINEMATOGRAFI TERUKUR:\n"
-                "0. Tulis 'story_blueprint' ('main_objective', 'central_mystery', & 4 'plot_progression') dulu agar misi tokoh & jembatan sebab-akibat antar adegan selalu jelas.\n"
+                "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
+                "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
+                "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya).\n"
+                "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
+                "- 'main_objective', 'central_mystery', & 4 langkah 'plot_progression'.\n"
+                "ATURAN CERITA & PRODUKSI:\n"
+                "- Setiap informasi wajib jelas dari mana tokoh mengetahuinya; tokoh bernama harus punya fungsi; hubungan penting dikenalkan paling lambat Adegan 4.\n"
+                "- Hook pendek memancing tanya tanpa membocorkan rahasia akhir; VO tidak mengulang detail visual; emosi ditunjukkan lewat pilihan/tindakan spesifik.\n"
                 "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !).\n"
-                "2. WAJIB sisipkan minimal 2 tag inline `[CUE 1: ...]` dan `[CUE 2: EXPR: ...]` di DALAM 'voiceover' per adegan memakai Kamus Ekspresi: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION.\n"
-                "3. Sertakan 5 Lapisan TERUKUR per adegan: 'acting_beats' (bahu putar 15-25 deg 3/4 + anatomi mata/alis/mulut/tangan + hold 0.3s), 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (Ease-in/out; variasi anti-kembar), 'env_specs' (warna 60-30-10 desaturated 15%-30% + roughness baju 0.85-0.95, dinding 0.70-0.85, lantai 0.30-0.45 + Depth Fog 10%-18%), 'lighting_specs' (Ambient 18%-25%, Key 65%-75% 45-60 deg, Rim 80%-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (4:1 soft falloff / 2:1 normal, Shadow 75%-85% S-Curve, AO 65%-80%, Vignette 15%-20%, DoF 25%-40% di Close-Up), 'lighting_props_env', 'sfx_beats', 'transition_cut' (~80% Hard Cut / ~20% Zoom Punch), dan 'visual_prompt' 100% BAHASA INGGRIS (NO hex #RRGGBB) dengan parameter terukur + 3D stylized cinematic animation, vertical 9:16 portrait video.\n"
+                "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION).\n"
+                "3. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu (jangan bawa detail cerita/adegan lain), lengkap dengan 5 Lapisan TERUKUR: 'acting_beats', 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
                 "4. Adegan TERAKHIR wajib visual cliffhanger berdampak tinggi (ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n"
                 "Kembalikan HANYA JSON object valid:\n"
                 "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
-                "\"story_blueprint\":{\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Cliffhanger: ...\"]},"
+                "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Cliffhanger: ...\"]},"
                 "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
                 "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
                 "\"voiceover\":\"... [CUE 1: EXPR: SHOCK, ...] ... [CUE 2: EXPR: PANIC, ...].\","
@@ -1544,6 +1599,9 @@ class ScriptwriterAgent:
                     main_objective=ai_bp.get("main_objective", ""),
                     central_mystery=ai_bp.get("central_mystery", "") or str(ai_res.get("open_loop") or "").strip(),
                     plot_progression=ai_bp.get("plot_progression"),
+                    protagonist_profile=ai_bp.get("protagonist_profile"),
+                    ending_secret=ai_bp.get("ending_secret"),
+                    scene_causal_chain=ai_bp.get("scene_causal_chain"),
                     is_series=(not is_full_arc),
                 )
                 print(f"   ✅ Naskah Series AI selesai: '{full_title}' ({len(scenes)} adegan, mood={mood_key})", flush=True)

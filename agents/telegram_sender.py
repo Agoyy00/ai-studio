@@ -151,6 +151,16 @@ class TelegramSenderAgent:
                 f"- **🎯 Objektif Utama:** {blueprint.get('main_objective', premise)}",
                 f"- **🔎 Misteri / Konflik Inti:** {blueprint.get('central_mystery', hook_3s)}",
             ])
+            prof = blueprint.get("protagonist_profile") or {}
+            if prof:
+                md_lines.append(
+                    f"- **👤 Profil Tokoh (Mau / Takut / Taruhan):** "
+                    f"Mau: {prof.get('want', '-')} | Takut: {prof.get('fear', '-')} | Taruhan: {prof.get('stakes', '-')}"
+                )
+            sec = blueprint.get("ending_secret") or {}
+            if sec.get("secret"):
+                clues_joined = "; ".join(sec.get("planted_clues") or [])
+                md_lines.append(f"- **🗝️ Rahasia Akhir:** {sec.get('secret')} (Petunjuk: {clues_joined})")
             for step in blueprint.get("plot_progression", []):
                 md_lines.append(f"- {step}")
 

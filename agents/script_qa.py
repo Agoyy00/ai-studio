@@ -153,34 +153,50 @@ class ScriptQAAgent:
         return plan["word_count"], plan["est_total_duration_sec"]
 
     def _audit_language_with_llm(self, script_data: dict) -> list:
-        """Audit kata-per-kata via LLM pada temperature 0.2 untuk menangkap kata ngawur/rancu yang lolos regex."""
+        """Audit kata-per-kata bahasa Indonesia & 5 aturan cerita/produksi QA pada temperature 0.2."""
         scenes_vo = [
-            f"{sc.get('scene_id', i + 1)}. {strip_speech_markers(sc.get('voiceover', ''))}"
+            (
+                f"Adegan {sc.get('scene_id', i + 1)} | Shot: {sc.get('camera_shot', '-')} | "
+                f"VO: {strip_speech_markers(sc.get('voiceover', ''))} | "
+                f"Visual: {str(sc.get('visual_prompt', ''))[:160]}"
+            )
             for i, sc in enumerate(script_data.get("scenes", []))
         ]
         if not scenes_vo:
-            return ["Naskah kosong."]
+            return ["Adegan 1: Naskah kosong (\"\")."]
 
+        bp = script_data.get("story_blueprint") or {}
         audit_prompt = (
-            "Lakukan AUDIT KEWAJARAN BAHASA INDONESIA kata demi kata pada teks voiceover video pendek berikut.\n"
+            "Lakukan AUDIT KETAT Bahasa Indonesia & 5 Aturan Cerita/Produksi pada naskah berikut.\n"
             f"Judul: {script_data.get('title', '')}\n"
-            "Teks VO:\n" + "\n".join(scenes_vo) + "\n\n"
-            "Tugas ketat:\n"
-            "- Bahasa gaul wajar ('gue', 'lu', 'nggak', 'kaget', 'ngibrit', 'beneran') DIPERBOLEHKAN.\n"
-            "- Tandai HANYA jika ada kata typo parah, kata asing acak/gibberish tidak masuk akal (seperti 'fertig', 'duong', 'dapo', 'nija sadang'), atau kalimat rancu tidak bisa dimengerti.\n"
+            f"Blueprint: {bp}\n"
+            "Daftar Adegan:\n" + "\n".join(scenes_vo) + "\n\n"
+            "Periksa 6 poin berikut:\n"
+            "0. Bahasa Indonesia: gaul wajar ('gue', 'lu', 'nggak', 'kaget') BOLEH. Tandai hanya typo parah, kata asing/gibberish, atau kalimat rancu.\n"
+            "1. Ada informasi tanpa sumber (tokoh tiba-tiba tahu tanpa dijelaskan sumbernya)?\n"
+            "2. Twist akhir belum punya minimal 2 petunjuk yang ditanam sebelumnya?\n"
+            "3. Ada tokoh bernama tanpa fungsi nyata?\n"
+            "4. Ada teks isian, kalimat terpotong, atau sisa template?\n"
+            "5. Ada lokasi, cuaca, jumlah tokoh, atau shot (misal two-shot saat subjek tunggal) yang bertentangan?\n"
+            "WAJIB: Setiap temuan HARUS menyebut nomor adegan ('Adegan X') dan kutipan buktinya ('\"...\"')!\n"
             "Kembalikan JSON strictly:\n"
-            "{\"language_ok\": true, \"glitches_found\": []}"
+            "{\"language_ok\": true, \"qa_rules_ok\": true, \"glitches_found\": [], \"rule_violations\": []}"
         )
         res = self.llm.call_json(
             audit_prompt,
-            system_role="You are a strict Indonesian linguistic QA auditor. Reply strictly with valid JSON only.",
+            system_role="You are a strict Indonesian linguistic and story-continuity QA auditor. Cite scene numbers and exact quoted evidence for every issue. Reply strictly with valid JSON only.",
             task="script_qa",
             sanitize=False,
         )
-        if isinstance(res, dict) and res.get("language_ok") is False:
-            found = res.get("glitches_found") or ["kalimat rancu/tidak wajar terdeteksi oleh QA linguistik"]
-            return [f"Audit QA LLM: {'; '.join(str(x) for x in found[:4])}"]
-        return []
+        findings = []
+        if isinstance(res, dict):
+            if res.get("language_ok") is False:
+                found = res.get("glitches_found") or ["kalimat rancu/tidak wajar terdeteksi oleh QA linguistik"]
+                findings.extend(f"Audit QA Bahasa: {x}" for x in found[:4])
+            if res.get("qa_rules_ok") is False:
+                viols = res.get("rule_violations") or ["pelanggaran kontinuitas cerita/produksi tanpa kutipan"]
+                findings.extend(f"Audit QA Cerita/Produksi: {x}" for x in viols[:5])
+        return findings
 
     def evaluate(self, script_data: dict, run_llm_audit: bool = False) -> dict:
         """Menjalankan 4 Hard Gate & penilaian 100 poin (30 Bahasa + 30 Alur/Hook/Durasi + 25 Visual + 15 Sutradara/Akting)."""
@@ -282,10 +298,23 @@ class ScriptQAAgent:
         causal_hits = sum(1 for kw in causal_kws if kw in full_vo)
         bp = script_data.get("story_blueprint") or {}
         bp_steps = bp.get("plot_progression") or bp.get("plot_steps") or []
+        bp_prof = bp.get("protagonist_profile") or {}
+        bp_secret = bp.get("ending_secret") or {}
+        bp_clues = bp_secret.get("planted_clues") or []
         has_blueprint = bool(bp.get("main_objective")) and isinstance(bp_steps, list) and len(bp_steps) >= 3
+        has_prewrite = (
+            bool(bp_prof.get("want"))
+            and bool(bp_prof.get("fear"))
+            and bool(bp_prof.get("stakes"))
+            and bool(bp_secret.get("secret"))
+            and isinstance(bp_clues, list)
+            and len(bp_clues) >= 2
+        )
 
         if tension_hits >= 3 and causal_hits >= 3 and has_blueprint:
             story_score += 8
+            if not has_prewrite:
+                issues.append("story_blueprint belum lengkap (butuh profil tokoh want/fear/stakes & minimal 2 petunjuk twist).")
         elif tension_hits >= 2 and causal_hits >= 2:
             story_score += 6
             if not has_blueprint:
@@ -327,19 +356,38 @@ class ScriptQAAgent:
         light_ok = 0
         tex_ok = 0
         en_clean_ok = 0
-        shot_repeat_pairs = []
+        shot_repeat_runs = []
         prev_shot = None
+        prev_prev_shot = None
+        _TWO_SUBJECT_RE = re.compile(
+            r"\b(friend|friends|peer|peers|bullies|classmates|crowd|"
+            r"passersby|pharmacist|pedestrian|toddler|father|mother|stranger|villain|ally|partner|"
+            r"companion|opponent|cat|cats|dog|bulldog|silhouette|monster|dinosaur|vina|wardana|bram|dimas|"
+            r"couple|pair|people|students|boyfriend|two\s+people|two\s+subjects|"
+            r"with\s+(?:his|her|their|the|smiling|panicked|injured|shocked|frail)\s+\w+)\b",
+            re.IGNORECASE,
+        )
+        _TEMPLATE_RE = re.compile(r"(\{\{|\}\}|\bTODO\b|\bTBD\b|\bPLACEHOLDER\b|\[ISI\b|<ISI\b|\bLOREM IPSUM\b)", re.IGNORECASE)
 
         for idx, sc in enumerate(scenes, start=1):
+            raw_vo_clean = strip_speech_markers(sc.get("voiceover", "")).strip()
+            if _TEMPLATE_RE.search(raw_vo_clean) or _TEMPLATE_RE.search(str(sc.get("visual_prompt", ""))):
+                hg3_issues.append(f"Adegan {idx} masih mengandung teks isian/sisa template (\"{raw_vo_clean[:60]}\").")
+            if raw_vo_clean and (
+                not re.search(r"[.!?\"'—:]$", raw_vo_clean)
+                or re.search(r"\b(dan|yang|karena|tapi|di|ke|dari|untuk|agar)[.!?]?$", raw_vo_clean.lower())
+            ):
+                hg3_issues.append(f"Adegan {idx} kalimat VO tampak terpotong (\"{raw_vo_clean[-50:]}\").")
+
             vp = normalize_clean_text(sc.get("visual_prompt", ""))
             vp_low = vp.lower()
             if not vp or len(vp.split()) < 10:
-                hg3_issues.append(f"Prompt visual adegan {idx} terlalu pendek.")
+                hg3_issues.append(f"Adegan {idx} prompt visual terlalu pendek (\"{vp[:40]}\").")
                 continue
 
             en_glitches = find_text_glitches(vp, expected_lang="en")
             if en_glitches:
-                hg3_issues.append(f"Prompt visual adegan {idx} tidak bersih bahasa Inggris ({'; '.join(en_glitches)})")
+                hg3_issues.append(f"Adegan {idx} prompt visual tidak bersih bahasa Inggris ({'; '.join(en_glitches)})")
             else:
                 en_clean_ok += 1
 
@@ -349,27 +397,38 @@ class ScriptQAAgent:
             if any(pk in vp_low for pk in _POSE_KEYWORDS):
                 pose_ok += 1
             else:
-                hg3_issues.append(f"Adegan {idx} kurang deskripsi pose dinamis/ekspresi wajah.")
+                hg3_issues.append(f"Adegan {idx} kurang deskripsi pose dinamis/ekspresi wajah (\"{vp[:50]}\").")
 
             if any(lk in vp_low for lk in _LIGHTING_KEYWORDS):
                 light_ok += 1
             else:
-                hg3_issues.append(f"Adegan {idx} kurang arahan pencahayaan/rim light/kontras.")
+                hg3_issues.append(f"Adegan {idx} kurang arahan pencahayaan/rim light/kontras (\"{vp[:50]}\").")
 
             if any(tk in vp_low for tk in _TEXTURE_DEPTH_KEYWORDS):
                 tex_ok += 1
             else:
-                hg3_issues.append(f"Adegan {idx} kurang detail tekstur material atau kedalaman atmosfer.")
+                hg3_issues.append(f"Adegan {idx} kurang detail tekstur material atau kedalaman atmosfer (\"{vp[:50]}\").")
+
+            cam_shot_raw = str(sc.get("camera_shot", "")).strip()
+            if ("two-shot" in vp_low or "two shot" in vp_low or "two-shot" in cam_shot_raw.lower()):
+                beats_blob = " ".join(str(b) for b in (sc.get("acting_beats") or []))
+                subj_blob = f"{vp_low} {beats_blob.lower()}"
+                if not _TWO_SUBJECT_RE.search(subj_blob):
+                    hg3_issues.append(f"Adegan {idx} memakai two-shot padahal subjek tunggal (\"{cam_shot_raw or vp[:60]}\").")
+
+            if ("pouring rain" in vp_low or "rainstorm" in vp_low) and ("clear sunny" in vp_low or "bright sunlit" in vp_low):
+                hg3_issues.append(f"Adegan {idx} cuaca bertentangan dalam satu prompt (\"{vp[:70]}\").")
 
             shot_fam = classify_camera_shot(vp)
             if shot_fam == "unspecified":
-                hg3_issues.append(f"Adegan {idx} belum menyebut jenis shot/sudut kamera.")
-            elif prev_shot is not None and shot_fam == prev_shot:
-                shot_repeat_pairs.append(f"{idx - 1}-{idx} ({shot_fam})")
+                hg3_issues.append(f"Adegan {idx} belum menyebut jenis shot/sudut kamera (\"{cam_shot_raw or vp[:50]}\").")
+            elif prev_prev_shot is not None and prev_shot == shot_fam and prev_prev_shot == shot_fam:
+                shot_repeat_runs.append(f"{idx - 2}-{idx} ({shot_fam})")
+            prev_prev_shot = prev_shot
             prev_shot = shot_fam
 
-        if shot_repeat_pairs:
-            hg3_issues.append(f"Sudut kamera sama berturut-turut di adegan: {', '.join(shot_repeat_pairs[:4])}")
+        if shot_repeat_runs:
+            hg3_issues.append(f"Sudut kamera monoton 3+ adegan berturut-turut di adegan: {', '.join(shot_repeat_runs[:3])}")
 
         n_sc = max(1, len(scenes))
         visual_score = 0
@@ -377,7 +436,7 @@ class ScriptQAAgent:
         visual_score += int(round(3 * (char_consistent_count / n_sc)))
         visual_score += int(round(5 * (pose_ok / n_sc)))
         visual_score += int(round(5 * ((light_ok + tex_ok) / (2 * n_sc))))
-        visual_score += 5 if (not shot_repeat_pairs and en_clean_ok >= len(scenes) - 1) else 2
+        visual_score += 5 if (not shot_repeat_runs and en_clean_ok >= len(scenes) - 1) else 2
 
         hard_gate_visual = len(hg3_issues) == 0
         if hg3_issues:
@@ -402,7 +461,15 @@ class ScriptQAAgent:
             valid_expr = any(m.upper() in expr_keys for m in expr_matches)
 
             if len(cue_matches) >= 1 and (len(cue_matches) + len(expr_matches)) >= 2:
-                if not expr_matches or valid_expr or len(cue_matches) >= 2:
+                incomplete_cues = [
+                    cm for cm in cue_matches
+                    if len(re.sub(r"^\[CUE\s*\d*\s*:\s*", "", cm, flags=re.IGNORECASE).rstrip("]").split()) < 3
+                ]
+                if incomplete_cues:
+                    hg4_issues.append(
+                        f"Adegan {idx} memiliki cue belum berupa aksi spesifik/kalimat utuh (\"{incomplete_cues[0]}\")."
+                    )
+                elif not expr_matches or valid_expr or len(cue_matches) >= 2:
                     cue_ok += 1
                 else:
                     hg4_issues.append(f"Adegan {idx} memakai tag [EXPR] di luar kamus resmi.")
@@ -466,6 +533,9 @@ class ScriptQAAgent:
             final_score = min(68, raw_total)
         elif not hard_gate_visual or not hard_gate_director:
             final_score = min(84, raw_total)
+        elif issues:
+            # QA rule: jika ada 1 saja temuan gagal, jangan beri nilai 100
+            final_score = min(94, raw_total)
         else:
             final_score = min(100, max(0, raw_total))
 
@@ -576,11 +646,11 @@ class ScriptQAAgent:
                     f"Draf saat ini (JSON): {working.get('scenes', [])}\n\n"
                     "ATURAN MUTLAK KEJELASAN CERITA, BLUEPRINT SUTRADARA 5-LAPIS & SINEMATOGRAFI TERUKUR:\n"
                     f"1. Total 11-13 adegan, masing-masing VO bersih 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat). {pov_style_rule} Durasi total target 1:20-1:50.\n"
-                    "2. KEJELASAN OBJEKTIF & ANTI PLOT-HOLE: Buat 'story_blueprint' ('main_objective', 'central_mystery', & 4 'plot_progression'). Perkenalkan masalah & objektif tokoh di adegan 1-3, beri clue & jembatan sebab-akibat ('karena', 'demi', 'agar', 'supaya', 'satu-satunya cara') di adegan 4-9, lalu berikan penyelesaian & jawaban misteri secara eksplisit lewat bukti nyata di adegan 10-12.\n"
-                    f"3. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] visual/zoom/UI/aksi. Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] untuk Edge-TTS.\n"
+                    "2. KEJELASAN OBJEKTIF, PETUNJUK TWIST & ANTI PLOT-HOLE: Buat 'story_blueprint' berisi 'protagonist_profile' ('want', 'fear', 'stakes'), 'ending_secret' ('secret', minimal 2 'planted_clues'), 'scene_causal_chain', 'main_objective', 'central_mystery', & 4 'plot_progression'. Setiap info wajib jelas sumbernya; tokoh bernama harus berfungsi; hubungan penting dikenalkan maksimal Adegan 4; emosi lewat pilihan/tindakan.\n"
+                    f"3. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] berisi aksi spesifik & kalimat utuh. Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] dan TANPA kalimat terpotong/sisa template.\n"
                     "4. Field 'acting_beats' WAJIB list minimal 2 beat spesifik (bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + hold 0.3s).\n"
-                    "5. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (Ease-in/out), 'env_specs' (warna 60-30-10 & roughness 0.85/0.75/0.35), 'lighting_specs' (Ambient 18-25% malam / 65-75% siang, Key 65-75% 45-60 deg, Rim 80-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (2:1/4:1, Shadow 75-85%, AO 65-80%, Vignette 15-20%, DoF 25-40% Close-Up), 'lighting_props_env', 'sfx_beats', dan 'transition_cut' (~80% Hard Cut / ~20% Zoom Punch).\n"
-                    "6. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo, NO hex #RRGGBB!) memuat karakter sheet + pose 15-25 deg 3/4 + shot/lens/angle + material roughness + key/rim light % + ratio 2:1/4:1 + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
+                    "5. Pilih shot, ekspresi, & SFX SESUAI KEJADIAN (tidak wajib bervariasi), two-shot HANYA jika dua subjek. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', dan 'transition_cut'.\n"
+                    "6. Setiap 'visual_prompt' disusun HANYA dari lokasi, waktu, cuaca, tokoh, & properti adegan itu (jangan bawa detail adegan lain), 100% BAHASA INGGRIS (NO hex #RRGGBB!) + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
                     f"7. {series_rule}\n"
                     "Kembalikan HANYA JSON object dengan key 'mood_preset', 'hook_3s', 'visual_concept', 'story_blueprint', 'scenes'."
                 )
