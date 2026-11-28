@@ -136,6 +136,36 @@ def sanitize_script_payload(payload: dict) -> list:
         payload["character_sheet"] = cs
         issues.extend(f"character_sheet: {x}" for x in find_text_glitches(cs, expected_lang="en"))
 
+    if isinstance(payload.get("story_blueprint"), dict):
+        bp = payload["story_blueprint"]
+        for bp_k in ("main_objective", "central_mystery"):
+            if bp.get(bp_k):
+                val = normalize_clean_text(str(bp[bp_k]))
+                bp[bp_k] = val
+                issues.extend(f"story_blueprint.{bp_k}: {x}" for x in find_text_glitches(val, expected_lang="id"))
+        if isinstance(bp.get("plot_progression"), list):
+            clean_steps = []
+            for st_i, step in enumerate(bp["plot_progression"], start=1):
+                s_val = normalize_clean_text(str(step))
+                clean_steps.append(s_val)
+                issues.extend(f"story_blueprint.plot_{st_i}: {x}" for x in find_text_glitches(s_val, expected_lang="id"))
+            bp["plot_progression"] = clean_steps
+
+    bp = payload.get("story_blueprint")
+    if isinstance(bp, dict):
+        for bp_k in ("main_objective", "central_mystery"):
+            if bp.get(bp_k):
+                bp_v = normalize_clean_text(str(bp[bp_k]))
+                bp[bp_k] = bp_v
+                issues.extend(f"story_blueprint.{bp_k}: {x}" for x in find_text_glitches(bp_v, expected_lang="id"))
+        if isinstance(bp.get("plot_progression"), list):
+            cleaned_steps = []
+            for s_i, step_v in enumerate(bp["plot_progression"], start=1):
+                sv = normalize_clean_text(str(step_v))
+                cleaned_steps.append(sv)
+                issues.extend(f"story_blueprint.step{s_i}: {x}" for x in find_text_glitches(sv, expected_lang="id"))
+            bp["plot_progression"] = cleaned_steps
+
     if isinstance(payload.get("scenes"), list):
         for idx, sc in enumerate(payload["scenes"], start=1):
             if not isinstance(sc, dict):

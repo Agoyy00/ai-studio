@@ -143,6 +143,17 @@ class TelegramSenderAgent:
                 f"- **Cliffhanger Penutup:** *{cliff}*",
             ])
 
+        blueprint = script_data.get("story_blueprint") or {}
+        if blueprint:
+            md_lines.extend([
+                "",
+                "### Peta Cerita, Objektif & Alur Plot (Story Roadmap)",
+                f"- **🎯 Objektif Utama:** {blueprint.get('main_objective', premise)}",
+                f"- **🔎 Misteri / Konflik Inti:** {blueprint.get('central_mystery', hook_3s)}",
+            ])
+            for step in blueprint.get("plot_progression", []):
+                md_lines.append(f"- {step}")
+
         md_lines.extend([
             "",
             "### Full Voiceover Bersih (Siap Paste Edge-TTS / Subtitle)",
@@ -298,6 +309,12 @@ class TelegramSenderAgent:
             f"🎨 <b>KONSEP VISUAL VIDEO:</b>\n{html.escape(visual_concept)}\n",
             f"💡 <b>Premis:</b> {html.escape(premise)}",
         ]
+
+        blueprint = script_data.get("story_blueprint") or {}
+        if blueprint.get("main_objective"):
+            header.append(f"🎯 <b>Objektif Cerita:</b> {html.escape(str(blueprint['main_objective']))}")
+        if blueprint.get("central_mystery"):
+            header.append(f"🔎 <b>Misteri / Konflik Inti:</b> {html.escape(str(blueprint['central_mystery']))}")
 
         if is_series:
             psych = script_data.get("psychology_note", "")

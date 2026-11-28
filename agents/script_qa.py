@@ -230,10 +230,10 @@ class ScriptQAAgent:
             if tts_abbrev_hits > 5:
                 hard_gate_tts = False
 
-        # === BOBOT 2 (30 POIN): HOOK 3s (8) + DURASI & PACING 1:20-1:50 (12) + KONFLIK & CLIFFHANGER/CTA (10) ===
+        # === BOBOT 2 (30 POIN): HOOK 3s (6) + DURASI & PACING 1:20-1:50 (10) + OBJEKTIF & ALUR KAUSAL (8) + RESOLUSI/CLIFFHANGER (6) ===
         story_score = 0
 
-        # Hook 3 detik (8 poin)
+        # Hook 3 detik (6 poin)
         hook_text = strip_speech_markers(scenes[0].get("voiceover", "")) if scenes else ""
         weak_openers = ("halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang")
         hook_words = len(hook_text.split())
@@ -245,25 +245,25 @@ class ScriptQAAgent:
         )
         if hook_words >= 9 and not hook_text.lower().startswith(weak_openers):
             if any(w in hook_text.lower() for w in hook_signals):
-                story_score += 8
+                story_score += 6
             else:
-                story_score += 5
+                story_score += 3
                 issues.append("Hook Adegan 1 bisa lebih ekstrem agar menahan penonton di 3 detik pertama.")
         else:
-            story_score += 2
+            story_score += 1
             issues.append("Hook Adegan 1 terlalu lemah/klise.")
 
-        # Durasi 1:20-1:50 & pacing cepat (12 poin)
+        # Durasi 1:20-1:50 & pacing cepat (10 poin)
         if len(scenes) >= TARGET_MIN_SCENES and TARGET_MIN_DURATION_SEC <= est_sec <= TARGET_MAX_DURATION_SEC and words >= TARGET_MIN_WORDS:
-            story_score += 12
+            story_score += 10
         elif len(scenes) >= 9 and 72.0 <= est_sec <= 125.0 and words >= 145:
-            story_score += 8
+            story_score += 6
             issues.append(f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) perlu dioptimalkan ke 1:20-1:50 (80-115s, {TARGET_MIN_SCENES}+ adegan).")
         else:
-            story_score += 3
+            story_score += 2
             issues.append(f"Durasi di luar target 1:20-1:50 ({est_sec}s, {words} kata, {len(scenes)} adegan).")
 
-        # Eskalasi Ketegangan & Cliffhanger / CTA (10 poin)
+        # Eskalasi Ketegangan, Kejelasan Objektif & Alur Kausal (8 poin)
         tension_kws = (
             "tapi", "namun", "tiba-tiba", "mendadak", "panik", "rahasia", "gila",
             "ternyata", "kaget", "bahaya", "aneh", "kutukan", "meledak", "hancur",
@@ -273,31 +273,51 @@ class ScriptQAAgent:
             "badai", "jurang", "gemetar", "hantu", "bencana", "ledakan",
             "menjerit", "darurat", "terancam",
         )
+        causal_kws = (
+            "karena", "sebab", "demi", "agar", "supaya", "jika", "kalau",
+            "caranya", "satu-satunya", "misi", "tujuan", "tugas", "sumpah", "janji",
+            "padahal", "akibat", "buktinya", "catatan", "petunjuk", "ternyata", "akhirnya",
+        )
         tension_hits = sum(1 for kw in tension_kws if kw in full_vo)
-        if tension_hits >= 3:
-            story_score += 5
-        elif tension_hits >= 1:
-            story_score += 3
-            issues.append("Eskalasi ketegangan cerita masih terasa datar.")
-        else:
-            story_score += 1
-            issues.append("Kurang konflik bereskalasi.")
+        causal_hits = sum(1 for kw in causal_kws if kw in full_vo)
+        bp = script_data.get("story_blueprint") or {}
+        bp_steps = bp.get("plot_progression") or bp.get("plot_steps") or []
+        has_blueprint = bool(bp.get("main_objective")) and isinstance(bp_steps, list) and len(bp_steps) >= 3
 
+        if tension_hits >= 3 and causal_hits >= 3 and has_blueprint:
+            story_score += 8
+        elif tension_hits >= 2 and causal_hits >= 2:
+            story_score += 6
+            if not has_blueprint:
+                issues.append("Roadmap objektif/alur cerita (story_blueprint) belum eksplisit.")
+        elif tension_hits >= 1 or causal_hits >= 1:
+            story_score += 3
+            issues.append("Alur sebab-akibat atau kejelasan objektif menuju klimaks masih terasa datar.")
+        else:
+            issues.append("Cerita belum memiliki objektif utama, konflik bereskalasi, maupun jembatan alur yang jelas.")
+
+        # Resolusi Objektif / Misteri & Cliffhanger / CTA (6 poin)
         last_vo = strip_speech_markers(scenes[-1].get("voiceover", "")) if scenes else ""
         if is_series and series_format == "per_part":
             cliff_markers = ("part", "lanjut", "ternyata", "berdiri", "suara", "malah", "?", "—", "...", "season")
             if any(m in last_vo.lower() for m in cliff_markers):
-                story_score += 5
+                story_score += 6
             else:
-                story_score += 1
                 issues.append("Ending Series kurang menggantung (butuh cliffhanger tajam).")
         else:
             cta_markers = ("komentar", "komen", "menurut", "pilih", "berani", "kalian", "posisi", "pilihan", "percaya", "nggak")
-            if "?" in last_vo or any(w in last_vo.lower() for w in cta_markers):
-                story_score += 5
+            resolution_window = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[-3:]).lower()
+            has_resolution = any(
+                rw in resolution_window
+                for rw in ("ternyata", "terjawab", "terbukti", "berhasil", "selamat", "menemukan", "pesan", "membuktikan", "akhirnya", "mengerti", "sebenarnya")
+            )
+            if ("?" in last_vo or any(w in last_vo.lower() for w in cta_markers)) and has_resolution:
+                story_score += 6
+            elif "?" in last_vo or any(w in last_vo.lower() for w in cta_markers):
+                story_score += 3
+                issues.append("Bagian akhir butuh penyelesaian misteri/objektif yang lebih tuntas sebelum CTA.")
             else:
-                story_score += 2
-                issues.append("Ending belum memancing pertanyaan/komentar penonton.")
+                issues.append("Ending belum memberi jawaban tuntas & memancing komentar penonton.")
 
         # === BOBOT 3 (25 POIN) & HARD GATE #3: SINEMATOGRAFI PROMPT VISUAL (100% INGGRIS) ===
         hg3_issues = []
@@ -552,19 +572,21 @@ class ScriptQAAgent:
                     f"Preset Mood: {working.get('mood_preset', 'misteri_malam')}\n"
                     f"Character Sheet: {working.get('character_sheet', '')}\n"
                     f"Konsep Visual: {working.get('visual_concept', '')}\n"
+                    f"Roadmap Saat Ini: {working.get('story_blueprint', {})}\n"
                     f"Draf saat ini (JSON): {working.get('scenes', [])}\n\n"
-                    "ATURAN MUTLAK BLUEPRINT SUTRADARA 5-LAPIS & SINEMATOGRAFI TERUKUR:\n"
+                    "ATURAN MUTLAK KEJELASAN CERITA, BLUEPRINT SUTRADARA 5-LAPIS & SINEMATOGRAFI TERUKUR:\n"
                     f"1. Total 11-13 adegan, masing-masing VO bersih 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat). {pov_style_rule} Durasi total target 1:20-1:50.\n"
-                    f"2. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] visual/zoom/UI/aksi. Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] untuk Edge-TTS.\n"
-                    "3. Field 'acting_beats' WAJIB list minimal 2 beat spesifik (bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + hold 0.3s).\n"
-                    "4. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (Ease-in/out), 'env_specs' (warna 60-30-10 & roughness 0.85/0.75/0.35), 'lighting_specs' (Ambient 18-25% malam / 65-75% siang, Key 65-75% 45-60 deg, Rim 80-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (2:1/4:1, Shadow 75-85%, AO 65-80%, Vignette 15-20%, DoF 25-40% Close-Up), 'lighting_props_env', 'sfx_beats', dan 'transition_cut' (~80% Hard Cut / ~20% Zoom Punch).\n"
-                    "5. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo, NO hex #RRGGBB!) memuat karakter sheet + pose 15-25 deg 3/4 + shot/lens/angle + material roughness + key/rim light % + ratio 2:1/4:1 + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
-                    f"6. {series_rule}\n"
-                    "Kembalikan HANYA JSON object dengan key 'mood_preset', 'hook_3s', 'visual_concept', 'scenes'."
+                    "2. KEJELASAN OBJEKTIF & ANTI PLOT-HOLE: Buat 'story_blueprint' ('main_objective', 'central_mystery', & 4 'plot_progression'). Perkenalkan masalah & objektif tokoh di adegan 1-3, beri clue & jembatan sebab-akibat ('karena', 'demi', 'agar', 'supaya', 'satu-satunya cara') di adegan 4-9, lalu berikan penyelesaian & jawaban misteri secara eksplisit lewat bukti nyata di adegan 10-12.\n"
+                    f"3. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] visual/zoom/UI/aksi. Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] untuk Edge-TTS.\n"
+                    "4. Field 'acting_beats' WAJIB list minimal 2 beat spesifik (bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + hold 0.3s).\n"
+                    "5. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion' (Ease-in/out), 'env_specs' (warna 60-30-10 & roughness 0.85/0.75/0.35), 'lighting_specs' (Ambient 18-25% malam / 65-75% siang, Key 65-75% 45-60 deg, Rim 80-90% 0% tumpah wajah, Bloom <=25%), 'shadow_specs' (2:1/4:1, Shadow 75-85%, AO 65-80%, Vignette 15-20%, DoF 25-40% Close-Up), 'lighting_props_env', 'sfx_beats', dan 'transition_cut' (~80% Hard Cut / ~20% Zoom Punch).\n"
+                    "6. Setiap 'visual_prompt' 100% BAHASA INGGRIS (NO kata Indo, NO hex #RRGGBB!) memuat karakter sheet + pose 15-25 deg 3/4 + shot/lens/angle + material roughness + key/rim light % + ratio 2:1/4:1 + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
+                    f"7. {series_rule}\n"
+                    "Kembalikan HANYA JSON object dengan key 'mood_preset', 'hook_3s', 'visual_concept', 'story_blueprint', 'scenes'."
                 )
                 polished = self.llm.call_json(
                     polish_prompt,
-                    system_role="You are a strict director-level script doctor fixing Indonesian VO glitches, enforcing measurable 60-30-10 cinematography + 5-layer animation acting/cue blueprints, and upgrading visual prompts to 100% English 3D cinema prompts. Valid JSON only.",
+                    system_role="You are a strict director-level script doctor fixing Indonesian VO glitches, tightening narrative objective and causal plot clarity, enforcing measurable 60-30-10 cinematography + 5-layer animation acting/cue blueprints, and upgrading visual prompts to 100% English 3D cinema prompts. Valid JSON only.",
                     task="scriptwriter",
                 )
                 if not polished or not isinstance(polished.get("scenes"), list) or len(polished["scenes"]) < 9:
@@ -616,6 +638,15 @@ class ScriptQAAgent:
 
                 candidate = dict(working)
                 candidate["scenes"] = updated_scenes
+                if isinstance(polished.get("story_blueprint"), dict):
+                    bp_new = polished["story_blueprint"]
+                    bp_old = working.get("story_blueprint") or {}
+                    merged_bp = {
+                        "main_objective": bp_new.get("main_objective") or bp_old.get("main_objective", ""),
+                        "central_mystery": bp_new.get("central_mystery") or bp_old.get("central_mystery", ""),
+                        "plot_progression": bp_new.get("plot_progression") or bp_old.get("plot_progression", []),
+                    }
+                    candidate["story_blueprint"] = merged_bp
                 if polished.get("mood_preset") in MOOD_PRESETS:
                     candidate["mood_preset"] = polished["mood_preset"]
                 if polished.get("hook_3s"):

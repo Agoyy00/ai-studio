@@ -301,9 +301,10 @@ class IdeatorAgent:
         )
         avoid_ctx = ", ".join((seen_titles or [])[-35:])
         prompt = (
-            f"Buat 1 KONSEP IDE CERITA PENDEK BARU yang sangat menarik & viral (durasi 1:20-1:50) untuk format:\n"
+            f"Buat 1 KONSEP IDE CERITA PENDEK BARU yang sangat menarik, jelas alur sebab-akibatnya, & viral (durasi 1:20-1:50) untuk format:\n"
             f"{fmt_desc}\n"
             + (f"WAJIB 100% ORISINAL dan BERBEDA JAUH dari daftar judul yang pernah dibuat ini: {avoid_ctx}\n" if avoid_ctx else "")
+            + "Pastikan 'premise' secara eksplisit menjelaskan: (1) siapa tokohnya, (2) apa misteri/konfliknya, (3) apa OBJEKTIF/tujuan aksinya, dan (4) apa taruhan jika gagal.\n"
             + "Kembalikan HANYA JSON valid (strict ASCII Bahasa Indonesia untuk title/niche/premise/protagonist; Bahasa Inggris untuk visual_style & setting_hint):\n"
             "{\"title\":\"...\",\"niche\":\"...\",\"premise\":\"...\",\"protagonist\":\"Nama, usia & peran singkat\","
             "\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
