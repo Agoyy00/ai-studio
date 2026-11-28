@@ -312,6 +312,12 @@ class TelegramSenderAgent:
 
         blueprint = script_data.get("story_blueprint") or {}
         if blueprint.get("main_objective"):
+            header.append(f"🎯 <b>Objektif Cerita:</b> {html.escape(blueprint['main_objective'])}")
+        if blueprint.get("central_mystery"):
+            header.append(f"🔎 <b>Misteri / Inti:</b> {html.escape(blueprint['central_mystery'])}")
+
+        blueprint = script_data.get("story_blueprint") or {}
+        if blueprint.get("main_objective"):
             header.append(f"🎯 <b>Objektif Cerita:</b> {html.escape(str(blueprint['main_objective']))}")
         if blueprint.get("central_mystery"):
             header.append(f"🔎 <b>Misteri / Konflik Inti:</b> {html.escape(str(blueprint['central_mystery']))}")
