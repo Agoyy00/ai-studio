@@ -9,7 +9,9 @@
     "angka_umur",
     "restorator_lukisan_tua",
     "alarm_bahaya",
-    "mercusuar_terakhir"
+    "mercusuar_terakhir",
+    "kucing_bos",
+    "tukang_jam_stasiun"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -21,7 +23,9 @@
     "Angka Keberuntungan Gue Minus 999",
     "Rahasia Tersembunyi di Balik Lukisan Bangsawan 1890",
     "Jam Tangan Ini Bunyi Deket Orang yang Bakal Celaka",
-    "Penjaga Mercusuar yang Menjawab Sinyal Kapal Tenggelam 1994"
+    "Penjaga Mercusuar yang Menjawab Sinyal Kapal Tenggelam 1994",
+    "Bos Kantor Gue Ternyata Kucing Oren yang Menyamar",
+    "Pembuat Jam Tua yang Menunda Keberangkatan Terakhir"
   ],
   "last_sent_wib": "2026-11-28"
 }

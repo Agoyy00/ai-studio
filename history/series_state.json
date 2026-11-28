@@ -1,21 +1,20 @@
 {
-  "catalog_index": 0,
-  "series_id": "aura_nol_kronik",
-  "title": "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
-  "niche": "Serial Fantasi Misteri / Aksi",
-  "default_voice": "male_energetic",
-  "visual_style": "3D Pixar-meets-anime cinematic lighting, glowing holographic aura effects, expressive faces",
-  "character_bible": "Raka (17yo Indonesian boy, messy black hair, oversized white hoodie, dark cargo pants); Vina (sharp-eyed girl in purple bomber jacket, glowing cyan dagger); Principal Wardana (ominous tall man in dark suit with golden monocle)",
+  "catalog_index": 1,
+  "series_id": "kontrak_jam_tiga",
+  "title": "Aturan Terlarang Asrama Jam 03.00 Pagi",
+  "niche": "Serial Thriller Misteri / Psikologis",
+  "default_voice": "male_narrator",
+  "visual_style": "atmospheric dark anime film aesthetic, cold moonlight shadows, glowing red digital clock accents",
+  "character_bible": "Arga (college freshman, dark gray jacket, carrying a flashlight); Tari (smart female neighbor in yellow cardigan); Penjaga Koridor (tall faceless figure in tattered raincoat)",
   "total_planned_parts": 5,
-  "current_part": 5,
-  "story_summary": "[Part 1 - Pemilik Aura Nol: Rahasia di Bawah Sekolah]: Part 1 memperkenalkan Raka dan Vina, membangun dunia hantu sekolah, membuka konflik berkilat yang akan memicu nija drama sadang ke‑apa diri\n[Part 2 - Terowongan Rahasia di Bawah Gudang Sekolah]: Vina menyelamatkan Raka ke bunker rahasia di bawah sekolah dan membuktikan bahwa Pemilik Aura Nol pernah menghancurkan pasukan bayangan 20 tahun lalu.\n[Part 3 - Pengkhianatan di Balik Meja Kepala Sekolah]: Pak Wardana mengaku menjebak ayah Raka, memaksa Raka meledakkan Aura Anti-Materi pertama ke atap sementara gerbang langit terbuka.\n[Part 4 - Duel di Gerbang Langit & Pilihan Mustahil]: Raka menggabungkan aura biru Vina dan anti-materi untuk menutup gerbang langit, tetapi ksatria berarmor ayah Raka muncul.",
-  "open_loops": [
-    "Raka menemukan setengah gerbang yang mengeram mendadak, berlalu di antara suara aneh… ada 2 lembar tulisan misterius di kerang pintu.",
-    "Kenapa foto ayah Raka terpampang di daftar buronan laboratorium sekolah?",
-    "Apa maksud Kepala Sekolah gerbang Dewan Bayangan terbuka di atas atap?",
-    "Benarkah ayah Raka sudah berubah menjadi ksatria musuh bermata merah?"
+  "current_part": 1,
+  "story_summary": "",
+  "open_loops": [],
+  "last_cliffhanger": "",
+  "completed_series_ids": [
+    "aura_nol_kronik"
   ],
-  "last_cliffhanger": "Helm ksatria terbuka... wajah di baliknya persis wajah ayah Raka bermata merah menyala!",
-  "completed_series_ids": [],
-  "completed_series_titles": []
+  "completed_series_titles": [
+    "Pemilik Aura Nol: Rahasia di Bawah Sekolah"
+  ]
 }
