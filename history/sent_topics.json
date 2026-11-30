@@ -11,7 +11,9 @@
     "alarm_bahaya",
     "mercusuar_terakhir",
     "kucing_bos",
-    "tukang_jam_stasiun"
+    "tukang_jam_stasiun",
+    "bayangan_kabur",
+    "pelukis_wajah_asing"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -25,7 +27,9 @@
     "Jam Tangan Ini Bunyi Deket Orang yang Bakal Celaka",
     "Penjaga Mercusuar yang Menjawab Sinyal Kapal Tenggelam 1994",
     "Bos Kantor Gue Ternyata Kucing Oren yang Menyamar",
-    "Pembuat Jam Tua yang Menunda Keberangkatan Terakhir"
+    "Pembuat Jam Tua yang Menunda Keberangkatan Terakhir",
+    "Bayangan Gue Tiba-Tiba Kabur Ninggalin Badan Gue",
+    "Pelukis Pelabuhan yang Sketsanya Meramal Orang Hilang"
   ],
-  "last_sent_wib": "2026-11-28"
+  "last_sent_wib": "2026-11-30"
 }
