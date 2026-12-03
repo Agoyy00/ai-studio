@@ -13,7 +13,9 @@
     "kucing_bos",
     "tukang_jam_stasiun",
     "bayangan_kabur",
-    "pelukis_wajah_asing"
+    "pelukis_wajah_asing",
+    "waktu_berhenti",
+    "kurir_malam_alamat_kosong"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -29,7 +31,9 @@
     "Bos Kantor Gue Ternyata Kucing Oren yang Menyamar",
     "Pembuat Jam Tua yang Menunda Keberangkatan Terakhir",
     "Bayangan Gue Tiba-Tiba Kabur Ninggalin Badan Gue",
-    "Pelukis Pelabuhan yang Sketsanya Meramal Orang Hilang"
+    "Pelukis Pelabuhan yang Sketsanya Meramal Orang Hilang",
+    "Waktu Berhenti 10 Menit Setiap Gue Bersin",
+    "Kurir Shift Malam di Komplek Mati Nomor 13"
   ],
-  "last_sent_wib": "2026-11-30"
+  "last_sent_wib": "2026-12-04"
 }
