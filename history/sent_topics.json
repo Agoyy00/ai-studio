@@ -15,7 +15,9 @@
     "bayangan_kabur",
     "pelukis_wajah_asing",
     "waktu_berhenti",
-    "kurir_malam_alamat_kosong"
+    "kurir_malam_alamat_kosong",
+    "paket_jam_usia",
+    "penyelam_palung_gelap"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -33,7 +35,9 @@
     "Bayangan Gue Tiba-Tiba Kabur Ninggalin Badan Gue",
     "Pelukis Pelabuhan yang Sketsanya Meramal Orang Hilang",
     "Waktu Berhenti 10 Menit Setiap Gue Bersin",
-    "Kurir Shift Malam di Komplek Mati Nomor 13"
+    "Kurir Shift Malam di Komplek Mati Nomor 13",
+    "Paket Salah Alamat Berisi Penukar Usia Manusia",
+    "Penyelam Bendungan Tua dan Lonceng Desa Tenggelam"
   ],
-  "last_sent_wib": "2026-12-04"
+  "last_sent_wib": "2026-12-06"
 }
