@@ -14,6 +14,7 @@ except ImportError:
 from config import (
     AUDIO_DIR,
     EXPRESSION_DICTIONARY,
+    PAUSE_ACTION_BEAT,
     PAUSE_BEFORE_TWIST,
     PAUSE_CLAUSE_BREATH,
     PAUSE_COLON_REVEAL,
@@ -29,6 +30,16 @@ from config import (
     STANDALONE_FORMAT_POV,
     TONE_PROFILES,
     VOICE_PRESETS,
+)
+
+_SEQUENTIAL_ACTION_VERBS = (
+    "bangun", "berdiri", "duduk", "jongkok", "terbangun", "terjatuh", "tersentak",
+    "merapikan", "melambaikan", "melesat", "berlari", "melangkah", "mengambil",
+    "membuka", "menutup", "menoleh", "melirik", "menekan", "mencengkeram",
+    "mendorong", "membanting", "menyerahkan", "memegang", "menyodorkan",
+    "menunjuk", "mengangkat", "mundur", "maju", "memeluk", "mengintip",
+    "menarik", "melempar", "menggeser", "membungkuk", "menggeleng", "mengangguk",
+    "menyambar", "mengunci", "menyalakan", "memutar", "mengamati", "memeriksa",
 )
 
 _INTRO_FRAMING_CUES = (
@@ -82,19 +93,182 @@ def _fmt_timestamp_dec(sec: float) -> str:
     return f"{mins:02d}:{rem:04.1f}"
 
 
-def resync_director_timestamps(scene_dict: dict, scene_start: float, scene_dur: float) -> dict:
-    """Sinkronkan penanda waktu pada acting_beats dan sfx_beats ke timestamp real MP3."""
-    dur = max(1.0, float(scene_dur))
+def _clean_beat_text(beat_str: str) -> str:
+    txt = str(beat_str or "").strip()
+    txt = re.sub(r"\s*\[\+?(?:HOLD/)?DELAY[^\]]*\]", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"^Beat\s*\d+\s*(?:\([^)]+\))?\s*:\s*", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r"^Gerak\s*\d+\s*(?:\([^)]+\))?\s*(?:\[[^\]]+\]\s*)?:\s*", "", txt, flags=re.IGNORECASE)
+    txt = re.sub(r'^(?:Selaras\s+VO\s+"[^"]*"\s*->\s*)+', "", txt, flags=re.IGNORECASE)
+    return txt.strip()
 
-    raw_acting = scene_dict.get("acting_beats")
-    if isinstance(raw_acting, list) and raw_acting:
+
+def _format_vo_sync_line(timeline: list, inter_pause_after: float = 0.0) -> str:
+    """Bangun string VO bertanda waktu bicara + jeda/delay tepat menyamai timeline audio."""
+    parts = []
+    for item in timeline:
+        s_t = _fmt_timestamp_dec(item["speak_start"])
+        e_t = _fmt_timestamp_dec(item["speak_end"])
+        parts.append(f"[{s_t}–{e_t}] {item['vo_text']}")
+        d_after = float(item.get("delay_after", 0.0))
+        if d_after >= 0.05 and item["beat_index"] < len(timeline):
+            parts.append(f"[HOLD/DELAY {d_after:.2f}s]")
+    if inter_pause_after >= 0.05 and timeline:
+        parts.append(f"[DELAY ANTAR-ADEGAN {inter_pause_after:.2f}s]")
+    return " ".join(parts).strip()
+
+
+def build_scene_sync_timeline(
+    seg_timings: list,
+    acting_beats: list = None,
+    inter_pause_after: float = 0.0,
+) -> tuple:
+    """Bangun timeline sinkronisasi gerak <-> VO per ketukan beserta durasi hold/delay video."""
+    if not seg_timings:
+        return [], ""
+
+    scene_start = float(seg_timings[0].get("speak_start", 0.0))
+    raw_beats = list(acting_beats or [])
+    n_segs = len(seg_timings)
+    timeline = []
+
+    for idx, seg in enumerate(seg_timings):
+        is_last = idx == n_segs - 1
+        speak_s = float(seg.get("speak_start", scene_start))
+        speak_dur = max(0.2, float(seg.get("speak_dur", 0.8)))
+        speak_e = float(seg.get("speak_end", speak_s + speak_dur))
+        d_after = float(inter_pause_after if is_last else seg.get("pause_after", 0.0))
+        d_after = max(0.0, d_after)
+        delay_e = speak_e + d_after
+
+        visual_desc = ""
+        if raw_beats:
+            if len(raw_beats) >= n_segs:
+                visual_desc = _clean_beat_text(raw_beats[idx])
+            else:
+                mapped_i = min(len(raw_beats) - 1, int(idx * len(raw_beats) / max(1, n_segs)))
+                visual_desc = _clean_beat_text(raw_beats[mapped_i])
+        if not visual_desc:
+            visual_desc = f"Gerakan & ekspresi selaras ketukan kalimat: \"{seg.get('text', '')}\""
+
+        if is_last and d_after >= 0.05:
+            delay_dir = (
+                f"HOLD/TRANSISI akhir {d_after:.2f}s ({_fmt_timestamp_dec(speak_e)}–{_fmt_timestamp_dec(delay_e)}) "
+                "tepat menyamai jeda hening VO menuju adegan berikutnya."
+            )
+        elif d_after >= 0.05:
+            delay_dir = (
+                f"HOLD pose & ekspresi {d_after:.2f}s ({_fmt_timestamp_dec(speak_e)}–{_fmt_timestamp_dec(delay_e)}) "
+                "tepat menyamai jeda VO sebelum gerakan berikutnya mulai."
+            )
+        else:
+            delay_dir = "Lanjut mulus ke ketukan gerakan berikutnya tanpa jeda berhenti."
+
+        timeline.append({
+            "beat_index": idx + 1,
+            "vo_text": str(seg.get("text", "")).strip(),
+            "tone": str(seg.get("tone", "narration")),
+            "speak_start": round(speak_s, 2),
+            "speak_end": round(speak_e, 2),
+            "speak_dur": round(speak_dur, 2),
+            "delay_after": round(d_after, 2),
+            "delay_end": round(delay_e, 2),
+            "rel_start": round(max(0.0, speak_s - scene_start), 2),
+            "rel_end": round(max(0.0, delay_e - scene_start), 2),
+            "visual_action": visual_desc,
+            "delay_direction": delay_dir,
+        })
+
+    vo_sync_line = _format_vo_sync_line(timeline, inter_pause_after=inter_pause_after)
+    return timeline, vo_sync_line
+
+
+def resync_director_timestamps(
+    scene_dict: dict,
+    scene_start: float,
+    scene_dur: float,
+    seg_timings: list = None,
+    inter_pause_after: float = 0.0,
+) -> dict:
+    """Sinkronkan penanda waktu acting_beats, sync_timeline, dan sfx_beats ke timestamp real MP3."""
+    dur = max(1.0, float(scene_dur))
+    raw_acting = scene_dict.get("acting_beats") or []
+
+    timeline = None
+    vo_sync_line = ""
+    if isinstance(seg_timings, list) and seg_timings:
+        timeline, vo_sync_line = build_scene_sync_timeline(
+            seg_timings,
+            acting_beats=raw_acting,
+            inter_pause_after=inter_pause_after,
+        )
+        scene_dict["sync_timeline"] = timeline
+        scene_dict["vo_sync_cues"] = vo_sync_line
+        scene_dict["inter_pause_after"] = round(float(inter_pause_after), 2)
+
+    if timeline:
+        synced_acting = []
+        n_segs = len(timeline)
+        if isinstance(raw_acting, list) and len(raw_acting) >= 2 and n_segs == 1:
+            # 1 segmen ucapan tetap dibagi >= 2 visual beat mikro + info jeda transisi akhir
+            n_b = len(raw_acting)
+            for idx, item in enumerate(raw_acting):
+                rel_s = round((idx / float(n_b)) * dur, 1)
+                rel_e = round(((idx + 1) / float(n_b)) * dur, 1)
+                txt = re.sub(r"\s*\[\+?(?:HOLD/)?DELAY[^\]]*\]", "", str(item)).strip()
+                txt = re.sub(
+                    r"\(\s*\d+(?:\.\d+)?s\s*[-–]\s*(?:\d+(?:\.\d+)?s|end)\s*\)",
+                    f"({rel_s:.1f}s–{rel_e:.1f}s)",
+                    txt,
+                    count=1,
+                )
+                d_end = float(inter_pause_after or 0.0)
+                if idx == n_b - 1 and d_end >= 0.05:
+                    txt = f"{txt} [+DELAY transisi VO {d_end:.2f}s]"
+                synced_acting.append(txt)
+        elif isinstance(raw_acting, list) and len(raw_acting) >= n_segs and n_segs >= 2:
+            for idx, item in enumerate(raw_acting):
+                t_item = timeline[min(idx, n_segs - 1)]
+                rel_s = t_item["rel_start"]
+                rel_speak_e = round(rel_s + t_item["speak_dur"], 1)
+                txt = re.sub(r"\s*\[\+?(?:HOLD/)?DELAY[^\]]*\]", "", str(item)).strip()
+                txt = re.sub(
+                    r"\(\s*\d+(?:\.\d+)?s\s*[-–]\s*(?:\d+(?:\.\d+)?s|end)\s*\)",
+                    f"({rel_s:.1f}s–{rel_speak_e:.1f}s)",
+                    txt,
+                    count=1,
+                )
+                d_sec = float(t_item["delay_after"])
+                if d_sec >= 0.05 and idx < n_segs - 1:
+                    txt = f"{txt} [+HOLD/DELAY VO {d_sec:.2f}s -> {t_item['rel_end']:.1f}s]"
+                elif idx == n_segs - 1 and d_sec >= 0.05:
+                    txt = f"{txt} [+DELAY transisi VO {d_sec:.2f}s]"
+                synced_acting.append(txt)
+        else:
+            # Bangun 1 beat per segmen/gerakan VO + pertahankan detail anatomi dari raw_acting
+            base_anatomy = _clean_beat_text(raw_acting[0]) if raw_acting else "Bahu berputar 15-25 derajat (pose 3/4), mata fokus mengikuti aksi."
+            end_anatomy = _clean_beat_text(raw_acting[-1]) if len(raw_acting) > 1 else base_anatomy
+            for idx, t_item in enumerate(timeline):
+                rel_s = t_item["rel_start"]
+                rel_speak_e = round(rel_s + t_item["speak_dur"], 1)
+                d_sec = float(t_item["delay_after"])
+                is_last = idx == n_segs - 1
+                anat = end_anatomy if (is_last and idx > 0) else base_anatomy
+                delay_note = (
+                    f" [+HOLD/DELAY VO {d_sec:.2f}s tahan pose hingga {t_item['rel_end']:.1f}s]"
+                    if d_sec >= 0.05 and not is_last
+                    else (f" [+DELAY transisi VO {d_sec:.2f}s]" if d_sec >= 0.05 else "")
+                )
+                synced_acting.append(
+                    f"Gerak {idx + 1} ({rel_s:.1f}s–{rel_speak_e:.1f}s): Selaras VO \"{t_item['vo_text']}\" -> {anat}{delay_note}"
+                )
+        scene_dict["acting_beats"] = synced_acting
+    elif isinstance(raw_acting, list) and raw_acting:
         synced_acting = []
         n = len(raw_acting)
         for i, item in enumerate(raw_acting):
             rel_s = round((i / float(n)) * dur, 1)
             rel_e = round(((i + 1) / float(n)) * dur, 1)
             txt = str(item)
-            # Perbarui rentang relatif bila memakai pola Beat X (0.0s-2.0s)
             txt = re.sub(
                 r"\(\s*\d+(?:\.\d+)?s\s*[-–]\s*(?:\d+(?:\.\d+)?s|end)\s*\)",
                 f"({rel_s:.1f}s–{rel_e:.1f}s)",
@@ -104,8 +278,10 @@ def resync_director_timestamps(scene_dict: dict, scene_start: float, scene_dur: 
             synced_acting.append(txt)
         scene_dict["acting_beats"] = synced_acting
 
-    raw_sfx = scene_dict.get("sfx_beats")
+    raw_sfx = scene_dict.get("_sfx_template") or scene_dict.get("sfx_beats")
     if isinstance(raw_sfx, list) and raw_sfx:
+        if any(isinstance(x, dict) or str(x).startswith("[rel:") for x in raw_sfx):
+            scene_dict["_sfx_template"] = list(raw_sfx)
         synced_sfx = []
         n = len(raw_sfx)
         for i, item in enumerate(raw_sfx):
@@ -118,7 +294,12 @@ def resync_director_timestamps(scene_dict: dict, scene_start: float, scene_dur: 
                 txt = str(item)
                 m = re.match(r"^\[rel:(\d+(?:\.\d+)?)\]\s*(.+)$", txt)
                 if m:
-                    offset = max(0.0, min(dur - 0.1, float(m.group(1)) * dur))
+                    rel_ratio = float(m.group(1))
+                    offset = max(0.0, min(dur - 0.1, rel_ratio * dur))
+                    if timeline and len(timeline) >= 2 and i == 1:
+                        # Sinkronkan SFX aksi utama ke tengah ketukan gerakan aktif
+                        mid_t = timeline[min(1, len(timeline) - 1)]
+                        offset = max(0.0, min(dur - 0.1, float(mid_t["rel_start"])))
                     synced_sfx.append(f"`{_fmt_timestamp_dec(scene_start + offset)}` — {m.group(2).strip()}")
                 else:
                     synced_sfx.append(txt)
@@ -178,8 +359,34 @@ def _classify_clause_tone(clause: str, base_tone: str, is_last_scene: bool, is_l
     return base_tone
 
 
+def _split_sequential_actions(clause: str, pause_sec: float) -> list:
+    """Pecah rangkaian gerakan berurutan ('bangun, merapikan jaket, lalu berlari') agar tiap gerak punya delay sinkron."""
+    cleaned = clause.strip()
+    if not cleaned:
+        return []
+
+    # 1. Sambungan aksi eksplisit berurutan: ", lalu ", ", terus ", ", kemudian ", ", sambil ", " lalu "
+    seq_conn_pat = r"(?:,\s*(?=(?:lalu|terus|kemudian|sambil|sebelum)\b)|\s+(?=(?:lalu|kemudian)\s+[a-zA-Z]))"
+    parts = re.split(seq_conn_pat, cleaned, maxsplit=1, flags=re.IGNORECASE)
+    if len(parts) == 2:
+        left, right = parts[0].strip(), parts[1].strip()
+        if len(left.split()) >= 2 and len(right.split()) >= 2:
+            left_out = left + ("," if not left.endswith((",", ".", "!", "?", ":", ";")) and "," in cleaned[: len(left) + 2] else "")
+            return _split_sequential_actions(left_out, PAUSE_ACTION_BEAT) + _split_sequential_actions(right, pause_sec)
+
+    # 2. Koma yang diikuti kata kerja aksi fisik nyata (merapikan jaket, melambaikan tangan, ...)
+    verb_pat = r",\s+(?=(?:" + "|".join(_SEQUENTIAL_ACTION_VERBS) + r")\b)"
+    v_parts = re.split(verb_pat, cleaned, maxsplit=1, flags=re.IGNORECASE)
+    if len(v_parts) == 2:
+        left, right = v_parts[0].strip(), v_parts[1].strip()
+        if len(left.split()) >= 2 and len(right.split()) >= 2:
+            return _split_sequential_actions(left + ",", PAUSE_ACTION_BEAT) + _split_sequential_actions(right, pause_sec)
+
+    return [(cleaned, pause_sec)]
+
+
 def _split_long_contrast_clause(clause: str, pause_sec: float) -> list:
-    """Pecah klausa panjang pada pembuka konteks, titik dua reveal, atau konjungsi kontras agar napas natural."""
+    """Pecah klausa panjang/aksi berurutan pada titik dua, konjungsi kontras, pembuka konteks, atau rangkaian aksi."""
     # 1. Penekanan titik dua ':' sebelum pengungkapan pesan / fakta (bukan jam 07:05)
     colon_m = re.match(r"^([^:]{10,}?):\s+(?!\d)(.{10,})$", clause)
     if colon_m:
@@ -190,7 +397,7 @@ def _split_long_contrast_clause(clause: str, pause_sec: float) -> list:
 
     words = clause.split()
     if len(words) < 12:
-        return [(clause, pause_sec)]
+        return _split_sequential_actions(clause, pause_sec)
 
     # 2. Koma sebelum konjungsi kontras ('tapi', 'namun', 'ternyata', dll.)
     conj_pat = r",\s+(?=(?:" + "|".join(_CONTRAST_CONJUNCTIONS) + r")\b)"
@@ -198,7 +405,7 @@ def _split_long_contrast_clause(clause: str, pause_sec: float) -> list:
     if len(parts) == 2:
         left, right = parts[0].strip(), parts[1].strip()
         if len(left.split()) >= 4 and len(right.split()) >= 4:
-            return [(left + ",", PAUSE_CONTRAST_CLAUSE), (right, pause_sec)]
+            return _split_sequential_actions(left + ",", PAUSE_CONTRAST_CLAUSE) + _split_sequential_actions(right, pause_sec)
 
     # 3. Koma penutup frasa pengantar waktu/tempat/kondisi di awal kalimat panjang
     if "," in clause and clause.lower().startswith(_INTRO_FRAMING_CUES):
@@ -206,9 +413,21 @@ def _split_long_contrast_clause(clause: str, pause_sec: float) -> list:
         left = clause[:comma_idx].strip()
         right = clause[comma_idx + 1 :].strip()
         if 3 <= len(left.split()) <= 10 and len(right.split()) >= 6:
-            return [(left + ",", PAUSE_CLAUSE_BREATH), (right, pause_sec)]
+            return [(left + ",", PAUSE_CLAUSE_BREATH)] + _split_sequential_actions(right, pause_sec)
 
-    return [(clause, pause_sec)]
+    return _split_sequential_actions(clause, pause_sec)
+
+
+def _parse_pause_tag_duration(tag_text: str) -> float:
+    low = (tag_text or "").lower()
+    m_num = re.search(r"(\d+(?:\.\d+)?)", low)
+    if m_num:
+        return round(min(3.0, max(0.10, float(m_num.group(1)))), 3)
+    if "konteks" in low:
+        return PAUSE_CONTEXT_SHIFT
+    if low:
+        return PAUSE_ELLIPSIS_HOLD
+    return 0.0
 
 
 def _segment_scene_text(text: str, scene_idx: int, total_scenes: int, base_tone: str) -> list:
@@ -217,18 +436,22 @@ def _segment_scene_text(text: str, scene_idx: int, total_scenes: int, base_tone:
     if not raw:
         return []
 
-    # 1. Hormati tag eksplisit [jeda_konteks] / [jeda] serta bersihkan seluruh tag aksi [CUE ...] / [EXPR: ...]
-    tag_tokens = re.split(r"(\[(?:jeda_konteks|ganti_konteks|jeda|pause)\])", raw, flags=re.IGNORECASE)
+    # 1. Hormati tag eksplisit [jeda_konteks] / [jeda 0.5s] / [delay 0.4s] / [hold 0.3s]
+    tag_tokens = re.split(
+        r"(\[(?:jeda_konteks|ganti_konteks|jeda|pause|delay|hold)(?:\s*[:=]?\s*\d+(?:\.\d+)?\s*s?)?\])",
+        raw,
+        flags=re.IGNORECASE,
+    )
     macro_blocks = []
     idx = 0
     while idx < len(tag_tokens):
         raw_chunk = tag_tokens[idx]
         chunk = strip_speech_markers(raw_chunk)
-        tag = tag_tokens[idx + 1].lower() if idx + 1 < len(tag_tokens) else ""
+        tag = tag_tokens[idx + 1] if idx + 1 < len(tag_tokens) else ""
         idx += 2
         if not chunk:
             continue
-        macro_pause = PAUSE_CONTEXT_SHIFT if "konteks" in tag else (PAUSE_ELLIPSIS_HOLD if tag else 0.0)
+        macro_pause = _parse_pause_tag_duration(tag)
         macro_blocks.append((chunk, macro_pause))
 
     # 2. Pecah setiap blok menjadi kalimat (. ! ?) tanpa memecah angka desimal (07.05) atau elipsis (...)
@@ -294,8 +517,9 @@ def _segment_scene_text(text: str, scene_idx: int, total_scenes: int, base_tone:
         else:
             merged.append((c_text, c_pause))
 
-    # Pastikan hanya elemen terakhir tidak menyimpan jeda internal redundant kecuali sudah 0
+    # Pastikan elemen terakhir menyimpan info jeda akhir eksplisit bila ada (mis. [jeda 0.6s] di akhir adegan)
     is_last_scene = scene_idx >= total_scenes - 1
+    trailing_pause_override = macro_blocks[-1][1] if macro_blocks else 0.0
     structured = []
     for idx_m, (c_text, c_pause) in enumerate(merged):
         is_last_c = idx_m == len(merged) - 1
@@ -303,7 +527,8 @@ def _segment_scene_text(text: str, scene_idx: int, total_scenes: int, base_tone:
         structured.append({
             "text": c_text,
             "tone": c_tone,
-            "pause_after": round(c_pause, 3) if not is_last_c else 0.0,
+            "pause_after": round(trailing_pause_override, 3) if (is_last_c and trailing_pause_override > 0) else (round(c_pause, 3) if not is_last_c else 0.0),
+            "explicit_end_pause": bool(is_last_c and trailing_pause_override > 0),
         })
     return structured
 
@@ -364,19 +589,26 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
 
         inter_pause = 0.0
         if i < total_scenes - 1:
-            next_sc = scenes[i + 1]
-            inter_pause = _compute_inter_scene_pause(
-                clean_texts[i],
-                clean_texts[i + 1],
-                base_tone,
-                scene_tones[i + 1],
-                i,
-                bool(next_sc.get("context_shift")),
-            )
+            last_explicit_end = clauses[-1]["pause_after"] if (clauses and clauses[-1].get("explicit_end_pause")) else 0.0
+            if last_explicit_end > 0:
+                inter_pause = last_explicit_end
+            else:
+                next_sc = scenes[i + 1]
+                inter_pause = _compute_inter_scene_pause(
+                    clean_texts[i],
+                    clean_texts[i + 1],
+                    base_tone,
+                    scene_tones[i + 1],
+                    i,
+                    bool(next_sc.get("context_shift")),
+                )
 
         seg_items = []
+        est_seg_timings = []
+        scene_start_est = total_est_sec
         scene_est_dur = 0.0
         for c_idx, clause in enumerate(clauses):
+            is_last_seg = c_idx == len(clauses) - 1
             prof = TONE_PROFILES.get(clause["tone"], TONE_PROFILES["narration"])
             eff_rate = _format_rate(preset["rate"], prof["rate_delta"])
             eff_pitch = _format_pitch(preset["pitch"], prof["pitch_delta"])
@@ -388,8 +620,20 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
             speech_sec = max(0.32, wc / wps + 0.06)
 
             pause_after = clause["pause_after"]
-            if c_idx == len(clauses) - 1:
+            if is_last_seg:
                 pause_after = inter_pause
+
+            seg_speak_start = total_est_sec
+            seg_speak_end = seg_speak_start + speech_sec
+            est_seg_timings.append({
+                "text": clause["text"],
+                "tone": clause["tone"],
+                "speak_start": round(seg_speak_start, 2),
+                "speak_end": round(seg_speak_end, 2),
+                "speak_dur": round(speech_sec, 2),
+                "pause_after": round(0.0 if is_last_seg else pause_after, 3),
+                "is_last_seg": is_last_seg,
+            })
 
             seg_items.append({
                 "text": clause["text"],
@@ -399,7 +643,7 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
                 "pause_after": round(pause_after, 3),
                 "est_speech_sec": round(speech_sec, 2),
             })
-            scene_est_dur += speech_sec + (clause["pause_after"] if c_idx < len(clauses) - 1 else 0.0)
+            scene_est_dur += speech_sec + (clause["pause_after"] if not is_last_seg else 0.0)
             total_est_sec += speech_sec + pause_after
             total_segments += 1
 
@@ -408,6 +652,8 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
             "clean_voiceover": clean_texts[i],
             "base_tone": base_tone,
             "segments": seg_items,
+            "est_seg_timings": est_seg_timings,
+            "est_start_time": round(scene_start_est, 2),
             "inter_pause_after": round(inter_pause, 3),
             "est_scene_sec": round(scene_est_dur, 2),
         })
@@ -421,6 +667,34 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
         "segment_count": total_segments,
         "est_total_duration_sec": round(total_est_sec, 1),
     }
+
+
+def apply_planned_sync_timeline(script_data: dict, voice_override: str = "auto") -> dict:
+    """Hitung estimasi timeline sinkron gerak <-> VO per adegan bahkan sebelum MP3 dirender."""
+    plan = plan_script_speech(script_data, voice_override=voice_override)
+    synced_scenes = []
+    for idx, orig_sc in enumerate(script_data.get("scenes", [])):
+        sc_copy = dict(orig_sc)
+        if idx < len(plan["scenes"]):
+            p_sc = plan["scenes"][idx]
+            sc_start = float(p_sc["est_start_time"])
+            sc_dur = float(p_sc["est_scene_sec"])
+            inter_p = float(p_sc["inter_pause_after"])
+            sc_copy["start_time"] = round(sc_start, 2)
+            sc_copy["end_time"] = round(sc_start + sc_dur, 2)
+            sc_copy["duration_seconds"] = round(sc_dur, 2)
+            resync_director_timestamps(
+                sc_copy,
+                sc_start,
+                sc_dur,
+                seg_timings=p_sc["est_seg_timings"],
+                inter_pause_after=inter_p,
+            )
+        synced_scenes.append(sc_copy)
+    out = dict(script_data)
+    out["scenes"] = synced_scenes
+    out["total_duration"] = plan["est_total_duration_sec"]
+    return out
 
 
 class VoiceoverAgent:
@@ -563,6 +837,7 @@ class VoiceoverAgent:
 
             scene_start = cursor
             scene_spoken_dur = 0.0
+            actual_seg_timings = []
 
             for seg_i, seg in enumerate(p_scene["segments"]):
                 is_last_seg = seg_i == len(p_scene["segments"]) - 1
@@ -612,6 +887,8 @@ class VoiceoverAgent:
                     print(f"   ❌ Segmen {seg_global_idx} gagal total setelah 5 percobaan TTS: {seg_text!r}", flush=True)
                 time.sleep(0.15)
 
+                seg_speak_start = scene_start + scene_spoken_dur
+                seg_speak_end = seg_speak_start + seg_dur
                 scene_spoken_dur += seg_dur
                 pause_after = seg["pause_after"]
 
@@ -635,10 +912,26 @@ class VoiceoverAgent:
                     scene_end = scene_start + scene_spoken_dur
                     cursor = scene_end
 
+                actual_seg_timings.append({
+                    "text": seg_text,
+                    "tone": seg["tone"],
+                    "speak_start": round(seg_speak_start, 2),
+                    "speak_end": round(seg_speak_end, 2),
+                    "speak_dur": round(seg_dur, 2),
+                    "pause_after": 0.0 if is_last_seg else round(pause_after, 3),
+                    "is_last_seg": is_last_seg,
+                })
+
             sc_copy["duration_seconds"] = round(scene_spoken_dur, 2)
             sc_copy["start_time"] = round(scene_start, 2)
             sc_copy["end_time"] = round(scene_start + scene_spoken_dur, 2)
-            resync_director_timestamps(sc_copy, scene_start, scene_spoken_dur)
+            resync_director_timestamps(
+                sc_copy,
+                scene_start,
+                scene_spoken_dur,
+                seg_timings=actual_seg_timings,
+                inter_pause_after=float(p_scene.get("inter_pause_after", 0.0)),
+            )
             updated_scenes.append(sc_copy)
 
         slug = self._slugify(title)

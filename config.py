@@ -46,6 +46,7 @@ PAUSE_HOOK_TO_STORY = 0.60      # Jeda mantap setelah hook 3 detik pertama
 PAUSE_CONTEXT_SHIFT = 0.58      # Jeda jelas saat berpindah waktu / tempat / sudut konteks
 PAUSE_BEFORE_TWIST = 0.48       # Jeda tegang sebelum pengungkapan twist / pengkhianatan
 PAUSE_FAST_ACTION = 0.22        # Jeda rapat saat kejar-kejaran / aksi beruntun
+PAUSE_ACTION_BEAT = 0.24        # Jeda ketukan per gerakan fisik berurutan dalam satu adegan
 PAUSE_ELLIPSIS_HOLD = 0.44      # Jeda suspens saat '...' atau '—' di tengah kalimat
 PAUSE_SENTENCE_END = 0.30       # Jeda antar kalimat di dalam satu adegan
 PAUSE_QUESTION_END = 0.44       # Jeda setelah tanda tanya '?' agar pendengar berpikir

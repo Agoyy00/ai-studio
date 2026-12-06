@@ -7,7 +7,7 @@ from config import (
     STANDALONE_FORMAT_POV,
 )
 from agents.llm_client import LLMClient
-from agents.voiceover import strip_speech_markers
+from agents.voiceover import _segment_scene_text, apply_planned_sync_timeline, strip_speech_markers
 
 
 _ENV_MEASURED_PROFILES = {
@@ -135,14 +135,77 @@ def _detect_expr_pair(vo_clean: str, idx: int, total_scenes: int) -> tuple:
     return first_expr, second_expr
 
 
-def _inject_inline_cues(vo_clean: str, expr1: str, expr2: str, pose_expr: str) -> str:
-    """Sisipkan minimal 2 [CUE] aksi & ekspresi pada titik pergantian klausa VO natural."""
+def _inject_inline_cues(
+    vo_clean: str,
+    expr1: str,
+    expr2: str,
+    pose_expr: str,
+    clauses: list = None,
+) -> str:
+    """Sisipkan [CUE] aksi, ekspresi, dan pengunci jeda pada tiap ketukan gerakan VO."""
     if "[CUE" in vo_clean:
         return vo_clean
 
     d1 = EXPRESSION_DICTIONARY[expr1]
     d2 = EXPRESSION_DICTIONARY[expr2]
     pose_sentence = pose_expr.strip().rstrip(".!?")
+
+    # Jika terdeteksi >= 2 ketukan gerakan nyata, sisipkan [CUE] langsung ke vo_clean tanpa menghilangkan '...' atau '—'
+    if clauses and len(clauses) >= 2:
+        out_chunks = []
+        scan_pos = 0
+        n_cl = len(clauses)
+        for c_i, cl in enumerate(clauses):
+            c_txt = str(cl.get("text", "")).strip()
+            p_after = float(cl.get("pause_after", 0.0))
+            is_last_c = c_i == n_cl - 1
+            if not c_txt:
+                continue
+
+            if c_i == 0:
+                delay_note = f" Jeda gerak {p_after:.2f}s menyamai VO." if p_after >= 0.05 and not is_last_c else ""
+                cue_body = (
+                    f"[CUE 1: EXPR: {expr1}, karakter bergerak {pose_sentence} sambil menampilkan "
+                    f"{d1['eyes_brows'].rstrip('.').lower()}.{delay_note}]"
+                )
+            elif is_last_c:
+                cue_body = (
+                    f"[CUE {c_i + 1}: EXPR: {expr2}, {d2['eyes_brows'].rstrip('.')} "
+                    f"dan {d2['head_hands'].rstrip('.').lower()}.]"
+                )
+            else:
+                delay_note = f" Tahan pose dan ekspresi {p_after:.2f}s tepat menyamai jeda VO." if p_after >= 0.05 else ""
+                cue_body = (
+                    f"[CUE {c_i + 1}: EXPR: FOCUS, transisi gerakan selaras ketukan ke-{c_i + 1} "
+                    f"dengan fokus pandangan mengunci objek.{delay_note}]"
+                )
+
+            anchor = c_txt.rstrip(".!?,;: ")
+            found = vo_clean.find(anchor, scan_pos) if anchor else -1
+            if found != -1 and not is_last_c:
+                end_pos = found + len(anchor)
+                # Ikutsertakan tanda baca asli setelah klausa ('...', '—', ',') agar jeda VO asli utuh
+                m_punct = re.match(r"^(?:\s*(?:\.{3}|—)|[,;:])", vo_clean[end_pos:])
+                if m_punct:
+                    end_pos += m_punct.end()
+                out_chunks.append(vo_clean[scan_pos:end_pos].rstrip())
+                out_chunks.append(cue_body)
+                scan_pos = end_pos
+                while scan_pos < len(vo_clean) and vo_clean[scan_pos] == " ":
+                    scan_pos += 1
+            elif is_last_c:
+                rest = vo_clean[scan_pos:].strip() or c_txt
+                tail_m = re.search(r"([.!?]+['\"]?)$", rest)
+                if tail_m:
+                    body_no_p = rest[: tail_m.start()].rstrip()
+                    punct = tail_m.group(1)
+                    out_chunks.append(f"{body_no_p} {cue_body}{punct}")
+                else:
+                    out_chunks.append(f"{rest} {cue_body}.")
+                scan_pos = len(vo_clean)
+        if out_chunks and scan_pos >= len(vo_clean):
+            return " ".join(part for part in out_chunks if part)
+
     cue1_body = f"EXPR: {expr1}, karakter bergerak {pose_sentence} sambil menampilkan {d1['eyes_brows'].rstrip('.').lower()}."
     cue2_body = f"EXPR: {expr2}, {d2['eyes_brows'].rstrip('.')} dan {d2['head_hands'].rstrip('.').lower()}."
 
@@ -151,7 +214,6 @@ def _inject_inline_cues(vo_clean: str, expr1: str, expr2: str, pose_expr: str) -
     if split_match:
         pos = split_match.start()
         if split_match.group(1).startswith(","):
-            # Letakkan tepat sebelum koma agar jeda napas & perubahan ekspresi selaras
             part1 = vo_clean[:pos].rstrip()
             part2 = vo_clean[pos:].lstrip()
         else:
@@ -164,7 +226,6 @@ def _inject_inline_cues(vo_clean: str, expr1: str, expr2: str, pose_expr: str) -
         part1 = " ".join(words[:cut])
         part2 = " ".join(words[cut:])
 
-    # Sisipkan CUE 2 menjelang akhir part2 (sebelum tanda baca penutup & kutip kalimat terakhir)
     tail_m = re.search(r"([.!?]+['\"]?)$", part2)
     if tail_m:
         p2_body = part2[: tail_m.start()].rstrip()
@@ -382,11 +443,44 @@ def _build_director_layers(
     d1 = EXPRESSION_DICTIONARY[expr1]
     d2 = EXPRESSION_DICTIONARY[expr2]
 
-    vo_cues = _inject_inline_cues(vo_clean, expr1, expr2, pose_expr)
-    acting_beats = [
-        f"Beat 1 (0.0s–2.5s): {lead_name} dalam pose sudut 3/4 bahu berputar 15-25 derajat (*{pose_expr}*). `[EXPR: {expr1}]` — {d1['eyes_brows']} {d1['mouth']} {d1['head_hands']}",
-        f"Beat 2 (2.5s–5.5s): Transisi gestur aktif selaras ketukan kata ke `[EXPR: {expr2}]` (hold 0.3s) — {d2['eyes_brows']} {d2['mouth']} {d2['head_hands']}",
-    ]
+    clauses = _segment_scene_text(vo_clean, idx - 1, total_scenes, "narration")
+    vo_cues = _inject_inline_cues(vo_clean, expr1, expr2, pose_expr, clauses=clauses)
+
+    if len(clauses) >= 2:
+        acting_beats = []
+        cursor_rel = 0.0
+        n_cl = len(clauses)
+        for c_i, cl in enumerate(clauses):
+            cl_txt = str(cl.get("text", "")).strip()
+            est_dur = max(0.4, round(len(cl_txt.split()) / 2.36 + 0.06, 1))
+            p_after = float(cl.get("pause_after", 0.0))
+            is_last_c = c_i == n_cl - 1
+            b_end = round(cursor_rel + est_dur, 1)
+            delay_end = round(b_end + p_after, 1)
+            delay_tag = (
+                f" [+HOLD/DELAY VO {p_after:.2f}s tahan pose hingga {delay_end:.1f}s]"
+                if (p_after >= 0.05 and not is_last_c)
+                else ""
+            )
+            if c_i == 0:
+                acting_beats.append(
+                    f"Gerak {c_i + 1} ({cursor_rel:.1f}s–{b_end:.1f}s): Selaras VO \"{cl_txt}\" -> {lead_name} dalam pose sudut 3/4 bahu berputar 15-25 derajat (*{pose_expr}*). `[EXPR: {expr1}]` — {d1['eyes_brows']} {d1['head_hands']}{delay_tag}"
+                )
+            elif is_last_c:
+                acting_beats.append(
+                    f"Gerak {c_i + 1} ({cursor_rel:.1f}s–{b_end:.1f}s): Selaras VO \"{cl_txt}\" -> Transisi gestur aktif ke `[EXPR: {expr2}]` (hold 0.3s) — {d2['eyes_brows']} {d2['mouth']} {d2['head_hands']}"
+                )
+            else:
+                df = EXPRESSION_DICTIONARY["FOCUS"]
+                acting_beats.append(
+                    f"Gerak {c_i + 1} ({cursor_rel:.1f}s–{b_end:.1f}s): Selaras VO \"{cl_txt}\" -> Eksekusi gerakan lanjutan tubuh 3/4 dengan ekspresi `[EXPR: FOCUS]` — {df['eyes_brows']} {df['head_hands']}{delay_tag}"
+                )
+            cursor_rel = round(b_end + (p_after if not is_last_c else 0.0), 2)
+    else:
+        acting_beats = [
+            f"Beat 1 (0.0s–2.5s): {lead_name} dalam pose sudut 3/4 bahu berputar 15-25 derajat (*{pose_expr}*). `[EXPR: {expr1}]` — {d1['eyes_brows']} {d1['mouth']} {d1['head_hands']}",
+            f"Beat 2 (2.5s–5.5s): Transisi gestur aktif selaras ketukan kata ke `[EXPR: {expr2}]` (hold 0.3s) — {d2['eyes_brows']} {d2['mouth']} {d2['head_hands']}",
+        ]
 
     fam = _shot_family_key(shot)
     cam_motion = _CAMERA_MOTION_MAP.get(fam, _CAMERA_MOTION_MAP["medium"])
@@ -699,7 +793,7 @@ CURATED_STORY_VAULT = {
         "scenes": [
             ("Gue pikir bayangan cuma pantulan cahaya... sampai bayangan gue sendiri kabur lari masuk gang gelap!", "jerking torso abruptly down toward wet asphalt as black silhouette peels upward alone", "low-angle dramatic tilt shot"),
             ("Pas jalan pulang di bawah lampu taman remang, bayangan gue berhenti gerak saat kaki masih melangkah.", "pausing mid-stride looking tensely over shoulder behind motionless dark pavement figure", "over-the-shoulder perspective shot"),
-            ("Sosok hitam pipih itu malah merapikan jaket, melambaikan tangan dadah... lalu melesat masuk gang sempit!", "lunging sideways in stunned alarm watching flat dark shape dart around wet brick corner", "wide three-quarter establishing shot"),
+            ("Sosok hitam pipih itu bangun dari aspal, merapikan jaket, melambaikan tangan dadah... lalu melesat lari masuk gang sempit!", "lunging sideways in stunned alarm watching flat dark shape dart around wet brick corner", "wide three-quarter establishing shot"),
             ("Jantung gue berdegup kencang waktu berdiri tepat di bawah lampu neon minimarket paling terang benderang.", "stepping nervously beneath harsh storefront glow staring anxiously straight downward", "medium three-quarter tracking angle"),
             ("Lantai keramik di bawah sepatu putih gue kosong bersih karena bayangan gue lenyap tanpa sisa!", "bending slightly toward illuminated pavement checking bare shadowless floor with trembling fingers", "tight angled close-up"),
             ("Dua pejalan kaki yang berpapasan langsung menjatuhkan belanjaan lalu lari menjerit dikira ketemu hantu!", "raising startled palms defensively in three-quarter stance as passersby scatter dropping groceries", "medium two-shot three-quarter frame"),
@@ -1335,9 +1429,9 @@ class ScriptwriterAgent:
                 + "2. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !). Total 180-220 kata.\n"
                 "3. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN — TIDAK wajib bervariasi atau memakai semua jenis.\n"
                 "4. Two-shot HANYA boleh dipakai jika ada DUA subjek dalam adegan itu.\n"
-                "5. Setiap '[CUE ...]' wajib berisi aksi spesifik dan kalimat utuh (minimal 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION).\n"
-                "6. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu — JANGAN bawa detail cerita atau adegan lain! Sertakan character sheet + pose 15-25 deg 3/4 + shot/lens/angle + roughness (0.85/0.75/0.35) + key/rim light % + 2:1/4:1 shadows + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
-                "7. Lengkapi 5 Lapisan TERUKUR per adegan: 'acting_beats' (min 2 beat spesifik + hold 0.3s), 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', 'mood_preset' ('misteri_malam' atau 'siang_komedi'), dan lock 'character_sheet'.\n"
+                "5. SINKRONISASI GERAK <-> VO PER KETUKAN & DELAY: Setiap `[CUE ...]` wajib berisi aksi spesifik dan kalimat utuh (minimal 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Jika ada rangkaian gerakan berurutan dalam satu adegan (misal: bangun -> merapikan jaket -> melambaikan tangan -> berlari), sisipkan penanda jeda eksplisit `[jeda 0.35s]` / `[jeda 0.45s]` atau elipsis `...` di VO tiap pergantian gerakan!\n"
+                "6. Lengkapi 'acting_beats' 1-to-1 MENGIKUTI JUMLAH GERAKAN DI VO (bukan dipukul rata 2 beat; boleh 2, 3, atau 4 gerak!), wajib mencantumkan rentang detik bicara + durasi HOLD/DELAY visual yang sama persis dengan jeda VO (contoh: 'Gerak 1 (0.0s–1.8s): Merapikan jaket [+HOLD/DELAY VO 0.35s]'). Lengkapi juga 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', 'mood_preset', dan lock 'character_sheet'.\n"
+                "7. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu — JANGAN bawa detail cerita atau adegan lain! Sertakan character sheet + pose 15-25 deg 3/4 + shot/lens/angle + roughness (0.85/0.75/0.35) + key/rim light % + 2:1/4:1 shadows + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
                 "Kembalikan HANYA JSON valid (strict ASCII):\n"
                 "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
                 "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Jawaban: ...\"]},"
@@ -1377,24 +1471,27 @@ class ScriptwriterAgent:
                     is_series=False,
                 )
                 print(f"   ✅ Naskah Standalone AI selesai: '{final_title}' ({len(scenes)} adegan, {story_format}, mood={mood_key})", flush=True)
-                return {
-                    "idea_id": idea_id,
-                    "story_format": story_format,
-                    "mood_preset": mood_key,
-                    "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
-                    "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
-                    "title": final_title,
-                    "niche": niche,
-                    "premise": final_premise,
-                    "hook_3s": str(ai_res.get("hook_3s") or scenes[0]["voiceover"]).strip(),
-                    "visual_concept": str(ai_res.get("visual_concept") or visual_concept).strip(),
-                    "story_blueprint": blueprint,
-                    "voice_preset": voice_preset,
-                    "character_sheet": char_sheet,
-                    "scenes": scenes,
-                    "is_series": False,
-                    "source": "AI",
-                }
+                return apply_planned_sync_timeline(
+                    {
+                        "idea_id": idea_id,
+                        "story_format": story_format,
+                        "mood_preset": mood_key,
+                        "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                        "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
+                        "title": final_title,
+                        "niche": niche,
+                        "premise": final_premise,
+                        "hook_3s": str(ai_res.get("hook_3s") or scenes[0]["voiceover"]).strip(),
+                        "visual_concept": str(ai_res.get("visual_concept") or visual_concept).strip(),
+                        "story_blueprint": blueprint,
+                        "voice_preset": voice_preset,
+                        "character_sheet": char_sheet,
+                        "scenes": scenes,
+                        "is_series": False,
+                        "source": "AI",
+                    },
+                    voice_override=voice_preset,
+                )
 
         vault_entry = CURATED_STORY_VAULT.get(idea_id)
         if vault_entry:
@@ -1417,24 +1514,27 @@ class ScriptwriterAgent:
                 is_series=False,
             )
             print(f"   ℹ️ Memakai naskah terkurasi (1:20-1:50, {story_format}): '{title}' ({len(scenes)} adegan)", flush=True)
-            return {
-                "idea_id": idea_id,
-                "story_format": story_format,
-                "mood_preset": mood_key,
-                "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
-                "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
-                "title": title,
-                "niche": niche,
-                "premise": premise,
-                "hook_3s": vault_entry["hook_3s"],
-                "visual_concept": vault_entry["visual_concept"],
-                "story_blueprint": blueprint,
-                "voice_preset": voice_preset,
-                "character_sheet": char_sheet,
-                "scenes": scenes,
-                "is_series": False,
-                "source": "Vault",
-            }
+            return apply_planned_sync_timeline(
+                {
+                    "idea_id": idea_id,
+                    "story_format": story_format,
+                    "mood_preset": mood_key,
+                    "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                    "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
+                    "title": title,
+                    "niche": niche,
+                    "premise": premise,
+                    "hook_3s": vault_entry["hook_3s"],
+                    "visual_concept": vault_entry["visual_concept"],
+                    "story_blueprint": blueprint,
+                    "voice_preset": voice_preset,
+                    "character_sheet": char_sheet,
+                    "scenes": scenes,
+                    "is_series": False,
+                    "source": "Vault",
+                },
+                voice_override=voice_preset,
+            )
 
         # Fallback dinamis 12 adegan (~13-18 kata/adegan, 4-elemen sinematik & objektif kausal jelas)
         topic_clean = re.sub(r"\s+", " ", str(idea.get("custom_topic") or title)).strip()
@@ -1496,24 +1596,27 @@ class ScriptwriterAgent:
             central_mystery=custom_mys,
             is_series=False,
         )
-        return {
-            "idea_id": idea_id,
-            "story_format": story_format,
-            "mood_preset": mood_key,
-            "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
-            "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
-            "title": title,
-            "niche": niche,
-            "premise": premise,
-            "hook_3s": scenes[0]["voiceover"],
-            "visual_concept": visual_concept or f"Konsep short movie 9:16 tentang {topic_clean} dengan hook 3 detik kuat & sinematografi terukur.",
-            "story_blueprint": blueprint,
-            "voice_preset": voice_preset,
-            "character_sheet": char_sheet,
-            "scenes": scenes,
-            "is_series": False,
-            "source": "Fallback",
-        }
+        return apply_planned_sync_timeline(
+            {
+                "idea_id": idea_id,
+                "story_format": story_format,
+                "mood_preset": mood_key,
+                "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
+                "title": title,
+                "niche": niche,
+                "premise": premise,
+                "hook_3s": scenes[0]["voiceover"],
+                "visual_concept": visual_concept or f"Konsep short movie 9:16 tentang {topic_clean} dengan hook 3 detik kuat & sinematografi terukur.",
+                "story_blueprint": blueprint,
+                "voice_preset": voice_preset,
+                "character_sheet": char_sheet,
+                "scenes": scenes,
+                "is_series": False,
+                "source": "Fallback",
+            },
+            voice_override=voice_preset,
+        )
 
     def write_series_script(self, series_state: dict, series_format: str = "per_part", allow_ai: bool = True) -> dict:
         """Membuat 1 Naskah SERIAL berdurasi 1:20 - 1:50 dengan Open Loop, Cliffhanger & Sinematografi Terukur."""
@@ -1562,7 +1665,7 @@ class ScriptwriterAgent:
                 "- Setiap informasi wajib jelas dari mana tokoh mengetahuinya; tokoh bernama harus punya fungsi; hubungan penting dikenalkan paling lambat Adegan 4.\n"
                 "- Hook pendek memancing tanya tanpa membocorkan rahasia akhir; VO tidak mengulang detail visual; emosi ditunjukkan lewat pilihan/tindakan spesifik.\n"
                 "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !).\n"
-                "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION).\n"
+                "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Untuk adegan berisi rangkaian gerakan berurutan, sisipkan `[jeda 0.35s]` / elipsis di antara gerak VO dan buat `acting_beats` 1-to-1 per gerakan beserta `+ HOLD/DELAY` menyamai jeda VO.\n"
                 "3. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu (jangan bawa detail cerita/adegan lain), lengkap dengan 5 Lapisan TERUKUR: 'acting_beats', 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
                 "4. Adegan TERAKHIR wajib visual cliffhanger berdampak tinggi (ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n"
                 "Kembalikan HANYA JSON object valid:\n"
@@ -1605,32 +1708,36 @@ class ScriptwriterAgent:
                     is_series=(not is_full_arc),
                 )
                 print(f"   ✅ Naskah Series AI selesai: '{full_title}' ({len(scenes)} adegan, mood={mood_key})", flush=True)
-                return {
-                    "idea_id": f"{series_id}_part_{part_num}",
-                    "series_id": series_id,
-                    "mood_preset": mood_key,
-                    "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
-                    "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
-                    "title": full_title,
-                    "episode_title": ep_title,
-                    "part_number": part_num,
-                    "total_parts": total_parts,
-                    "series_format": series_format,
-                    "niche": niche,
-                    "premise": final_premise,
-                    "hook_3s": str(ai_res.get("hook_3s") or scenes[0]["voiceover"]).strip(),
-                    "visual_concept": str(ai_res.get("visual_concept") or f"Konsisten karakter ({char_bible}); palet serial sinematik 9:16.").strip(),
-                    "story_blueprint": blueprint,
-                    "psychology_note": str(ai_res.get("psychology_note") or "Memakai Zeigarnik Open Loop & cliffhanger ekstrem di detik akhir.").strip(),
-                    "part_summary": str(ai_res.get("part_summary") or ai_res.get("premise") or "").strip(),
-                    "open_loop": str(ai_res.get("open_loop") or "").strip(),
-                    "cliffhanger": str(ai_res.get("cliffhanger") or scenes[-1]["voiceover"]).strip(),
-                    "voice_preset": series_state.get("default_voice", "male_energetic"),
-                    "character_sheet": lead_char,
-                    "scenes": scenes,
-                    "is_series": True,
-                    "source": "AI",
-                }
+                s_voice = series_state.get("default_voice", "male_energetic")
+                return apply_planned_sync_timeline(
+                    {
+                        "idea_id": f"{series_id}_part_{part_num}",
+                        "series_id": series_id,
+                        "mood_preset": mood_key,
+                        "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                        "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
+                        "title": full_title,
+                        "episode_title": ep_title,
+                        "part_number": part_num,
+                        "total_parts": total_parts,
+                        "series_format": series_format,
+                        "niche": niche,
+                        "premise": final_premise,
+                        "hook_3s": str(ai_res.get("hook_3s") or scenes[0]["voiceover"]).strip(),
+                        "visual_concept": str(ai_res.get("visual_concept") or f"Konsisten karakter ({char_bible}); palet serial sinematik 9:16.").strip(),
+                        "story_blueprint": blueprint,
+                        "psychology_note": str(ai_res.get("psychology_note") or "Memakai Zeigarnik Open Loop & cliffhanger ekstrem di detik akhir.").strip(),
+                        "part_summary": str(ai_res.get("part_summary") or ai_res.get("premise") or "").strip(),
+                        "open_loop": str(ai_res.get("open_loop") or "").strip(),
+                        "cliffhanger": str(ai_res.get("cliffhanger") or scenes[-1]["voiceover"]).strip(),
+                        "voice_preset": s_voice,
+                        "character_sheet": lead_char,
+                        "scenes": scenes,
+                        "is_series": True,
+                        "source": "AI",
+                    },
+                    voice_override=s_voice,
+                )
 
         lead_char = char_bible.split(";")[0].strip() if char_bible else "protagonist"
         arc_data = SERIES_VAULT.get(series_id, {}).get(part_num)
@@ -1653,32 +1760,36 @@ class ScriptwriterAgent:
                 central_mystery=arc_data.get("mystery", "") or arc_data["open_loop"],
                 is_series=True,
             )
-            return {
-                "idea_id": f"{series_id}_part_{part_num}",
-                "series_id": series_id,
-                "mood_preset": mood_key,
-                "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
-                "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
-                "title": full_title,
-                "episode_title": ep_title,
-                "part_number": part_num,
-                "total_parts": total_parts,
-                "series_format": "per_part",
-                "niche": niche,
-                "premise": arc_data["premise"],
-                "hook_3s": scenes[0]["voiceover"],
-                "visual_concept": f"Konsistensi visual Serial '{title}' ({char_bible}); ketegangan naik tiap part dengan simbol aura/petunjuk misteri.",
-                "story_blueprint": blueprint,
-                "psychology_note": f"Open Loop: {arc_data['open_loop']} | Dipotong tepat di cliffhanger ekstrem.",
-                "part_summary": arc_data["part_summary"],
-                "open_loop": arc_data["open_loop"],
-                "cliffhanger": arc_data["cliffhanger"],
-                "voice_preset": series_state.get("default_voice", "male_energetic"),
-                "character_sheet": lead_char,
-                "scenes": scenes,
-                "is_series": True,
-                "source": "Vault",
-            }
+            s_voice = series_state.get("default_voice", "male_energetic")
+            return apply_planned_sync_timeline(
+                {
+                    "idea_id": f"{series_id}_part_{part_num}",
+                    "series_id": series_id,
+                    "mood_preset": mood_key,
+                    "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                    "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
+                    "title": full_title,
+                    "episode_title": ep_title,
+                    "part_number": part_num,
+                    "total_parts": total_parts,
+                    "series_format": "per_part",
+                    "niche": niche,
+                    "premise": arc_data["premise"],
+                    "hook_3s": scenes[0]["voiceover"],
+                    "visual_concept": f"Konsistensi visual Serial '{title}' ({char_bible}); ketegangan naik tiap part dengan simbol aura/petunjuk misteri.",
+                    "story_blueprint": blueprint,
+                    "psychology_note": f"Open Loop: {arc_data['open_loop']} | Dipotong tepat di cliffhanger ekstrem.",
+                    "part_summary": arc_data["part_summary"],
+                    "open_loop": arc_data["open_loop"],
+                    "cliffhanger": arc_data["cliffhanger"],
+                    "voice_preset": s_voice,
+                    "character_sheet": lead_char,
+                    "scenes": scenes,
+                    "is_series": True,
+                    "source": "Vault",
+                },
+                voice_override=s_voice,
+            )
 
         # Fallback generik berseri 12 adegan 4-elemen (untuk full_arc atau seri katalog ke-2/3 bila AI gagal)
         ep_title = f"Babak {part_num}: Rahasia di Balik Pintu" if not is_full_arc else f"{title} (Edisi Lengkap)"
@@ -1708,29 +1819,33 @@ class ScriptwriterAgent:
             central_mystery="Siapa dalang pengkhianatan yang mengincar dokumen rahasia di balik komandan bertopeng?",
             is_series=(not is_full_arc),
         )
-        return {
-            "idea_id": f"{series_id}_part_{part_num}",
-            "series_id": series_id,
-            "mood_preset": self._resolve_mood_preset("bedroom_thriller", niche),
-            "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
-            "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
-            "title": full_title,
-            "episode_title": ep_title,
-            "part_number": part_num,
-            "total_parts": total_parts,
-            "series_format": series_format,
-            "niche": niche,
-            "premise": series_prem,
-            "hook_3s": scenes[0]["voiceover"],
-            "visual_concept": f"Konsistensi karakter ({char_bible}); suasana misteri tegang dengan transisi sinematik.",
-            "story_blueprint": blueprint,
-            "psychology_note": "Memanfaatkan rasa penasaran pengkhianatan (Open Loop) dan memotong tepat saat kemunculan tokoh kejutan.",
-            "part_summary": f"Tokoh utama membongkar konspirasi orang terdekat setelah {cliff_hook} dan terpojok di ruang arsip.",
-            "open_loop": "Siapa dalang di balik pengkhianatan dan pintu ruang arsip?",
-            "cliffhanger": scenes[-1]["voiceover"],
-            "voice_preset": series_state.get("default_voice", "male_energetic"),
-            "character_sheet": lead_char,
-            "scenes": scenes,
-            "is_series": True,
-            "source": "Fallback",
-        }
+        s_voice = series_state.get("default_voice", "male_energetic")
+        return apply_planned_sync_timeline(
+            {
+                "idea_id": f"{series_id}_part_{part_num}",
+                "series_id": series_id,
+                "mood_preset": self._resolve_mood_preset("bedroom_thriller", niche),
+                "subtitle_safe_zone": CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"],
+                "pacing_standard": CINEMATOGRAPHY_STANDARDS["transition_pacing"],
+                "title": full_title,
+                "episode_title": ep_title,
+                "part_number": part_num,
+                "total_parts": total_parts,
+                "series_format": series_format,
+                "niche": niche,
+                "premise": series_prem,
+                "hook_3s": scenes[0]["voiceover"],
+                "visual_concept": f"Konsistensi karakter ({char_bible}); suasana misteri tegang dengan transisi sinematik.",
+                "story_blueprint": blueprint,
+                "psychology_note": "Memanfaatkan rasa penasaran pengkhianatan (Open Loop) dan memotong tepat saat kemunculan tokoh kejutan.",
+                "part_summary": f"Tokoh utama membongkar konspirasi orang terdekat setelah {cliff_hook} dan terpojok di ruang arsip.",
+                "open_loop": "Siapa dalang di balik pengkhianatan dan pintu ruang arsip?",
+                "cliffhanger": scenes[-1]["voiceover"],
+                "voice_preset": s_voice,
+                "character_sheet": lead_char,
+                "scenes": scenes,
+                "is_series": True,
+                "source": "Fallback",
+            },
+            voice_override=s_voice,
+        )

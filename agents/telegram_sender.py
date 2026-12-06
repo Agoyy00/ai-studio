@@ -164,12 +164,29 @@ class TelegramSenderAgent:
             for step in blueprint.get("plot_progression", []):
                 md_lines.append(f"- {step}")
 
+        sync_full_lines = []
+        for sc in scenes:
+            sid_s = sc.get("scene_id", 1)
+            v_sync = sc.get("vo_sync_cues") or ""
+            if v_sync:
+                sync_full_lines.append(f"Adegan {sid_s}: {v_sync}")
+
         md_lines.extend([
             "",
             "### Full Voiceover Bersih (Siap Paste Edge-TTS / Subtitle)",
             "```text",
             full_vo,
             "```",
+        ])
+        if sync_full_lines:
+            md_lines.extend([
+                "",
+                "### Full Voiceover Bertanda Jeda & Timing Sync (Panduan Video / Animator)",
+                "```text",
+                "\n".join(sync_full_lines),
+                "```",
+            ])
+        md_lines.extend([
             "",
             "### Kamus Ekspresi Mikro 3D (Referensi Cepat Animator)",
             "| Cue | Mata & Alis | Mulut | Postur Kepala, Bahu (3/4) & Tangan |",
@@ -211,13 +228,44 @@ class TelegramSenderAgent:
             transition_cut = sc.get("transition_cut", "Hard Cut (tepat di jeda napas/titik kalimat)")
             sfx_beats = sc.get("sfx_beats") or []
             vp = sc.get("visual_prompt", "")
+            sync_timeline = sc.get("sync_timeline") or []
+            inter_pause = float(sc.get("inter_pause_after", 0.0) or 0.0)
 
             md_lines.extend([
                 f"#### Adegan {sid} `[{t_start}–{t_end}]` ({dur:.1f}s | tone: `{tone}`)",
                 "- **🎙️ VO & Inline Cues:**",
                 f'  "{vo_cues}"',
-                "- **🎭 Micro-Expression & Body Acting:**",
             ])
+            if sync_timeline:
+                md_lines.append("- **⏱️ Sinkronisasi Gerakan <-> VO & Delay Lock (Per Ketukan):**")
+                for st_item in sync_timeline:
+                    b_idx = st_item.get("beat_index", 1)
+                    sp_s = st_item.get("speak_start", 0.0)
+                    sp_e = st_item.get("speak_end", 0.0)
+                    sp_d = st_item.get("speak_dur", 0.0)
+                    dl_a = float(st_item.get("delay_after", 0.0))
+                    dl_e = st_item.get("delay_end", sp_e)
+                    st_vo = st_item.get("vo_text", "")
+                    st_act = st_item.get("visual_action", "")
+                    dl_dir = st_item.get("delay_direction", "")
+                    sp_lbl = f"{int(sp_s // 60):02d}:{sp_s % 60:04.1f}–{int(sp_e // 60):02d}:{sp_e % 60:04.1f}"
+                    md_lines.append(f'  - **Gerak {b_idx} `[{sp_lbl}]` ({sp_d:.2f}s VO):** `"{st_vo}"`')
+                    md_lines.append(f"    - *Aksi Visual:* {st_act}")
+                    if dl_a >= 0.05:
+                        dl_lbl = f"{int(sp_e // 60):02d}:{sp_e % 60:04.1f}–{int(dl_e // 60):02d}:{dl_e % 60:04.1f}"
+                        if b_idx == len(sync_timeline):
+                            md_lines.append(f"    - ⏭️ **Delay Antar-Adegan ({dl_a:.2f}s) `[{dl_lbl}]`:** {dl_dir}")
+                        else:
+                            md_lines.append(f"    - ⏸️ **Delay VO & Hold Video ({dl_a:.2f}s) `[{dl_lbl}]`:** {dl_dir}")
+                if inter_pause >= 0.05 and sync_timeline and float(sync_timeline[-1].get("delay_after", 0.0)) < 0.05:
+                    t_end_num = float(sc.get("end_time", 0.0) or 0.0)
+                    nxt_num = t_end_num + inter_pause
+                    md_lines.append(
+                        f"  - ⏭️ **Delay Antar-Adegan ({inter_pause:.2f}s) "
+                        f"`[{int(t_end_num // 60):02d}:{t_end_num % 60:04.1f}–{int(nxt_num // 60):02d}:{nxt_num % 60:04.1f}]`:** "
+                        f"Video tahan hold/cut tepat {inter_pause:.2f}s sebelum Adegan {sid + 1} mulai."
+                    )
+            md_lines.append("- **🎭 Micro-Expression & Body Acting:**")
             for beat in acting_beats:
                 md_lines.append(f"  - {beat}")
             if not acting_beats:

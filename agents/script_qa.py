@@ -12,7 +12,7 @@ from config import (
     TARGET_MIN_WORDS,
 )
 from agents.llm_client import LLMClient, find_text_glitches, normalize_clean_text
-from agents.voiceover import plan_script_speech, strip_speech_markers
+from agents.voiceover import apply_planned_sync_timeline, plan_script_speech, strip_speech_markers
 
 _ACTING_ANATOMY_KEYWORDS = (
     "mata", "alis", "bibir", "rahang", "dagu", "kepala", "bahu", "tangan", "jari",
@@ -485,7 +485,12 @@ class ScriptQAAgent:
                 else [b.strip() for b in str(acting_beats).split(";") if b.strip()]
             )
             acting_text = " ".join(beats_list).lower()
-            if len(beats_list) >= 2 and any(ak in acting_text for ak in _ACTING_ANATOMY_KEYWORDS):
+            sync_tl = sc.get("sync_timeline") or []
+            if len(sync_tl) >= 2 and len(beats_list) < len(sync_tl):
+                hg4_issues.append(
+                    f"Adegan {idx} punya {len(sync_tl)} ketukan gerak/delay VO, namun acting_beats baru {len(beats_list)} beat (harus sinkron per gerakan)."
+                )
+            elif len(beats_list) >= 2 and any(ak in acting_text for ak in _ACTING_ANATOMY_KEYWORDS):
                 acting_ok += 1
             else:
                 hg4_issues.append(
@@ -647,8 +652,8 @@ class ScriptQAAgent:
                     "ATURAN MUTLAK KEJELASAN CERITA, BLUEPRINT SUTRADARA 5-LAPIS & SINEMATOGRAFI TERUKUR:\n"
                     f"1. Total 11-13 adegan, masing-masing VO bersih 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat). {pov_style_rule} Durasi total target 1:20-1:50.\n"
                     "2. KEJELASAN OBJEKTIF, PETUNJUK TWIST & ANTI PLOT-HOLE: Buat 'story_blueprint' berisi 'protagonist_profile' ('want', 'fear', 'stakes'), 'ending_secret' ('secret', minimal 2 'planted_clues'), 'scene_causal_chain', 'main_objective', 'central_mystery', & 4 'plot_progression'. Setiap info wajib jelas sumbernya; tokoh bernama harus berfungsi; hubungan penting dikenalkan maksimal Adegan 4; emosi lewat pilihan/tindakan.\n"
-                    f"3. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] berisi aksi spesifik & kalimat utuh. Sementara field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] dan TANPA kalimat terpotong/sisa template.\n"
-                    "4. Field 'acting_beats' WAJIB list minimal 2 beat spesifik (bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + hold 0.3s).\n"
+                    f"3. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] berisi aksi spesifik & kalimat utuh, serta `[jeda 0.35s]`/`...` pada setiap pergantian gerakan fisik dalam 1 adegan. Field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] dan TANPA kalimat terpotong/sisa template.\n"
+                    "4. Field 'acting_beats' WAJIB disusun 1-to-1 MENGIKUTI JUMLAH GERAKAN DI VO (2, 3, atau 4 gerak spesifik: bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + durasi bicara + `+HOLD/DELAY VO 0.XXs` menyamai jeda VO).\n"
                     "5. Pilih shot, ekspresi, & SFX SESUAI KEJADIAN (tidak wajib bervariasi), two-shot HANYA jika dua subjek. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', dan 'transition_cut'.\n"
                     "6. Setiap 'visual_prompt' disusun HANYA dari lokasi, waktu, cuaca, tokoh, & properti adegan itu (jangan bawa detail adegan lain), 100% BAHASA INGGRIS (NO hex #RRGGBB!) + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
                     f"7. {series_rule}\n"
@@ -682,6 +687,9 @@ class ScriptQAAgent:
                         sc_obj["vo_cues"] = vo_cues_val
                     for key in (
                         "acting_beats",
+                        "sync_timeline",
+                        "vo_sync_cues",
+                        "inter_pause_after",
                         "camera_shot",
                         "camera_angle",
                         "camera_lens",
@@ -738,6 +746,10 @@ class ScriptQAAgent:
                     break
 
         working = self._apply_tts_cleaning(working)
+        working = apply_planned_sync_timeline(
+            working,
+            voice_override=working.get("voice_preset", "auto"),
+        )
         if not working.get("hook_3s") and working.get("scenes"):
             working["hook_3s"] = working["scenes"][0].get("voiceover", "")
         if not working.get("visual_concept"):
