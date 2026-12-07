@@ -17,7 +17,9 @@
     "waktu_berhenti",
     "kurir_malam_alamat_kosong",
     "paket_jam_usia",
-    "penyelam_palung_gelap"
+    "penyelam_palung_gelap",
+    "aura_kosong",
+    "pembuat_roti_tengah_malam"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -37,7 +39,9 @@
     "Waktu Berhenti 10 Menit Setiap Gue Bersin",
     "Kurir Shift Malam di Komplek Mati Nomor 13",
     "Paket Salah Alamat Berisi Penukar Usia Manusia",
-    "Penyelam Bendungan Tua dan Lonceng Desa Tenggelam"
+    "Penyelam Bendungan Tua dan Lonceng Desa Tenggelam",
+    "Semua Orang Punya Aura Kecuali Aku",
+    "Toko Roti yang Hanya Buka Jam Satu Pagi di Dekat Jembatan"
   ],
-  "last_sent_wib": "2026-12-06"
+  "last_sent_wib": "2026-12-07"
 }
