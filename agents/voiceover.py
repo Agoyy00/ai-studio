@@ -350,11 +350,16 @@ def _classify_clause_tone(clause: str, base_tone: str, is_last_scene: bool, is_l
         return "dialogue"
     if is_last_scene and is_last_clause and "?" in stripped:
         return "closing"
-    if any(low.startswith(p) for p in ("ternyata", "sebenarnya", "fakta", "di balik itu", "di balik semua", "yang nongol", "yang berdiri")):
+    # Penekanan huruf kapital penuh (mis. "ANGKA DUA", "AYAH GUE SENDIRI!") atau pengungkapan twist
+    alpha_words = [w for w in re.findall(r"[A-Za-z]+", stripped) if len(w) >= 3]
+    has_caps_emphasis = sum(1 for w in alpha_words if w.isupper()) >= 2
+    if has_caps_emphasis or any(low.startswith(p) for p in ("ternyata", "sebenarnya", "fakta", "di balik itu", "di balik semua", "yang nongol", "yang berdiri", "melainkan", "terbukti")):
         return "twist"
-    if len(stripped.split()) <= 3 and stripped.endswith("!"):
+    if any(k in low for k in ("air mata", "menangis", "pelukan", "penyesalan", "ayahku", "ibunya", "ibuku", "sendirian", "terima kasih", "tersenyum lemah", "pengorbanan", "mendiang", "selamat")):
+        return "emotional"
+    if len(stripped.split()) <= 4 and stripped.endswith("!"):
         return "action"
-    if any(low.startswith(p) for p in ("pelan-pelan", "tiba-tiba", "mendadak", "diam-diam", "anehnya")):
+    if any(k in low for k in ("pelan-pelan", "tiba-tiba", "mendadak", "diam-diam", "anehnya", "berbisik", "membeku", "merinding", "sunyi", "mengintip", "gemetar")):
         return "suspense"
     return base_tone
 
@@ -725,7 +730,7 @@ class VoiceoverAgent:
             wf.writeframes(b"\x00\x00" * n_frames)
 
     def _trim_mp3_to_wav(self, mp3_path: str, wav_path: str) -> bool:
-        """Bersihkan hening padding encoder Edge-TTS agar jeda antar segmen tepat akurat tanpa klik."""
+        """Bersihkan hening padding encoder Edge-TTS secara halus sambil menjaga ekor napas & resonansi vokal."""
         try:
             res = subprocess.run(
                 [
@@ -733,11 +738,11 @@ class VoiceoverAgent:
                     "-i", mp3_path,
                     "-ar", "24000", "-ac", "1",
                     "-af", (
-                        "silenceremove=start_periods=1:start_silence=0.015:start_threshold=-50dB,"
-                        "afade=t=in:d=0.010,"
+                        "silenceremove=start_periods=1:start_silence=0.020:start_threshold=-52dB,"
+                        "afade=t=in:d=0.012,"
                         "areverse,"
-                        "silenceremove=start_periods=1:start_silence=0.015:start_threshold=-50dB,"
-                        "afade=t=in:d=0.010,"
+                        "silenceremove=start_periods=1:start_silence=0.045:start_threshold=-55dB,"
+                        "afade=t=in:d=0.018,"
                         "areverse"
                     ),
                     wav_path,
@@ -773,7 +778,7 @@ class VoiceoverAgent:
         return slug[:36] or "naskah"
 
     def _master_concat_wav_to_mp3(self, ordered_parts: list, final_mp3_path: str, temp_dir: str) -> bool:
-        """Gabungkan seluruh segmen WAV + jeda presisi lalu mastering compressor -> MP3 192kbps."""
+        """Gabungkan segmen WAV + mastering suara dalam/sinematik (chest warmth EQ, de-nasal, compressor & loudnorm) -> MP3 192kbps."""
         if not ordered_parts:
             return False
 
@@ -783,6 +788,15 @@ class VoiceoverAgent:
                 abs_wp = os.path.abspath(wp).replace("\\", "/")
                 f.write(f"file '{abs_wp}'\n")
 
+        master_chain = (
+            "highpass=f=70,"
+            "equalizer=f=145:width_type=o:width=1.2:g=3.5,"
+            "equalizer=f=1100:width_type=o:width=1.0:g=-1.8,"
+            "equalizer=f=3600:width_type=o:width=1.1:g=2.0,"
+            "acompressor=threshold=-20dB:ratio=3.0:attack=12:release=160,"
+            "loudnorm=I=-16:TP=-1.5:LRA=9,"
+            "alimiter=limit=0.94"
+        )
         try:
             res = subprocess.run(
                 [
@@ -790,7 +804,7 @@ class VoiceoverAgent:
                     "-f", "concat", "-safe", "0",
                     "-i", concat_txt,
                     "-ar", "44100", "-ac", "1",
-                    "-af", "acompressor=threshold=-18dB:ratio=2.5:attack=15:release=180,alimiter=limit=0.95",
+                    "-af", master_chain,
                     "-c:a", "libmp3lame", "-b:a", "192k",
                     final_mp3_path,
                 ],

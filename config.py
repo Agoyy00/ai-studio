@@ -43,40 +43,40 @@ TELEGRAM_MAX_INLINE_CHARS = 3600
 # Jeda hening kontekstual (detik) agar voiceover tidak datar / asal berhenti
 SCENE_PAUSE_SECONDS = 0.36
 PAUSE_HOOK_TO_STORY = 0.60      # Jeda mantap setelah hook 3 detik pertama
-PAUSE_CONTEXT_SHIFT = 0.58      # Jeda jelas saat berpindah waktu / tempat / sudut konteks
-PAUSE_BEFORE_TWIST = 0.48       # Jeda tegang sebelum pengungkapan twist / pengkhianatan
+PAUSE_CONTEXT_SHIFT = 0.60      # Jeda jelas saat berpindah waktu / tempat / sudut konteks
+PAUSE_BEFORE_TWIST = 0.55       # Jeda tegang sebelum pengungkapan twist / pengkhianatan
 PAUSE_FAST_ACTION = 0.22        # Jeda rapat saat kejar-kejaran / aksi beruntun
-PAUSE_ACTION_BEAT = 0.24        # Jeda ketukan per gerakan fisik berurutan dalam satu adegan
-PAUSE_ELLIPSIS_HOLD = 0.44      # Jeda suspens saat '...' atau '—' di tengah kalimat
-PAUSE_SENTENCE_END = 0.30       # Jeda antar kalimat di dalam satu adegan
-PAUSE_QUESTION_END = 0.44       # Jeda setelah tanda tanya '?' agar pendengar berpikir
-PAUSE_DIALOGUE_CUE = 0.22       # Jeda napas sebelum/sesudah dialog petik karakter
-PAUSE_CONTRAST_CLAUSE = 0.24    # Jeda napas sebelum kata kontras (tapi/namun/ternyata)
-PAUSE_CLAUSE_BREATH = 0.22      # Jeda napas setelah klausa pembuka konteks (Selama..., Di..., Pas...)
-PAUSE_COLON_REVEAL = 0.28       # Jeda penekanan sebelum pengungkapan setelah titik dua ':'
+PAUSE_ACTION_BEAT = 0.25        # Jeda ketukan per gerakan fisik berurutan dalam satu adegan
+PAUSE_ELLIPSIS_HOLD = 0.48      # Jeda suspens saat '...' atau '—' di tengah kalimat
+PAUSE_SENTENCE_END = 0.32       # Jeda antar kalimat di dalam satu adegan
+PAUSE_QUESTION_END = 0.48       # Jeda setelah tanda tanya '?' agar pendengar berpikir
+PAUSE_DIALOGUE_CUE = 0.24       # Jeda napas sebelum/sesudah dialog petik karakter
+PAUSE_CONTRAST_CLAUSE = 0.26    # Jeda napas sebelum kata kontras (tapi/namun/ternyata)
+PAUSE_CLAUSE_BREATH = 0.23      # Jeda napas setelah klausa pembuka konteks (Selama..., Di..., Pas...)
+PAUSE_COLON_REVEAL = 0.30       # Jeda penekanan sebelum pengungkapan setelah titik dua ':'
 
 # Jeda antar request gratis Pollinations Text API (rate limit 1 request / 45 detik per IP)
 LLM_COOLDOWN_SECONDS = 46
 
 # Preset Suara Bahasa Indonesia (Microsoft Edge TTS - 100% Gratis)
-# Rate diturunkan ke rentang alami (+0%..+4%) agar pelafalan jelas dan tanda baca terasa hidup
+# Pitch diturunkan dan tempo dibuat mantap agar vokal lebih dalam, hangat, dan sinematik
 VOICE_PRESETS = {
-    "male_energetic": {"voice": "id-ID-ArdiNeural", "rate": "+4%", "pitch": "+1Hz", "label": "Cowok Storyteller (Ardi)"},
-    "female_energetic": {"voice": "id-ID-GadisNeural", "rate": "+4%", "pitch": "+2Hz", "label": "Cewek Storyteller (Gadis)"},
-    "male_narrator": {"voice": "id-ID-ArdiNeural", "rate": "-1%", "pitch": "-2Hz", "label": "Narator Sinematik (Ardi)"},
-    "female_expressive": {"voice": "id-ID-GadisNeural", "rate": "+0%", "pitch": "+0Hz", "label": "Narator Ekspresif (Gadis)"},
+    "male_energetic": {"voice": "id-ID-ArdiNeural", "rate": "+1%", "pitch": "-3Hz", "label": "Cowok Storyteller (Ardi)"},
+    "female_energetic": {"voice": "id-ID-GadisNeural", "rate": "+1%", "pitch": "-1Hz", "label": "Cewek Storyteller (Gadis)"},
+    "male_narrator": {"voice": "id-ID-ArdiNeural", "rate": "-4%", "pitch": "-6Hz", "label": "Narator Sinematik (Ardi)"},
+    "female_expressive": {"voice": "id-ID-GadisNeural", "rate": "-2%", "pitch": "-3Hz", "label": "Narator Ekspresif (Gadis)"},
 }
 
 # Modulasi Nada & Tempo per Momen Cerita (delta relatif terhadap VOICE_PRESETS)
 TONE_PROFILES = {
-    "hook": {"rate_delta": 2, "pitch_delta": 2},        # Tegas & memancing perhatian di 3 detik awal
-    "narration": {"rate_delta": 0, "pitch_delta": 0},   # Jelas, stabil, enak diikuti
-    "suspense": {"rate_delta": -6, "pitch_delta": -3},  # Lebih lambat & dalam saat misteri/tegang
-    "action": {"rate_delta": 6, "pitch_delta": 3},      # Lebih cepat & naik saat panik/aksi
-    "twist": {"rate_delta": -4, "pitch_delta": 1},      # Menekan pengungkapan/plot twist
-    "emotional": {"rate_delta": -5, "pitch_delta": -1}, # Lembut & menyentuh
-    "dialogue": {"rate_delta": 3, "pitch_delta": -2},   # Kontras suara kutipan tokoh lain
-    "closing": {"rate_delta": -3, "pitch_delta": 1},    # Kalimat tanya penutup yang mengajak mikir
+    "hook": {"rate_delta": 0, "pitch_delta": -1},        # Tegas, dalam & memikat di 3 detik awal
+    "narration": {"rate_delta": -1, "pitch_delta": -1},  # Mantap, berwibawa, nyaman didengar
+    "suspense": {"rate_delta": -7, "pitch_delta": -5},   # Lebih lambat, rendah & merinding saat misteri/tegang
+    "action": {"rate_delta": 5, "pitch_delta": 1},       # Cepat & intens tanpa cempreng saat aksi/panik
+    "twist": {"rate_delta": -6, "pitch_delta": -4},      # Berat & menohok saat pengungkapan/plot twist
+    "emotional": {"rate_delta": -7, "pitch_delta": -3},  # Pelan, hangat, dan menyentuh secara emosional
+    "dialogue": {"rate_delta": 1, "pitch_delta": -4},    # Kontras berkarakter pada kutipan tokoh
+    "closing": {"rate_delta": -5, "pitch_delta": -3},    # Tenang, menggema & mengundang tanya di akhir
 }
 
 # Kamus Ekspresi & Gestur Mikro Standar Animasi 3D (Script-as-Director Blueprint)
