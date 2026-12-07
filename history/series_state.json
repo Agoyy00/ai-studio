@@ -1,22 +1,22 @@
 {
-  "catalog_index": 1,
-  "series_id": "kontrak_jam_tiga",
-  "title": "Aturan Terlarang Asrama Jam 03.00 Pagi",
-  "niche": "Serial Thriller Misteri / Psikologis",
-  "default_voice": "male_narrator",
-  "visual_style": "atmospheric dark anime film aesthetic, cold moonlight shadows, glowing red digital clock accents",
-  "character_bible": "Arga (college freshman, dark gray jacket, carrying a flashlight); Tari (smart female neighbor in yellow cardigan); Penjaga Koridor (tall faceless figure in tattered raincoat)",
+  "catalog_index": 2,
+  "series_id": "aplikasi_pengubah_nasib",
+  "title": "Aplikasi Merah yang Bisa Ngedit Kenyataan",
+  "niche": "Serial Sci-Fi Twist / Komedi Gelap",
+  "default_voice": "female_energetic",
+  "visual_style": "vibrant modern 3D stylized animation, neon smartphone UI holograms, dynamic city lighting",
+  "character_bible": "Nadia (expressive young woman in denim jacket holding glowing red smartphone); Bimo (loyal goofy best friend in orange varsity jacket); Mr. Zero (mysterious voice behind app notifications)",
   "total_planned_parts": 5,
-  "current_part": 5,
-  "story_summary": "[Part 1 - Babak 1: Rahasia di Balik Pintu]: Tokoh utama membongkar konspirasi orang terdekat setelah sosok misterius berdiri di ujung lorong gelap dan terpojok di ruang arsip.\n[Part 2 - Babak 2: Rahasia di Balik Pintu]: Tokoh utama membongkar konspirasi orang terdekat setelah Di balik topeng komandan itu ternyata wajah yang selama dan terpojok di ruang arsip.\n[Part 3 - Babak 3: Rahasia di Balik Pintu]: Tokoh utama membongkar konspirasi orang terdekat setelah Di balik topeng komandan itu ternyata wajah yang selama dan terpojok di ruang arsip.\n[Part 4 - Babak 4: Rahasia di Balik Pintu]: Tokoh utama membongkar konspirasi orang terdekat setelah Di balik topeng komandan itu ternyata wajah yang selama dan terpojok di ruang arsip.",
-  "open_loops": [
-    "Siapa dalang di balik pengkhianatan dan pintu ruang arsip?"
-  ],
-  "last_cliffhanger": "Di balik topeng komandan itu ternyata wajah yang selama ini gue lindungi! Lanjut ke Part 5?",
+  "current_part": 1,
+  "story_summary": "",
+  "open_loops": [],
+  "last_cliffhanger": "",
   "completed_series_ids": [
-    "aura_nol_kronik"
+    "aura_nol_kronik",
+    "kontrak_jam_tiga"
   ],
   "completed_series_titles": [
-    "Pemilik Aura Nol: Rahasia di Bawah Sekolah"
+    "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
+    "Aturan Terlarang Asrama Jam 03.00 Pagi"
   ]
 }
