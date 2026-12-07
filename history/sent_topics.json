@@ -21,7 +21,9 @@
     "aura_kosong",
     "pembuat_roti_tengah_malam",
     "ai_pov_first_gue_menjaga_papan_skor_yan",
-    "ai_narrator_third_peluit_yang_mengusir_penon"
+    "ai_narrator_third_peluit_yang_mengusir_penon",
+    "ai_pov_first_gue_bisa_menggeser_nama_pe",
+    "ai_narrator_third_skor_yang_menghapus_satu_k"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -45,7 +47,9 @@
     "Semua Orang Punya Aura Kecuali Aku",
     "Toko Roti yang Hanya Buka Jam Satu Pagi di Dekat Jembatan",
     "Gue Menjaga Papan Skor yang Tidak Ada di Stadion",
-    "Peluit yang Mengusir Penonton"
+    "Peluit yang Mengusir Penonton",
+    "Gue Bisa Menggeser Nama Pemain di Klasemen",
+    "Skor yang Menghapus Satu Kota"
   ],
   "last_sent_wib": "2026-12-08"
 }

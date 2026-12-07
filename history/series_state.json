@@ -7,10 +7,12 @@
   "visual_style": "vibrant modern 3D stylized animation, neon smartphone UI holograms, dynamic city lighting",
   "character_bible": "Nadia (expressive young woman in denim jacket holding glowing red smartphone); Bimo (loyal goofy best friend in orange varsity jacket); Mr. Zero (mysterious voice behind app notifications)",
   "total_planned_parts": 5,
-  "current_part": 1,
-  "story_summary": "",
-  "open_loops": [],
-  "last_cliffhanger": "",
+  "current_part": 2,
+  "story_summary": "[Part 1 - Tombol Edit Realitas Tanpa Menu Hapus]: Nadia menggeser slider nilai di aplikasi merah hingga Bimo lolos beasiswa, lalu muncul notif tagihan nyawa Mr. Zero.",
+  "open_loops": [
+    "Apa bayaran sebenarnya tiap kali Nadia menekan tombol simpan di aplikasi merah?"
+  ],
+  "last_cliffhanger": "Ponsel bergetar tagihan pertama: 'Satu fitur terpakai... satu kenangan orang terdekatmu dihapus permanen!'",
   "completed_series_ids": [
     "aura_nol_kronik",
     "kontrak_jam_tiga"
