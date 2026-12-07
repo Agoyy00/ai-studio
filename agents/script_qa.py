@@ -360,12 +360,17 @@ class ScriptQAAgent:
         prev_shot = None
         prev_prev_shot = None
         _TWO_SUBJECT_RE = re.compile(
-            r"\b(friend|friends|peer|peers|bullies|classmates|crowd|"
-            r"passersby|pharmacist|pedestrian|toddler|father|mother|stranger|villain|ally|partner|"
-            r"companion|opponent|cat|cats|dog|bulldog|silhouette|monster|dinosaur|vina|wardana|bram|dimas|"
+            r"\b(friend|friends|peer|peers|bullies|classmates|crowd|architect|"
+            r"guardian|antagonist|villain|neighbor|victim|victims|hostage|suspect|"
+            r"passersby|pharmacist|pedestrian|toddler|father|mother|stranger|ally|partner|"
+            r"companion|opponent|cat|cats|dog|bulldog|silhouette|monster|dinosaur|"
             r"couple|pair|people|students|boyfriend|two\s+people|two\s+subjects|"
             r"with\s+(?:his|her|their|the|smiling|panicked|injured|shocked|frail)\s+\w+)\b",
             re.IGNORECASE,
+        )
+        _PROPER_SECOND_SUBJECT_RE = re.compile(
+            r"\b(?:with|beside|behind|alongside|opposite|facing|toward|towards|by)\s+"
+            r"(?:[a-z]+\s+){0,2}(?!Indonesian|Pixar|English|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)[A-Z][a-z]{2,}\b"
         )
         _TEMPLATE_RE = re.compile(r"(\{\{|\}\}|\bTODO\b|\bTBD\b|\bPLACEHOLDER\b|\[ISI\b|<ISI\b|\bLOREM IPSUM\b)", re.IGNORECASE)
 
@@ -413,7 +418,8 @@ class ScriptQAAgent:
             if ("two-shot" in vp_low or "two shot" in vp_low or "two-shot" in cam_shot_raw.lower()):
                 beats_blob = " ".join(str(b) for b in (sc.get("acting_beats") or []))
                 subj_blob = f"{vp_low} {beats_blob.lower()}"
-                if not _TWO_SUBJECT_RE.search(subj_blob):
+                subj_blob_orig = f"{vp} {beats_blob}"
+                if not (_TWO_SUBJECT_RE.search(subj_blob) or _PROPER_SECOND_SUBJECT_RE.search(subj_blob_orig)):
                     hg3_issues.append(f"Adegan {idx} memakai two-shot padahal subjek tunggal (\"{cam_shot_raw or vp[:60]}\").")
 
             if ("pouring rain" in vp_low or "rainstorm" in vp_low) and ("clear sunny" in vp_low or "bright sunlit" in vp_low):

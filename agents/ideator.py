@@ -1,5 +1,7 @@
 import random
 import re
+import xml.etree.ElementTree as ET
+import requests
 from config import (
     STANDALONE_FORMAT_META,
     STANDALONE_FORMAT_NARRATOR,
@@ -8,6 +10,20 @@ from config import (
 )
 from agents.history_manager import is_title_duplicate
 from agents.llm_client import LLMClient, find_text_glitches
+
+_LIVE_TREND_RSS_FEEDS = (
+    ("Google Trends ID", "https://trends.google.com/trending/rss?geo=ID"),
+    ("Berita Viral & Unik ID", "https://news.google.com/rss/search?q=viral+unik+misteri+fenomena+teknologi+Indonesia&hl=id&gl=ID&ceid=ID:id"),
+)
+
+_FRESH_HIGH_CONCEPT_ANGLES = (
+    "Anomali AI / Notifikasi Ponsel / Glitch Realitas dalam Keseharian Modern",
+    "Aturan Kota / Kontrak Sosial Absurd (Setiap Kebiasaan Punya Harga Aneh)",
+    "Misteri Profesi Malam & Kejadian Ganjil Berlatar Tempat Lokal Indonesia",
+    "Paradoks Waktu / Peringatan dari Masa Depan dengan Konsekuensi Berat",
+    "Kekuatan Super Receh yang Awalnya Lucu lalu Berbalik Mengancam Nyawa",
+    "Dilema Moral Ekstrem (Memilih Antara Uang, Rahasia Keluarga, atau Kejujuran)",
+)
 
 
 CONCEPT_POOL = [
@@ -280,6 +296,43 @@ class IdeatorAgent:
     def __init__(self, llm_client: LLMClient = None):
         self.role = "Creative Director & Trend Researcher"
         self.llm = llm_client or LLMClient()
+        self._cached_trends = None
+
+    def fetch_live_trend_signals(self, max_items: int = 8) -> list:
+        """Ambil sinyal topik & fenomena viral terbaru Indonesia dari RSS publik (timeout cepat, aman offline)."""
+        if isinstance(self._cached_trends, list):
+            return self._cached_trends
+
+        collected = []
+        seen_low = set()
+        headers = {"User-Agent": "AIStudioTrendBot/1.0 (+https://github.com)"}
+        for source_name, url in _LIVE_TREND_RSS_FEEDS:
+            try:
+                res = requests.get(url, timeout=4.5, headers=headers)
+                if res.status_code != 200 or not res.text.strip():
+                    continue
+                root = ET.fromstring(res.text)
+                for item in root.findall(".//item")[:8]:
+                    t_el = item.find("title")
+                    if t_el is None or not t_el.text:
+                        continue
+                    clean_t = re.sub(r"\s+-\s+[^-]+$", "", t_el.text).strip()
+                    clean_t = re.sub(r"\s+", " ", clean_t)
+                    if len(clean_t) < 4 or clean_t.lower() in seen_low:
+                        continue
+                    seen_low.add(clean_t.lower())
+                    collected.append(f"[{source_name}] {clean_t}")
+                    if len(collected) >= max_items:
+                        break
+            except Exception:
+                continue
+            if len(collected) >= max_items:
+                break
+
+        self._cached_trends = collected
+        if collected:
+            print(f"🌐 [{self.role}]: Menarik {len(collected)} sinyal tren terkini sebagai pemantik ide segar.", flush=True)
+        return collected
 
     def _pick_fresh_from_pool(self, pool: list, sent_set: set, used_ids: set, seen_titles: list):
         fresh = [
@@ -292,18 +345,34 @@ class IdeatorAgent:
             return random.choice(fresh)
         return None
 
-    def _generate_fresh_idea_via_ai(self, target_fmt: str, seen_titles: list, used_ids: set):
+    def _generate_fresh_idea_via_ai(
+        self,
+        target_fmt: str,
+        seen_titles: list,
+        used_ids: set,
+        trend_signals: list = None,
+        slot_idx: int = 0,
+    ):
         is_narrator = target_fmt == STANDALONE_FORMAT_NARRATOR
         fmt_desc = (
-            "NARATOR ORANG KETIGA ('nyeritain seseorang': tokoh dewasa/profesi unik seperti penjaga pos, penyelam, koki, pilot, montir, peneliti; latar luas, thriller/survival/drama karma/misteri)"
+            "NARATOR ORANG KETIGA ('nyeritain seseorang': tokoh dewasa/profesi unik seperti teknisi malam, penyelam, barista, jurnalis, petugas pos, arsitek; latar luas, thriller/survival/drama karma/misteri)"
             if is_narrator
-            else "POV ORANG PERTAMA ('gue': cepat, imajinatif, plot twist, fantasi/sci-fi/komedi absurd/horor urban)"
+            else "POV ORANG PERTAMA ('gue': cepat, imajinatif, high-concept sci-fi/komedi absurd/thriller psikologis/aturan aneh)"
         )
-        avoid_ctx = ", ".join((seen_titles or [])[-35:])
+        avoid_ctx = ", ".join((seen_titles or [])[-40:])
+        angle_hint = _FRESH_HIGH_CONCEPT_ANGLES[(len(seen_titles or []) + slot_idx) % len(_FRESH_HIGH_CONCEPT_ANGLES)]
+        trend_ctx = "; ".join((trend_signals or [])[:6])
         prompt = (
-            f"Buat 1 KONSEP IDE CERITA PENDEK BARU yang sangat menarik, jelas alur sebab-akibatnya, & viral (durasi 1:20-1:50) untuk format:\n"
-            f"{fmt_desc}\n"
-            + (f"WAJIB 100% ORISINAL dan BERBEDA JAUH dari daftar judul yang pernah dibuat ini: {avoid_ctx}\n" if avoid_ctx else "")
+            f"Buat 1 KONSEP IDE CERITA PENDEK FIKSI/SEMI-FIKSI PALING SEGAR, UNIK, & BERBEDA untuk YouTube Shorts (durasi 1:20-1:50).\n"
+            f"Format: {fmt_desc}\n"
+            f"Arah Kreatif Wajib: {angle_hint}\n"
+            + (
+                f"Referensi Tren/Topik Terkini Hari Ini (jadikan pemantik dunia/isu/tema fiksi yang relevan, BUKAN berita datar): {trend_ctx}\n"
+                if trend_ctx
+                else ""
+            )
+            + (f"WAJIB 100% ORISINAL dan DILARANG mengulang ide atau pola judul lama ini: {avoid_ctx}\n" if avoid_ctx else "")
+            + "ANTI-KLISE: Jangan pakai klise membosankan seperti 'brankas kakek', 'ruang arsip terkunci', atau 'babak di balik pintu'. Buat konsep visual yang mengejutkan dalam 3 detik pertama!\n"
             + "Pastikan 'premise' secara eksplisit menjelaskan: (1) siapa tokohnya, (2) apa misteri/konfliknya, (3) apa OBJEKTIF/tujuan aksinya, dan (4) apa taruhan jika gagal.\n"
             + "Kembalikan HANYA JSON valid (strict ASCII Bahasa Indonesia untuk title/niche/premise/protagonist; Bahasa Inggris untuk visual_style & setting_hint):\n"
             "{\"title\":\"...\",\"niche\":\"...\",\"premise\":\"...\",\"protagonist\":\"Nama, usia & peran singkat\","
@@ -326,7 +395,7 @@ class IdeatorAgent:
 
         ai_res = self.llm.call_json(
             prompt,
-            system_role="You are a viral YouTube Shorts creative director inventing completely original unrepeated story premises. Valid JSON only.",
+            system_role="You are a viral YouTube Shorts creative director inventing completely original, trend-aware, unrepeated story premises. Valid JSON only.",
             task="ideator",
             validate_fn=_validate_idea,
             sanitize=False,
@@ -354,6 +423,8 @@ class IdeatorAgent:
             "premise": str(ai_res.get("premise") or title).strip(),
             "protagonist": str(ai_res.get("protagonist") or ("Ardi, 30yo investigator" if is_narrator else "Rama, 20yo young man")).strip(),
             "setting_hint": str(ai_res.get("setting_hint") or "rainy evening Indonesian street corner").strip(),
+            "creative_angle": angle_hint,
+            "trend_inspiration": trend_ctx[:220] if trend_ctx else "",
             "default_voice": voice,
             "visual_style": str(ai_res.get("visual_style") or "cinematic stylized 3D animated film, dramatic rim light").strip(),
             "visual_concept": str(ai_res.get("visual_concept") or f"Visual sinematik 9:16 tentang {title}.").strip(),
@@ -449,6 +520,7 @@ class IdeatorAgent:
         pov_pool = [c for c in CONCEPT_POOL if c.get("format") == STANDALONE_FORMAT_POV]
         narrator_pool = [c for c in CONCEPT_POOL if c.get("format") == STANDALONE_FORMAT_NARRATOR]
 
+        trend_signals = self.fetch_live_trend_signals() if allow_ai else []
         chosen = []
         used_ids = set()
         format_order = [STANDALONE_FORMAT_POV, STANDALONE_FORMAT_NARRATOR]
@@ -456,14 +528,23 @@ class IdeatorAgent:
         for idx in range(count):
             target_fmt = format_order[idx % 2] if count > 1 else random.choice(format_order)
             target_pool = pov_pool if target_fmt == STANDALONE_FORMAT_POV else narrator_pool
-            picked = self._pick_fresh_from_pool(target_pool, sent_set, used_ids, seen_titles)
+            picked = None
+
+            # Saat mode AI aktif, utamakan racikan konsep BARU berbasis tren terkini dulu agar selalu segar
+            if allow_ai:
+                picked = self._generate_fresh_idea_via_ai(
+                    target_fmt,
+                    seen_titles,
+                    used_ids,
+                    trend_signals=trend_signals,
+                    slot_idx=idx,
+                )
 
             if not picked:
-                print(f"💡 [{self.role}]: Stok bank konsep '{target_fmt}' sudah habis terpakai -> meracik konsep BARU anti-duplikat...", flush=True)
-                if allow_ai:
-                    picked = self._generate_fresh_idea_via_ai(target_fmt, seen_titles, used_ids)
-                if not picked:
-                    picked = self._generate_procedural_idea(target_fmt, seen_titles, sent_set, used_ids)
+                picked = self._pick_fresh_from_pool(target_pool, sent_set, used_ids, seen_titles)
+            if not picked:
+                print(f"💡 [{self.role}]: Stok bank konsep '{target_fmt}' habis / butuh variasi baru -> meracik cadangan anti-duplikat...", flush=True)
+                picked = self._generate_procedural_idea(target_fmt, seen_titles, sent_set, used_ids)
 
             used_ids.add(picked["id"])
             seen_titles.append(picked["title"])

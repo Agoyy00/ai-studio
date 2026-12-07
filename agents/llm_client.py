@@ -257,10 +257,12 @@ class LLMClient:
                     parsed = self.extract_json(text)
                     if parsed:
                         return parsed
-                elif res.status_code in (400, 404):
-                    continue
                 elif res.status_code == 429:
+                    print(f"   ⏳ Gemini '{model_name}' rate-limit (429), lanjut model berikutnya...", flush=True)
                     time.sleep(3)
+                    continue
+                else:
+                    print(f"   ⚠️ Gemini '{model_name}' status {res.status_code}: {res.text[:140]}", flush=True)
                     continue
             except Exception as e:
                 print(f"   ⚠️ Gemini '{model_name}' dilewati: {e}", flush=True)
