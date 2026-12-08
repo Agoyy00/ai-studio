@@ -1190,8 +1190,8 @@ SERIES_VAULT = {
                 ("Kaca atap aula mendadak pecah berhamburan karena tiga sosok berjubah hitam melompat turun mengincar gue!", "dropping low into crouched dodge watching dark cloaked assassins descend through glass", "dynamic dutch-angle close-up"),
                 ("Belum sempat gue bergerak kabur, tangan dingin seseorang menarik kerah jaket dari balik tirai asap!", "spinning surprised in three-quarter wrench pulled backward behind billowing dark smoke curtain", "medium three-quarter tracking angle"),
                 ("Cewek berjaket ungu membawa belati biru menyala mengadang tepat di depan jalur serangan mereka!", "bracing beside agile purple-jacketed protector gripping gleaming cyan dagger bravely", "over-the-shoulder intense standoff shot"),
-                ("Ia berbisik tegang agar kami segera kabur: 'Lari sekarang Raka! Mereka datang bukan menangkap, tapi menghabisi kamu!'", "gripping hoodie sleeve frozen in alarm facing fierce urgent gaze amid drifting sparks", "low-angle heroic medium shot"),
-                ("Saat ledakan kedua menyambar tiang panggung, satu bayangan mata merah mengunci kami! Lanjut ke Part dua?", "widening pupils intensely bathed solely in blazing crimson iris flare before blackness", "ultra close-up on widening eyes"),
+                ("Ia berbisik tegang sambil menatap layar merah: 'Lari Raka! Mereka datang bukan menangkap, tapi menghabisi kamu!'", "gripping hoodie sleeve frozen in alarm facing fierce urgent gaze amid drifting sparks", "low-angle heroic medium shot"),
+                ("Tapi kok layar scanner aula bertuliskan 'PROYEK NOL AKTIF' sejak tadi, seolah alat ini memang nungguin gue?!", "widening pupils intensely bathed solely in blazing crimson monitor alert before blackness", "ultra close-up on widening eyes"),
             ],
         },
         2: {
@@ -1215,8 +1215,8 @@ SERIES_VAULT = {
                 ("Lutut gue mendadak lemas bergetar! Pria di foto buronan itu ternyata AYAH GUE SENDIRI!", "staggering back clutching glass desk edge staring shattered at father holographic photo", "dynamic dutch-angle close-up"),
                 ("Katanya dulu ayah meninggal karena kecelakaan... kenapa beliau malah diburu di ruang rahasia bawah sekolah?", "gripping forehead hard shaking head in disbelief amidst pulsing cold holographic glow", "medium three-quarter tracking angle"),
                 ("Tiba-tiba seluruh lampu bungker berkedip merah darah karena sensor mendeteksi penyusup membobol pintu masuk utama!", "whipping round rapidly into tense defensive crouch beneath blaring red strobe siren", "wide dynamic action panorama"),
-                ("Pintu baja ruang arsip bergeser membuka... menampakkan sosok jangkung menodongkan pistol cahaya keemasan!", "stepping protectively in front of Vina glaring toward blinding golden muzzle flash", "over-the-shoulder intense standoff shot"),
-                ("Wajah di balik bayangan itu adalah Kepala Sekolah gue sendiri! Lanjut ke Part tiga?", "widening trembling eyes reflecting sharp golden monocle glint in sudden darkness", "ultra close-up on widening eyes"),
+                ("Pintu baja ruang arsip membuka menampakkan Kepala Sekolah gue... tapi bukan sosoknya yang bikin bulu kuduk berdiri!", "stepping protectively in front of Vina glaring toward blinding golden muzzle flash", "over-the-shoulder intense standoff shot"),
+                ("Kenapa foto ayah gue di berkas rahasianya dicap 'TIDAK MENUA SEJAK DUA RIBU ENAM' oleh beliau sendiri?!", "widening trembling eyes reflecting sharp golden monocle beside glowing stamped dossier in sudden darkness", "ultra close-up on widening eyes"),
             ],
         },
         3: {
@@ -1240,8 +1240,8 @@ SERIES_VAULT = {
                 ("Supaya Vina selamat dari runtuhan, gue menggendongnya lalu memanjat tangga darurat menuju atap gedung!", "hoisting injured partner carefully onto shoulder ascending rapidly toward chilly night air", "high-angle oblique shot"),
                 ("Di atas dinginnya angin atap malam, Pak Wardana muncul tertawa keras... justru menanti kebangkitan kekuatan gue!", "spinning quickly along gravelly rooftop rim confronting laughing suit silhouette beneath moon", "medium two-shot three-quarter frame"),
                 ("'Bagus sekali Raka! Ledakan anti-materimu barusan menjadi kunci terakhir buat membuka gerbang langit!'", "staggering back horrified spotting dark gathering storm swirling violently overhead", "over-the-shoulder intense standoff shot"),
-                ("Detik itu juga langit di atas atap terbelah dua kayak kain robek memuntahkan kabut ungu pekat!", "dropping slightly on one knee gripping rooftop parapet beneath howling vortex wind", "low-angle heroic medium shot"),
-                ("Dari celah raksasa suara berat menggema memanggil: 'SERAHKAN AURA NOL!' Lanjut ke Part empat?", "widening terrified eyes reflecting blazing purple-red rift glow right before black cut", "ultra close-up on widening eyes"),
+                ("Langit di atas atap terbelah memuntahkan kabut ungu raksasa memanggil keras: 'SERAHKAN AURA NOL!' ke arah kami.", "dropping slightly on one knee gripping rooftop parapet beneath howling vortex wind", "low-angle heroic medium shot"),
+                ("Anehnya Pak Wardana justru tersenyum lega menatap kehancuran bungker—jangan-jangan serangan gue sengaja dipancing buat membuka langit?!", "widening terrified eyes reflecting villain eerie relieved smirk beneath blazing purple-red rift glow before black cut", "ultra close-up on widening eyes"),
             ],
         },
         4: {
@@ -1265,8 +1265,8 @@ SERIES_VAULT = {
                 ("Tepat di detik terakhir sebelum menutup, pedang hitam raksasa menghunjam keras menahan pintu dimensi dari dalam!", "jerking startled posture stiffly upright spotting huge black blade wedged inside sky", "dynamic dutch-angle close-up"),
                 ("Langkah kaki berat membuat seluruh lantai atap beton bergetar saat ksatria berarmor gelap melangkah keluar!", "pulling protective arm before Vina bracing firmly against sinister approaching footsteps", "medium three-quarter tracking angle"),
                 ("Ia mencabut pedangnya perlahan... memancarkan hawa dingin yang jauh melampaui seluruh kekuatan Pak Wardana!", "planting cargo boots tightly along cracked ledge eyeing towering obsidian armor silhouette", "over-the-shoulder intense standoff shot"),
-                ("Dengan gerakan lambat menakutkan, ksatria itu membuka pelan topeng besi hitamnya di hadapan kami berdua...", "freezing breathless with quivering parted lips waiting helplessly beneath storm light", "low-angle heroic medium shot"),
-                ("Napas gue serasa putus! Wajahnya PERSIS AYAH GUE bermata merah menyala! Lanjut Part lima?", "widening devastated eyes bathed strictly in piercing crimson armor reflection before dark", "ultra close-up on widening eyes"),
+                ("Dengan gerakan lambat menakutkan, ksatria itu membuka topeng besinya—wajah di baliknya persis AYAH GUE bermata merah!", "freezing breathless with quivering parted lips waiting helplessly beneath storm light", "low-angle heroic medium shot"),
+                ("Tapi kok pedang gelapnya berdetak seirama jantung gue sendiri, padahal kata semua orang ayah udah tiada selamanya?!", "widening devastated eyes bathed strictly in piercing crimson armor reflection pulsing beside dark blade before dark", "ultra close-up on widening eyes"),
             ],
         },
         5: {
@@ -1317,8 +1317,8 @@ SERIES_VAULT = {
                 ("Tiga ketukan berat menghantam papan kayu sampai debu berjatuhan, sementara gagang pintu bergetar berputar!", "bracing sneakers firmly backward staring terrified toward violently shaking brass doorknob", "medium three-quarter reaction shot"),
                 ("Mendadak ketukan berhenti karena suara pintu sebelah terbuka... tangan Tari langsung menarik lengan jaket gue!", "spinning abruptly toward connecting balcony doorway clutched firmly by urgent Tari", "medium two-shot three-quarter frame"),
                 ("Tetangga kamar sebelah — Tari — menunjuk goresan kapur merah segar yang tertinggal di bawah pintu kamar gue!", "leaning sharply beside Tari beaming dim torch onto crimson chalk cross along corridor edge", "over-the-shoulder intense standoff shot"),
-                ("Tari berbisik gemetar karena mengenal tanda itu: 'Besok jam tiga pagi, dia bakal masuk khusus mencarimu Arga!'", "gripping backpack strap beside tense whispering Tari beneath swaying hallway bulb", "low-angle heroic medium shot"),
-                ("Dari ujung koridor gelap, senter tua Penjaga Koridor kembali menyala menatap kami! Lanjut ke Part dua?", "widening terrified eyes bathed purely in piercing crimson flashlight glare before black cut", "ultra close-up on widening eyes"),
+                ("Dari ujung koridor gelap, senter tua Penjaga Koridor kembali menyala menatap kami tepat sebelum kabut menelan kakinya!", "gripping backpack strap beside tense whispering Tari beneath swaying hallway bulb", "low-angle heroic medium shot"),
+                ("Tapi kenapa goresan kapur merah di bawah pintu bertuliskan persis tanggal lahir gue sendiri, padahal baru pindah?!", "widening terrified eyes looking down at fresh crimson chalk marks below doorframe in crimson glare before cut", "ultra close-up on widening eyes"),
             ],
         },
         2: {
@@ -1342,8 +1342,8 @@ SERIES_VAULT = {
                 ("Tapi yang bikin darah gue membeku adalah benda tembaga berkilau di tangan kanan sang penjaga dalam foto tersebut!", "squinting intently inches over vintage print framing brass pocket watch detail", "low-angle dramatic tilt shot"),
                 ("Gue langsung merogoh saku jaket abu-abu gue... bentuk ukiran jam saku warisan ayah ini persis seratus persen sama!", "pulling antique engraved brass watch trembling from dark jacket pocket comparing closely", "medium three-quarter reaction shot"),
                 ("Tari menatap gue kaget karena sadar kedatangan gue ke kamar tiga nol tujuh bukan kebetulan belaka!", "turning sharply toward stunned Tari gripping engraved watch between pale trembling fingers", "over-the-shoulder intense standoff shot"),
-                ("Mendadak lampu ruang logistik padam total sementara jam digital di pergelangan Tari berbunyi menunjukkan pukul tiga siang!", "whipping round rapidly back-to-back with Tari illuminating pitching staircase shadows", "wide dynamic action panorama"),
-                ("Suara langkah sepatu karet basah turun menuruni tangga menuju arah kami berdua! Lanjut ke Part tiga?", "widening shocked pupils reflecting wet crimson boot glare cutting swiftly to blackness", "ultra close-up on widening eyes"),
+                ("Lampu ruang logistik padam total tepat saat langkah sepatu karet basah Penjaga turun menuruni tangga menuju kami berdua!", "whipping round rapidly back-to-back with Tari illuminating pitching staircase shadows", "wide dynamic action panorama"),
+                ("Tunggu... kenapa jam digital di tangan Tari mendadak mati lalu memutar mundur tepat ke pukul tiga siang sembilan delapan?!", "widening shocked pupils reflecting glowing digital wristwatch rewinding backward beside wet dark stairs before blackness", "ultra close-up on widening eyes"),
             ],
         },
         3: {
@@ -1367,8 +1367,8 @@ SERIES_VAULT = {
                 ("Sinar keemasan itu membekukan riak cermin sepersekian detik... cukup memberi waktu Tari menarik mahasiswa tadi selamat!", "shielding squinting face as golden watch flare lets Tari haul trembling peer backward", "over-the-shoulder intense standoff shot"),
                 ("Tapi sebelum gue sempat mundur, tudung jas hujan Penjaga Koridor terlepas di depan pantulan cermin yang retak!", "freezing astonished mid-step watching hooded raincoat collar drop beneath flashing bulbs", "dynamic dutch-angle close-up"),
                 ("Ternyata selama ini sang penjaga bukan memburu penghuni, melainkan menyegel makhluk bayangan agar nggak jebol dari cermin!", "squinting realized toward weathered figure blocking widening mirror crack fiercely", "over-the-shoulder perspective shot"),
-                ("Ia menoleh menatap jam saku gue sambil berteriak serak: 'Bawa Tari ke atap... segel kunci ini sudah melemah!'", "clenching watch chain tightly listening breathless to urgent hoarse guardian warning", "medium three-quarter reaction shot"),
-                ("Retakan cermin koridor langsung meledak terbuka... dan tudung jas hujan Penjaga tersingkap utuh! Lanjut ke Part empat?", "widening terrified eyes bathed purely in blazing crimson mirror crack flash before blackout", "ultra close-up on widening eyes"),
+                ("Retakan cermin koridor meledak terbuka menyingkap tudung Penjaga—saat terhuyung beliau menoleh menatap langsung mata gue!", "clenching watch chain tightly listening breathless to urgent hoarse guardian warning", "medium three-quarter reaction shot"),
+                ("Kenapa Penjaga tanpa wajah itu memanggil nama lengkap gue dengan suara bergetar, padahal kami belum pernah kenalan?!", "widening terrified eyes bathed purely in blazing crimson mirror crack flash beside lowered hood before blackout", "ultra close-up on widening eyes"),
             ],
         },
         4: {
@@ -1393,7 +1393,7 @@ SERIES_VAULT = {
                 ("Suara derit besi bergema menaiki tangga sementara Tari cepat membongkar kotak lonceng tembaga darurat di dinding!", "bracing table against trembling wooden door while Tari wrenches heavy bronze alarm bell", "wide dynamic action panorama"),
                 ("Supaya pengorbanan sang penjaga nggak sia-sia, gue memutar kunci jam saku ke titik tengah panel listrik utama!", "inserting antique brass pocket watch briskly into glowing copper socket slot", "medium three-quarter reaction shot"),
                 ("Gegaran listrik biru menyebar ke seluruh monitor... menampakkan sosok berjaket kuning persis Tari di rekaman sembilan delapan!", "freezing horrified beside shocked Tari staring at eerie double onscreen from 1998", "over-the-shoulder intense standoff shot"),
-                ("Tunggu... kenapa Tari ada di rekaman tahun sembilan delapan padahal dia baru lahir dua ribuan?! Lanjut Part lima?", "widening terrified eyes reflecting glowing yellow jacket onscreen beside red alert before dark", "ultra close-up on widening eyes"),
+                ("Tunggu... kenapa di pojok rekaman sembilan delapan ada gadis berjaket kuning persis Tari berdiri tanpa berkedip?!", "widening terrified eyes reflecting glowing yellow jacket onscreen beside red alert before dark", "ultra close-up on widening eyes"),
             ],
         },
         5: {
@@ -1444,7 +1444,7 @@ SERIES_VAULT = {
                 ("Namun tepat saat sampai kosan, layar ponsel terkunci gelap dan menampilkan pesan dari akun bernama Mr. Zero!", "halting stiffly inside dim doorway bathed solely in harsh pulsing red alert light", "dynamic dutch-angle close-up"),
                 ("Tulisan menyala merah terang menjelaskan aturan mainnya: setiap editan sukses wajib memotong satu ingatan terdekat!", "gripping cold door handle tightly reading chilling glowing terms across cracking glass", "over-the-shoulder intense standoff shot"),
                 ("Gue mencoba menelepon Bimo buat mengecek, tapi suaranya dingin menjawab: 'Maaf ya mbak, kita saling kenal di mana?'", "clenching trembling phone tight beside pale ear blinking back stunned panicked tears", "low-angle heroic medium shot"),
-                ("Bimo benar-benar lupa kalau kami bersahabat sepuluh tahun! Lanjut ke Part dua?", "widening devastated pupils bathed exclusively in crimson screen reflection before blackout", "ultra close-up on widening eyes"),
+                ("Parahnya di log aplikasi merah justru tercatat nomor gue aktif sejak dua ribu enam belas—padahal HP ini baru beli kemarin?!", "widening devastated pupils bathed exclusively in crimson 2016 activation log reflection on glass before blackout", "ultra close-up on widening eyes"),
             ],
         },
         2: {
@@ -1468,8 +1468,8 @@ SERIES_VAULT = {
                 ("Lebih parahnya lagi, foto berdua kami di dompet ikut memudar dan saldo memori di layar tersisa dua puluh persen!", "staring grimly downward at fading blurred polaroid resting beside warning percentage meter", "dynamic dutch-angle close-up"),
                 ("Karena nggak mau terus kehilangan Bimo, gue menekan menu info pengembang hingga muncul koordinat tersembunyi!", "tapping rapidly along hidden debug footer spotting pulsing neon map pin inside alley", "high-angle oblique shot"),
                 ("Di layar terbaca nama gedung menara tua yang sudah lama ditutup di pusat kota, markas Mr. Zero!", "zooming nervously along glowing red wireframe building outline on cracked night street", "medium three-quarter reaction shot"),
-                ("Tapi di kolom riwayat pengguna lain terlampir video puluhan orang duduk membatu menatap ponsel kosong!", "holding shaking breath scrolling eerie security feed filled with motionless empty-eyed victims", "over-the-shoulder intense standoff shot"),
-                ("Semua korban nol persen dijadikan baterai server Mr. Zero... termasuk giliran gue malam ini! Lanjut Part tiga?", "widening terrified pupils flooded by piercing crimson server warning flash before black cut", "ultra close-up on widening eyes"),
+                ("Tapi di kolom riwayat pengguna nol persen terpampang video puluhan orang duduk membatu bagaikan baterai server Mr. Zero!", "holding shaking breath scrolling eerie security feed filled with motionless empty-eyed victims", "over-the-shoulder intense standoff shot"),
+                ("Yang bikin merinding... kenapa di rekaman menara, semua korban nol persen itu menatap persis ke jendela kamar kos gue?!", "widening terrified pupils flooded by crimson security grid showing silent victims facing Nadia window before black cut", "ultra close-up on widening eyes"),
             ],
         },
         3: {
@@ -1493,8 +1493,8 @@ SERIES_VAULT = {
                 ("Di lobi gedung berdiri puluhan pengguna aplikasi dulu yang duduk diam kosong memegangi layar merah menyala.", "weaving cautiously past motionless staring victims bathed inside eerie crimson monitor glare", "high-angle oblique shot"),
                 ("Menghindari pantauan kamera gerak, gue menaiki tangga servis hingga pintu kaca ruang server pusat terbuka di depan mata!", "peering bravely round doorframe lining bright cobalt datacenter racks along central aisle", "wide dynamic action panorama"),
                 ("Di tengah lautan kabel bercahaya biru, berdiri kursi kendali tunggal menghadap layar raksasa berlogo angka nol!", "stepping slowly forward facing towering glowing server wall with raised trembling hand", "over-the-shoulder intense standoff shot"),
-                ("Kursi itu berputar perlahan... memperlihatkan sosok pria paruh baya berkacamata tipis yang memegang prototipe ponsel pertama!", "plant boots solidly eyeing calm bespectacled architect swirling glowing red phone card", "medium two-shot three-quarter frame"),
-                ("Ia tersenyum tenang sambil menekan tombol kunci pintu: 'Akhirnya penguji terbaikku tiba tepat waktu!' Lanjut Part empat?", "widening shocked eyes lit strictly by crimson terminal flicker cutting sharply to dark", "ultra close-up on widening eyes"),
+                ("Kursi itu berputar memperlihatkan pria berkacamata tersenyum dingin: 'Akhirnya penguji terbaikku tiba tepat waktu!'", "plant boots solidly eyeing calm bespectacled architect swirling glowing red phone card", "medium two-shot three-quarter frame"),
+                ("Tunggu... kok ponsel di tangannya bernomor seri cadangan dua—lalu siapa pemilik asli perangkat nomor satu sebenarnya?!", "widening shocked eyes lit strictly by crimson terminal flicker showing backup number two label cutting sharply to dark", "ultra close-up on widening eyes"),
             ],
         },
         4: {
@@ -1519,7 +1519,7 @@ SERIES_VAULT = {
                 ("Rupanya Bimo yang nggak sengaja membaca peta dari dompet gue barusan menyusul mendobrak pintu lobi di belakang!", "watching determined bewildered Bimo shatter fire hose glass beside smoked steel gate", "wide dynamic action panorama"),
                 ("Walau belum ingat seratus persen siapa gue, kata hati Bimo membuatnya tetap lari menyelamatkan teman yang menolongnya!", "nodding gratefully forward catching Bimo tossing heavy steel crowbar over console", "medium three-quarter tracking angle"),
                 ("Bimo berteriak keras menahan lengan Mr. Zero: 'Nadia! Tekan UNDO sekarang!' namun tabung hologram di samping mendadak bersinar!", "raising cracked crimson smartphone steadily above glowing blue central processor cube", "low-angle heroic medium shot"),
-                ("Gadis kecil di tabung itu membuka mata menatap gue lalu berbisik pelan: 'Jangan lupa aku, Kak Nad!' Lanjut Part lima?", "widening shocked pupils illuminated strictly by glowing hologram face whispering before blackout", "ultra close-up on widening eyes"),
+                ("Gadis hologram itu menatap gue lalu berbisik 'Jangan lupa aku, Kak Nad!'—padahal Mr. Zero bilang dia putrinya?!", "widening shocked pupils illuminated strictly by glowing hologram face whispering before blackout", "ultra close-up on widening eyes"),
             ],
         },
         5: {
@@ -1544,7 +1544,7 @@ SERIES_VAULT = {
                 ("Di ruang gelap bawah tanah tergeletak sebuah kotak hitam bersegel tahun dua ribu enam belas bertuliskan catatan tulisan tangan!", "descending damp narrow ladder beaming phone light onto dusty vintage 2016 prototype box", "medium three-quarter tracking angle"),
                 ("Darah gue serasa membeku saat membaca tulisan di stiker kotak tua itu... lekuk hurufnya PERSIS tulisan tangan gue sendiri!", "lifting trembling dust-covered case closer recognizing unmistakable childhood handwriting loop", "medium three-quarter reaction shot"),
                 ("Bimo berteriak kaget dari atas tangga karena layar monitor baru saja memuat foto arsip kasus tahun dua ribu enam belas!", "spinning rapidly upward meeting alarmed urgent shout echoing down dark server shaft", "wide dynamic action panorama"),
-                ("Di foto lawas rumah sakit tertulis namaku dengan huruf besar: Nadia, User Inti Nol kasus dua ribu enam belas! Lanjut Part enam?", "widening terrified pupils bathed purely in blinding red archival timestamp flare before dark", "ultra close-up on widening eyes"),
+                ("Di foto arsip dua ribu enam belas tertulis 'Nadia, User Inti Nol' dengan tulisan tangan gue sendiri—apa yang gue lupakan?!", "widening terrified pupils bathed purely in blinding red archival timestamp flare before dark", "ultra close-up on widening eyes"),
             ],
         },
         6: {
@@ -1569,7 +1569,7 @@ SERIES_VAULT = {
                 ("Tahu alasan kotak merah ini tak bisa dihapus siapa pun: karena kuncinya cuma satu, penerimaan ikhlas dari User Inti Nol sendiri!", "rising courageously onto booted feet cradling cold black box securely beside chest", "low-angle heroic medium shot"),
                 ("Tiba-tiba seluruh menara bergetar hebat dan lampu kota di luar jendela padam serentak menumpuk ribuan bayangan!", "staggering slightly beside alert Bimo staring across darkened city blocks lighting red", "wide dynamic action panorama"),
                 ("Karena baterai server mencapai batas kritis, Bimo berteriak mengingatkan sisa waktu cuma tiga puluh detik sebelum semua korban lenyap!", "sprinting upstairs behind urgent Bimo gripping glowing black core box tightly", "medium three-quarter reaction shot"),
-                ("Jam digital di tangan Bimo mendadak mundur tepat ke jam kecelakaan dua ribu enam belas saat kabel inti menyala putih! Lanjut Part tujuh?", "widening resolute pupils illuminated purely by blazing white countdown clock before black cut", "ultra close-up on widening eyes"),
+                ("Jam digital Bimo mendadak mundur ke menit kecelakaan dua ribu enam belas—mampukah gue menebus penyesalan dalam tiga puluh detik?!", "widening resolute pupils illuminated purely by blazing white countdown clock before black cut", "ultra close-up on widening eyes"),
             ],
         },
         7: {
@@ -1965,9 +1965,9 @@ class ScriptwriterAgent:
                     "PART KLIMAKS TERAKHIR: Fokus menuntaskan seluruh misteri, objektif utama, dan semua kejanggalan dari Part 1 sampai sekarang secara memuaskan — TIDAK perlu melempar kejanggalan menggantung baru."
                     if is_climax_part
                     else (
-                        "WAJIB KEJANGGALAN PEMBEKAS KESAN (LINGERING ANOMALY): Selain hook, objektif, dan inti masalah, "
-                        "setiap Part non-klimaks WAJIB menyisakan 1 KEJANGGALAN SPESIFIK YANG SANGAT BERKESAN di 3 adegan akhir "
-                        "(misalnya kontradiksi tanggal/foto mustahil, benda yang tak seharusnya mengenali tokoh, atau pesan ganjil yang bikin penonton penasaran parah menantikan Part berikutnya)!"
+                        "WAJIB KEJANGGALAN PEMBEKAS KESAN DI SEGMEN TERAKHIR VIDEO: Selain hook, objektif, dan inti masalah, "
+                        "setiap Part non-klimaks WAJIB menutup SEGMEN/ADEGAN TERAKHIR VIDEO (VO + visual adegan terakhir) dengan 1 KEJANGGALAN SPESIFIK YANG MEMBEKAS DAN PERTANYAAN MEMANCING RASA PENASARAN "
+                        "(misalnya kontradiksi tanggal/foto mustahil, benda yang tak seharusnya mengenali tokoh, atau fakta ganjil yang membuat penonton bertanya-tanya 'kok bisa?!' untuk kelanjutannya — DILARANG hanya menutup dengan basa-basi 'Lanjut ke Part X?')."
                     )
                 )
                 arc_instruction = (
@@ -1992,7 +1992,7 @@ class ScriptwriterAgent:
                 "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !). Perdalam VO dengan detail sensorik, subteks, ketegangan psikologis batin, dan `[jeda 0.45s]` sebelum pengungkapan agar pengiriman suara berat dan menghanyutkan.\n"
                 "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Untuk adegan berisi rangkaian gerakan berurutan, sisipkan `[jeda 0.35s]` / elipsis di antara gerak VO dan buat `acting_beats` 1-to-1 per gerakan beserta `+ HOLD/DELAY` menyamai jeda VO.\n"
                 "3. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu (jangan bawa detail cerita/adegan lain), lengkap dengan 5 Lapisan TERUKUR: 'acting_beats', 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
-                + ("4. Adegan TERAKHIR menutup konflik utama dengan bukti nyata & resolusi klimaks yang memuaskan.\n" if is_climax_part else "4. Adegan TERAKHIR wajib menyorot kejanggalan pembekas & cliffhanger berdampak tinggi (ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n")
+                + ("4. Adegan TERAKHIR menutup konflik utama dengan bukti nyata & resolusi klimaks yang memuaskan.\n" if is_climax_part else "4. Adegan TERAKHIR (VO & visual) WAJIB mengungkap kejanggalan pembekas disertai pertanyaan memancing penasaran kelanjutannya (tanpa kalimat basa-basi 'Lanjut Part X?'), dengan ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black.\n")
                 + "Kembalikan HANYA JSON object valid:\n"
                 "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
                 "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]}," + ("" if is_climax_part else "\"lingering_anomaly\":\"...\",") + "\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. " + ("Klimaks & Resolusi Tuntas" if is_climax_part else "Klimaks, Kejanggalan & Cliffhanger") + ": ...\"]},"
@@ -2138,7 +2138,7 @@ class ScriptwriterAgent:
             closing_beat = ("Semua bukti konspirasi akhirnya terbongkar terang sehingga kota kembali aman di fajar pagi! Menurut kalian pengorbanan ini sepadan?", "gazing peacefully over sunlit city horizon with firm relieved smile", _CAMERA_SHOT_CYCLE[11])
             fb_anomaly = ""
         else:
-            closing_beat = (f"Di balik layar log komandan itu ternyata tertulis tanda tangan gue sendiri bertanggal sepuluh tahun lalu! Lanjut Part {part_num + 1}?", "widening terrified eyes bathed only by intense crimson log reflection before blackout", _CAMERA_SHOT_CYCLE[11])
+            closing_beat = ("Di pojok layar log rahasia itu justru tercatat tanda tangan gue sendiri bertanggal sepuluh tahun lalu—siapa sebenarnya yang mengendalikan semua ini?!", "widening terrified eyes bathed only by intense crimson log reflection before blackout", _CAMERA_SHOT_CYCLE[11])
             fb_anomaly = "Pada layar arsip pengirim perintah rahasia, tercatat tanda tangan tokoh utama sendiri bertanggal sepuluh tahun sebelum hari ini."
         beats = [
             (f"Melanjutkan detik tadi saat {cliff_hook}... misi kami malam ini mencari bukti pelaku sebelum jalur kota ditutup paksa!", "stumbling backward in tense three-quarter stance eyes darting wide amid swirling mist", _CAMERA_SHOT_CYCLE[0]),
