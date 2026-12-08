@@ -252,6 +252,10 @@ class HistoryManager:
                 if isinstance(data, dict) and data.get("series_id"):
                     data.setdefault("completed_series_ids", [])
                     data.setdefault("completed_series_titles", [])
+                    for cat in SERIES_CATALOG:
+                        if cat["series_id"] == data["series_id"]:
+                            data["total_planned_parts"] = int(cat["total_planned_parts"])
+                            break
                     return data
             except Exception:
                 pass
