@@ -351,17 +351,18 @@ class ScriptQAAgent:
                     "mampukah", "sanggupkah", "jangan-jangan", "sejak", "anehnya",
                     "ternyata", "mustahil", "apa yang",
                 )
-                lazy_part_only = bool(re.search(r"\blanjut\s+(ke\s+)?part\b", last_vo_low))
-                has_curiosity_question = ("?" in last_vo_low or "—" in last_vo or "..." in last_vo) and any(
-                    m in last_vo_low for m in curiosity_markers
+                has_next_part_cta = bool(re.search(r"\blanjut\s+(?:ke\s+)?part\b", last_vo_low))
+                core_ending_vo = re.sub(r"\blanjut\s+(?:ke\s+)?part(?:\s+[\w-]+)?[?.!]*", "", last_vo_low).strip()
+                has_curiosity_question = ("?" in core_ending_vo or "—" in core_ending_vo or "..." in core_ending_vo) and any(
+                    m in core_ending_vo for m in curiosity_markers
                 )
-                if has_curiosity_question and not lazy_part_only and len(anom_txt.split()) >= 5:
+                if has_curiosity_question and has_next_part_cta and len(anom_txt.split()) >= 5:
                     story_score += 6
-                elif any(m in last_vo_low for m in ("?", "...", "—", "ternyata")) and len(anom_txt.split()) >= 5:
-                    story_score += 4
-                    issues.append("Segmen akhir Series non-klimaks wajib ditutup kejanggalan spesifik & pertanyaan memancing penasaran, tanpa basa-basi 'Lanjut Part...'.")
+                elif has_curiosity_question and len(anom_txt.split()) >= 5:
+                    story_score += 5
+                    issues.append("Tambahkan ajakan penutup 'Lanjut Part X?' setelah pertanyaan kejanggalan di segmen akhir VO.")
                 else:
-                    issues.append("Segmen akhir Series non-klimaks wajib meninggalkan kejanggalan ('lingering_anomaly') & pertanyaan penasaran di adegan terakhir.")
+                    issues.append("Segmen akhir Series non-klimaks wajib meninggalkan kejanggalan ('lingering_anomaly') & pertanyaan penasaran sebelum 'Lanjut Part X?'.")
         else:
             cta_markers = ("komentar", "komen", "menurut", "pilih", "berani", "kalian", "posisi", "pilihan", "percaya", "nggak")
             resolution_window = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[-3:]).lower()
