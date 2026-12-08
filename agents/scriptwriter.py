@@ -358,6 +358,7 @@ def _build_story_blueprint(
     protagonist_profile: dict = None,
     ending_secret: dict = None,
     scene_causal_chain: list = None,
+    lingering_anomaly: str = "",
     is_series: bool = False,
 ) -> dict:
     """Susun peta cerita eksplisit: Profil Tokoh, Rahasia & Petunjuk, Objektif, serta Rantai Sebab-Akibat."""
@@ -409,7 +410,7 @@ def _build_story_blueprint(
             f"**3. Eskalasi & Aksi Menuju Objektif (Adegan 7–9):** {b3}",
             f"**4. {'Klimaks & Cliffhanger' if is_series else 'Klimaks & Jawaban Misteri'} (Adegan 10–{n}):** {b4}",
         ]
-    return {
+    bp_out = {
         "protagonist_profile": {
             "want": want_txt,
             "fear": fear_txt,
@@ -424,6 +425,9 @@ def _build_story_blueprint(
         "central_mystery": mys,
         "plot_progression": steps,
     }
+    if lingering_anomaly and str(lingering_anomaly).strip():
+        bp_out["lingering_anomaly"] = str(lingering_anomaly).strip()
+    return bp_out
 
 
 def _build_director_layers(
@@ -1172,6 +1176,7 @@ SERIES_VAULT = {
             "premise": "Raka diremehkan saat hari pengukuran aura nasional, tapi mesin pengukur mendadak meledak tepat membaca kepalanya!",
             "part_summary": "Saat pengukuran aura, kepala Raka nol sehingga ditertawakan, namun mesin scanner meledak mengeluarkan peringatan Proyek Nol.",
             "open_loop": "Siapa cewek berjaket ungu pemegang belati cahaya biru yang menyelamatkan Raka?",
+            "lingering_anomaly": "Jarum scanner aula berputar ke angka minus justru memicu tulisan 'PROYEK NOL AKTIF', seakan alat itu memang menunggu Raka.",
             "cliffhanger": "Cewek berjaket ungu berbisik tajam: 'Lari sekarang! Mereka datang buat menghabisi kamu!'",
             "env_key": "school_aura",
             "scenes": [
@@ -1196,6 +1201,7 @@ SERIES_VAULT = {
             "premise": "Vina membawa Raka kabur ke ruang bawah tanah dan mengungkap arsip buronan ayah Raka.",
             "part_summary": "Vina membawa Raka ke bunker dan mengungkap pemilik Aura Nol dulunya penghancur monster serta ayah Raka masuk buronan.",
             "open_loop": "Mengapa ayah Raka tertulis sebagai buronan laboratorium rahasia sekolah?",
+            "lingering_anomaly": "Di file buronan bawah tanah, foto ayah Raka dicap 'TIDAK MENUA SEJAK 2006' dengan stempel resmi Kepala Sekolah.",
             "cliffhanger": "Pintu baja terbuka... yang berdiri menodongkan pistol cahaya emas ternyata Kepala Sekolah sendiri!",
             "env_key": "school_aura",
             "scenes": [
@@ -1220,6 +1226,7 @@ SERIES_VAULT = {
             "premise": "Terpojok di bungker, Raka membangkitkan Aura Anti-Materi pertamanya dan lolos ke atap sekolah.",
             "part_summary": "Pak Wardana mengaku menjebak ayah Raka, memaksa Raka meledakkan Aura Anti-Materi pertama ke atap sementara gerbang langit terbuka.",
             "open_loop": "Apa maksud Kepala Sekolah gerbang Dewan Bayangan terbuka di atas atap?",
+            "lingering_anomaly": "Pak Wardana tersenyum lega saat bungker hancur, membuktikan serangan Raka memang sengaja dipancing sebagai kunci pembuka langit.",
             "cliffhanger": "Langit malam terbelah membentuk pusaran hitam raksasa memanggil: 'SERAHKAN AURA NOL!'",
             "env_key": "elevator_horror",
             "scenes": [
@@ -1244,6 +1251,7 @@ SERIES_VAULT = {
             "premise": "Raka dan Vina menyatukan kekuatan menutup celah langit, namun ksatria bertopeng muncul.",
             "part_summary": "Raka menggabungkan aura biru Vina dan anti-materi untuk menutup gerbang langit, tetapi ksatria berarmor ayah Raka muncul.",
             "open_loop": "Benarkah ayah Raka sudah berubah menjadi ksatria musuh bermata merah?",
+            "lingering_anomaly": "Pedang gelap ksatria itu memantulkan detak jantung Raka sendiri sebelum topeng besinya terbuka menjadi wajah ayahnya.",
             "cliffhanger": "Helm ksatria terbuka... wajah di baliknya persis wajah ayah Raka bermata merah menyala!",
             "env_key": "school_aura",
             "scenes": [
@@ -1262,13 +1270,14 @@ SERIES_VAULT = {
             ],
         },
         5: {
-            "episode_title": "Pertarungan Terakhir & Rahasia Dunia Terbalik",
-            "objective": "Menghancurkan kristal kutukan merah di dada sang ayah tanpa melukainya demi membebaskan beliau dan kota.",
-            "mystery": "Bagaimana mematahkan kendali Dewan Bayangan atas ayah Raka dan apa misi selanjutnya di Benua Terlarang?",
-            "premise": "Klimaks Season 1! Raka mematahkan kendali kutukan pada ayahnya dan membuka rahasia Benua Terlarang.",
-            "part_summary": "Raka menyedot kristal kutukan di dada ayahnya hingga hancur, menyelamatkan kota dan menerima kompas menuju Dunia Terbalik.",
-            "open_loop": "Rahasia Dewan Bayangan di Benua Terlarang menanti pada Season selanjutnya.",
-            "cliffhanger": "Di atas kepala Raka bersinar mahkota emas-hitam saat kompas Dunia Terbalik menyala terang!",
+            "episode_title": "Pertarungan Terakhir & Fajar Keseimbangan",
+            "objective": "Menghancurkan kristal kutukan merah di dada sang ayah tanpa melukainya demi membebaskan beliau dan kota secara tuntas.",
+            "mystery": "Bagaimana mematahkan kendali kutukan merah atas ayah Raka sehingga kota kembali aman selamanya?",
+            "premise": "Klimaks penutup! Raka mematahkan kendali kutukan pada ayahnya dan memulihkan keseimbangan aura seluruh kota.",
+            "part_summary": "Raka menyedot kristal kutukan di dada ayahnya hingga hancur, menyembuhkan beliau dan menuntaskan ancaman energi gelap kota.",
+            "open_loop": "",
+            "lingering_anomaly": "",
+            "cliffhanger": "Mahkota emas-hitam di atas kepala Raka bersinar tenang saat fajar perdana menyinari seluruh kota yang akhirnya damai.",
             "env_key": "school_aura",
             "scenes": [
                 ("Gue mematung beku melihat wajah ayah gue sendiri berdiri tenang mengenakan armor hitam bermata merah!", "leaning back slightly on trembling heels facing corrupted armored father across roof", "wide three-quarter establishing shot"),
@@ -1280,9 +1289,9 @@ SERIES_VAULT = {
                 ("Suara jeritan kutukan menggema membelah malam sebelum kristal merah itu hancur menjadi jutaan debu cahaya!", "flinching calmly back watching shattered crystal sparks dissolve into starry clear sky", "dynamic dutch-angle close-up"),
                 ("Seluruh armor hitam itu pelan-pelan luntur ke udara sehingga mata ayah kembali jernih sambil tersenyum lemah.", "supporting weak smiling father gently in relieved three-quarter embrace beneath soft moonlight", "high-angle oblique shot"),
                 ("Warga satu kota di bawah akhirnya bersorak haru menyaksikan langit malam kembali tenang bertabur bintang terang.", "gazing smoothly past ruined school ledge over glittering peaceful city lights cheering below", "medium three-quarter tracking angle"),
-                ("Ayah menggenggam erat bahu gue: 'Ini baru awal, Nak... Dewan Bayangan di Benua Terlarang sudah melihatmu.'", "receiving gleaming ancient golden compass respectfully into both weathered palms", "over-the-shoulder intense standoff shot"),
-                ("Di atas kepala gue kini bersinar mahkota emas-hitam sejati! Bagaimana kelanjutan petualangan Raka di benua sana?", "standing tall beside proud smiling Vina facing glowing sunrise mist over horizon", "low-angle heroic medium shot"),
-                ("Tiba-tiba kompas Dunia Terbalik di genggaman gue membuka... menembakkan sorot cahaya emas menuju Season dua!", "widening amazed eyes illuminated exclusively by blinding golden compass flare cutting to black", "ultra close-up on widening eyes"),
+                ("Ayah menggenggam erat bahu gue sambil berbisik lega: 'Terima kasih sudah tidak menyerah menyelamatkan ayah, Nak.'", "receiving gleaming ancient golden compass respectfully into both weathered palms", "over-the-shoulder intense standoff shot"),
+                ("Di atas kepala gue kini bersinar mahkota emas-hitam sejati yang akhirnya menyegel kutukan gelap sampai tuntas selamanya!", "standing tall beside proud smiling Vina facing glowing sunrise mist over horizon", "low-angle heroic medium shot"),
+                ("Seluruh angka penanda di langit kota berubah putih bersih menandai keseimbangan pulih sempurna dan kisah kita tamat.", "widening relieved eyes illuminated softly by peaceful golden sunrise mist settling gently over city", "ultra close-up on widening eyes"),
             ],
         },
     },
@@ -1294,6 +1303,7 @@ SERIES_VAULT = {
             "premise": "Malam pertama pindahan asrama, Arga menemukan kertas aturan merah dan melihat jam dinding membeku tepat 03.00.",
             "part_summary": "Arga menemukan aturan terlarang jam 03.00, melihat Penjaga Koridor tanpa wajah mengetuk pintu, dan Tari memperingatkannya.",
             "open_loop": "Siapa sebenarnya Penjaga Koridor yang mengetuk tiap kamar tepat jam tiga pagi?",
+            "lingering_anomaly": "Di bawah pintu kamar 307 tergores kapur merah segar bernomor tanggal lahir Arga sendiri meski baru pindah sore ini.",
             "cliffhanger": "Tetangga kamar — Tari — menarik Arga sambil berbisik: 'Dia menandai nomor kamarmu!'",
             "env_key": "elevator_horror",
             "scenes": [
@@ -1318,6 +1328,7 @@ SERIES_VAULT = {
             "premise": "Arga dan Tari membuka ruang logistik bawah tanah dan menemukan bukti foto penjaga senior tahun 1998.",
             "part_summary": "Tari dan Arga menemukan catatan penghuni hilang tahun 1998 serta foto asli Penjaga Koridor di ruang bawah tanah.",
             "open_loop": "Apa hubungan foto penjaga tahun 1998 dengan benda milik Arga di kamar 307?",
+            "lingering_anomaly": "Saat lampu gudang mati mendadak, jam digital Tari justru berubah mundur ke pukul tiga siang waktu tragedi 1998.",
             "cliffhanger": "Di balik foto buram koridor 1998, berdiri sosok penjaga memegang jam saku yang persis punya Arga!",
             "env_key": "museum_lab",
             "scenes": [
@@ -1342,6 +1353,7 @@ SERIES_VAULT = {
             "premise": "Saat mencoba kembali ke lantai atas, salah satu mahasiswa membuka pintu tepat pukul 03.00 dan jam saku Arga membuka rahasia lorong.",
             "part_summary": "Jam saku Arga menangkis kabut dingin dan memperlihatkan celah cermin dimensi yang mengurung koridor asrama.",
             "open_loop": "Mengapa Penjaga Koridor justru melangkah melindungi penghuni dari celah cermin lorong?",
+            "lingering_anomaly": "Sambil terhuyung melindungi mahasiswa, Penjaga Koridor tanpa wajah memanggil nama Arga padahal mereka tak pernah berkenalan.",
             "cliffhanger": "Celah cermin koridor retak melebar... dan tangan bayangan hitam menarik tudung jas hujan sang penjaga!",
             "env_key": "elevator_horror",
             "scenes": [
@@ -1365,8 +1377,9 @@ SERIES_VAULT = {
             "mystery": "Mengapa Penjaga Koridor rela mengorbankan wajahnya menyegel cermin asrama dan apa hubungannya dengan ayah Arga?",
             "premise": "Saat tudung Penjaga tersingkap di depan cermin yang retak, Arga mengetahui pengorbanan sahabat ayahnya tahun 1998.",
             "part_summary": "Arga dan Tari membongkar pos kendali lantai atas dan menemukan rekaman pengorbanan penjaga tahun 1998 agar penghuni selamat.",
-            "open_loop": "Mampukah jam saku ayah Arga menutup selamanya gerbang cermin sebelum pukul 03.00 berakhir?",
-            "cliffhanger": "Cermin dimensi pecah menampakkan bayangan bermata merah memanggil: 'SERAHKAN JAM SAKU ITU!'",
+            "open_loop": "Mengapa di rekaman CCTV tahun 1998 terlihat sosok Tari berjaket kuning berdiri di ujung lorong?",
+            "lingering_anomaly": "Di pojok rekaman CCTV tahun 1998 yang sama, gadis berjaket kuning persis Tari berdiri diam menatap kamera tanpa berkedip!",
+            "cliffhanger": "Rekaman 1998 berkedip menampakkan Tari berdiri di lorong... padahal Tari baru lahir tahun dua ribuan!",
             "env_key": "elevator_horror",
             "scenes": [
                 ("Tudung jas hujan itu akhirnya tersingkap penuh... menampakkan wajah penuh bekas luka sinar yang membela kami!", "recoiling stunned in three-quarter stance beside Tari watching scarred guardian hold door", "over-the-shoulder perspective shot"),
@@ -1379,8 +1392,8 @@ SERIES_VAULT = {
                 ("Namun alarm pos mendadak meraung merah karena kaca koridor bawah pecah diterobos makhluk bayangan!", "whipping head abruptly toward flashing red breaker light illuminating crowded console", "high-angle oblique shot"),
                 ("Suara derit besi bergema menaiki tangga sementara Tari cepat membongkar kotak lonceng tembaga darurat di dinding!", "bracing table against trembling wooden door while Tari wrenches heavy bronze alarm bell", "wide dynamic action panorama"),
                 ("Supaya pengorbanan sang penjaga nggak sia-sia, gue memutar kunci jam saku ke titik tengah panel listrik utama!", "inserting antique brass pocket watch briskly into glowing copper socket slot", "medium three-quarter reaction shot"),
-                ("Gegaran listrik biru meledak menyebar ke seluruh pipa besi, namun bayangan utama sudah berdiri tepat di balik kaca pos!", "planting booted heels boldly before Tari gripping copper switch lever fiercely", "over-the-shoulder intense standoff shot"),
-                ("Pintu pos jaga retak... dan makhluk bermata merah menatap jam saku gue dari jarak sejengkal! Lanjut Part lima?", "widening terrified eyes reflecting blazing crimson demon stare inches away before black cut", "ultra close-up on widening eyes"),
+                ("Gegaran listrik biru menyebar ke seluruh monitor... menampakkan sosok berjaket kuning persis Tari di rekaman sembilan delapan!", "freezing horrified beside shocked Tari staring at eerie double onscreen from 1998", "over-the-shoulder intense standoff shot"),
+                ("Tunggu... kenapa Tari ada di rekaman tahun sembilan delapan padahal dia baru lahir dua ribuan?! Lanjut Part lima?", "widening terrified eyes reflecting glowing yellow jacket onscreen beside red alert before dark", "ultra close-up on widening eyes"),
             ],
         },
         5: {
@@ -1400,11 +1413,11 @@ SERIES_VAULT = {
                 ("Di ujung lorong, Penjaga Koridor mengangkat tangan menunjuk tepat ke retakan pusat cermin yang menyedot kabut!", "meeting brave nod from exhausted scarred guardian blocking swaying hallway shadows", "over-the-shoulder perspective shot"),
                 ("Meskipun angin dingin merobek jaket dan napas hampir habis, gue nekat berlari demi menancapkan jam saku ke inti retakan!", "driving glowing antique brass timepiece forcefully straight into jagged black mirror core", "wide dynamic action panorama"),
                 ("Seluruh cahaya emas jam saku meledak menyatu dengan gelombang lonceng Tari hingga menghancurkan entitas gelap jadi abu!", "shielding squeezed eyes while blinding golden wave shatters swirling shadow vortex", "dynamic dutch-angle close-up"),
-                ("Sesaat kemudian kaca koridor kembali utuh jernih, sementara jas hujan tua sang penjaga akhirnya meluruh damai bersama fajar pagi!", "watching relieved silhouette smile faintly dissolving safely into warm morning mist", "high-angle oblique shot"),
-                ("Seluruh jam dinding asrama yang mati dua dekade akhirnya berdetak serentak pindah tepat menuju angka tiga lewat satu!", "turning gaze calmly beside exhausted relieved Tari listening to crisp ticking corridor clocks", "tight angled close-up"),
-                ("Anak-anak penghuni asrama membuka pintu kamar bersorak lega menikmati udara hangat matahari pagi pertama tanpa rasa takut!", "stepping out peacefully onto sunlit terrace breathing crisp dawn air beside cheering peers", "low-angle heroic medium shot"),
-                ("Misteri aturan kamar tiga nol tujuh pun terbukti berakhir tuntas berkat keberanian dua sahabat malam itu. Berani menginap?", "leaning lightly on sunlit balcony rail smiling quietly beside grateful Tari", "over-the-shoulder intense standoff shot"),
-                ("Tiba-tiba layar ponsel di tangan bergetar muncul ikon aplikasi merah aneh bertuliskan 'EDIT NYATA'... menuju Season tiga!", "widening surprised pupils illuminated strictly by crimson phone notification before dark cut", "ultra close-up on widening eyes"),
+                ("Sesaat kemudian kaca koridor kembali utuh jernih, membebaskan pantulan ibu Tari di tahun sembilan delapan bersama fajar pagi!", "watching relieved yellow-clad memory spirit smile faintly dissolving into warm morning mist", "high-angle oblique shot"),
+                ("Seluruh jam dinding asrama yang mati dua dekade akhirnya berdetak serentak pindah tepat menuju angka tiga lewat satu!", "turning gaze calmly beside tearful relieved Tari listening to crisp ticking corridor clocks", "tight angled close-up"),
+                ("Anak-anak penghuni asrama membuka pintu kamar bersorak lega sementara Tari sadar ibunya pernah menjaga lorong ini!", "stepping out peacefully onto sunlit terrace breathing crisp dawn air beside relieved Tari", "low-angle heroic medium shot"),
+                ("Misteri aturan kamar tiga nol tujuh pun akhirnya tuntas di jam fajar pertama. Berani menginap sendirian?", "leaning lightly on sunlit balcony rail smiling quietly beside grateful Tari", "over-the-shoulder intense standoff shot"),
+                ("Seluruh cermin koridor kini bersih menampakkan langit cerah tanpa bayangan aneh lagi — tamat di fajar pertama!", "exhaling calm peaceful sigh bathed in warm golden morning sunbeams filling bright corridor", "ultra close-up on widening eyes"),
             ],
         },
     },
@@ -1416,6 +1429,7 @@ SERIES_VAULT = {
             "premise": "Nadia mengira aplikasi edit realitas merah di HP barunya cuma filter lucu, sampai nilai Bimo berubah nyata seketika.",
             "part_summary": "Nadia menggeser slider nilai di aplikasi merah hingga Bimo lolos beasiswa, lalu muncul notif tagihan nyawa Mr. Zero.",
             "open_loop": "Apa bayaran sebenarnya tiap kali Nadia menekan tombol simpan di aplikasi merah?",
+            "lingering_anomaly": "Meskipun ponsel Nadia baru dibeli kemarin, log aplikasi merah tercatat aktif memakai nomornya sejak tahun 2016.",
             "cliffhanger": "Ponsel bergetar tagihan pertama: 'Satu fitur terpakai... satu kenangan orang terdekatmu dihapus permanen!'",
             "env_key": "cyber_city",
             "scenes": [
@@ -1440,6 +1454,7 @@ SERIES_VAULT = {
             "premise": "Saat Bimo mulai asing terhadap Nadia, Nadia terpaksa memakai satu fitur darurat lagi demi menyelamatkan nyawa.",
             "part_summary": "Nadia memakai edit darurat untuk menghentikan kecelakaan Bimo, lalu melacak koordinat server tersembunyi Mr. Zero.",
             "open_loop": "Apa yang terjadi pada pengguna aplikasi lain ketika saldo ingatannya habis nol persen?",
+            "lingering_anomaly": "Di kamera keamanan menara, semua korban nol persen duduk menghadap tepat ke satu arah: jendela kamar kos Nadia sendiri.",
             "cliffhanger": "Layar peta rahasia menyala: seluruh pengguna yang saldonya nol berubah jadi patung diam di menara kota!",
             "env_key": "dark_box",
             "scenes": [
@@ -1464,6 +1479,7 @@ SERIES_VAULT = {
             "premise": "Mr. Zero membajak akun Nadia dan menjebak Bimo di lift rusak agar Nadia terpaksa menghabiskan saldo terakhirnya.",
             "part_summary": "Nadia menyusup ke menara server setelah menyelamatkan Bimo dari lift jatuh dan menemukan ruang kendali Mr. Zero.",
             "open_loop": "Benarkah sosok di balik Mr. Zero ternyata mantan pembuat aplikasi yang dulu juga kehilangan sahabatnya?",
+            "lingering_anomaly": "Ponsel di tangan Mr. Zero ternyata cuma bernomor seri 'CADANGAN-02', artinya masih ada pemilik asli nomor satu.",
             "cliffhanger": "Pintu server membuka... pria berjaket hitam di kursi utama menoleh tersenyum: 'Selamat datang, Nadia!'",
             "env_key": "cyber_city",
             "scenes": [
@@ -1487,8 +1503,9 @@ SERIES_VAULT = {
             "mystery": "Mengapa Mr. Zero menciptakan aplikasi penukar kenyataan dengan mengorbankan memori para penggunanya?",
             "premise": "Di ruang server pusat, Mr. Zero mengungkap aplikasi itu dibangun untuk menghidupkan kembali putrinya memakai energi ingatan ribuan orang.",
             "part_summary": "Mr. Zero mengungkap alasan gelap di balik server memori sementara Bimo diam-diam datang menolong membobol ruang kendali.",
-            "open_loop": "Mampukah Nadia memilih membiarkan proyek menghidupkan anak Mr. Zero atau mengembalikan ingatan seluruh korban?",
-            "cliffhanger": "Bimo berhasil membobol kaca ruang kendali dan berteriak: 'Nadia! Hancurkan inti server sekarang juga!'",
+            "open_loop": "Kenapa hologram putri Mr. Zero memanggil nama panggilan masa kecil Nadia sendiri?",
+            "lingering_anomaly": "Tepat sebelum jari Nadia menyentuh tombol UNDO, hologram anak kecil di tabung kaca memanggil nama panggilan masa kecil Nadia!",
+            "cliffhanger": "Bimo berteriak menahan Mr. Zero sementara hologram misterius itu berbisik jelas: 'Jangan lupa aku, Kak Nad!'",
             "env_key": "cyber_city",
             "scenes": [
                 ("Di ruang server dingin ini, Mr. Zero mengaku dialah mantan ilmuwan yang merancang aplikasi edit realitas tersebut!", "standing defiant three-quarter beside tall villain pointing toward humming server cores", "medium two-shot three-quarter frame"),
@@ -1501,32 +1518,82 @@ SERIES_VAULT = {
                 ("Saat pandangan mulai kabur dan suara Bimo nyaris lenyap dari kepala, gue melihat pantulan cahaya lampu di pintu kaca!", "kneeling weakly beside pulsing glass rack spotting distant flickering corridor shadow", "high-angle oblique shot"),
                 ("Rupanya Bimo yang nggak sengaja membaca peta dari dompet gue barusan menyusul mendobrak pintu lobi di belakang!", "watching determined bewildered Bimo shatter fire hose glass beside smoked steel gate", "wide dynamic action panorama"),
                 ("Walau belum ingat seratus persen siapa gue, kata hati Bimo membuatnya tetap lari menyelamatkan teman yang menolongnya!", "nodding gratefully forward catching Bimo tossing heavy steel crowbar over console", "medium three-quarter tracking angle"),
-                ("Bimo berteriak keras menahan lengan Mr. Zero: 'Nadia! Pakai aplikasi itu terakhir kali buat reset semua server sekarang!'", "raising cracked crimson smartphone steadily above glowing blue central processor cube", "low-angle heroic medium shot"),
-                ("Jari gue tinggal menyentuh tombol merah paling berbahaya: UNDO REALITAS! Lanjut ke Part lima?", "widening determined pupils illuminated purely by blazing red confirm button before blackout", "ultra close-up on widening eyes"),
+                ("Bimo berteriak keras menahan lengan Mr. Zero: 'Nadia! Tekan UNDO sekarang!' namun tabung hologram di samping mendadak bersinar!", "raising cracked crimson smartphone steadily above glowing blue central processor cube", "low-angle heroic medium shot"),
+                ("Gadis kecil di tabung itu membuka mata menatap gue lalu berbisik pelan: 'Jangan lupa aku, Kak Nad!' Lanjut Part lima?", "widening shocked pupils illuminated strictly by glowing hologram face whispering before blackout", "ultra close-up on widening eyes"),
             ],
         },
         5: {
-            "episode_title": "Reset Nol Persen & Ingatan yang Pulang",
-            "objective": "Menekan tombol Undo Realitas di inti server agar seluruh korban pulih sekaligus menerima konsekuensi kehilangan semua editan.",
-            "mystery": "Apakah setelah realitas di-reset ke titik nol, persahabatan Nadia dan Bimo bisa kembali utuh seperti semula?",
-            "premise": "Klimaks Season 3! Nadia mereset server Mr. Zero sehingga seluruh korban siuman dan persahabatan mereka selamat.",
-            "part_summary": "Nadia mengeksekusi Reset Nol pada inti server, memulihkan seluruh korban serta mengembalikan ingatan sahabatnya Bimo.",
-            "open_loop": "Kisah baru misteri kota berikutnya siap dibuka pada Season selanjutnya.",
-            "cliffhanger": "Semua ingatan pulih saat Bimo menepuk bahu Nadia sambil memegang polaroid utuh kembali!",
+            "episode_title": "Protokol Tersembunyi User Inti Nol",
+            "objective": "Mengeksekusi perintah UNDO sementara di konsol utama dan mencari tahu siapa gadis kecil di balik hologram server.",
+            "mystery": "Mengapa gadis hologram di tabung server memanggil Nadia 'Kak Nad', padahal Mr. Zero mengaku itu putrinya?",
+            "premise": "Saat Nadia menekan tombol UNDO, log sistem membongkar arsip sipil bahwa putri Mr. Zero tidak pernah ada.",
+            "part_summary": "Nadia menekan UNDO palsu lalu memindai arsip kota dan menemukan Mr. Zero hanya User kedua, bukan pencipta aslinya.",
+            "open_loop": "Siapa User Inti Nol yang menuliskan kode aplikasi penyesalan di ruang bawah tanah gedung menara?",
+            "lingering_anomaly": "Arsip kependudukan membuktikan Mr. Zero tak pernah punya anak, dan tulisan label di inti kotak server persis tulisan tangan Nadia!",
+            "cliffhanger": "Layar merah berkedip memunculkan file terakhir bertuliskan pencipta asli: Nadia User Inti Nol tahun 2016!",
             "env_key": "cyber_city",
             "scenes": [
-                ("Di ruang server yang bergetar hebat, jari gue menekan keras perintah 'UNDO REALITAS TOTAL' ke inti sistem!", "slamming determined thumb squarely onto blazing crimson touch command amidst sparks", "tight angled close-up"),
-                ("Mr. Zero menjerit putus asa mencoba mencabut kabel utama, tapi Bimo menahan bahunya rapat agar proses tetap berjalan!", "holding stance behind heroic Bimo restraining desperate antagonist away from blue console", "medium two-shot three-quarter frame"),
-                ("Garis cahaya putih memancar keluar dari inti server menyapu bersih ratusan rekaman ingatan yang sempat dirampas!", "shielding squinting eyes beside Bimo as bright dazzling purification shockwave expands", "wide dynamic action panorama"),
-                ("Seluruh layar monitor merah di dinding seketika retak padam, lalu ribuan pecahan cahaya melayang pulang ke arah kota!", "tilting astonished upward watching glowing soft sparks spiral peacefully toward dark ceiling", "low-angle dramatic tilt shot"),
-                ("Di lobi lantai bawah, puluhan korban aplikasi merah mulai berkedip sadar sambil menatap tangan mereka kebingungan.", "peeking down glass mezzanine watching relieved awakening crowd hug tears in dim hall", "high-angle oblique shot"),
-                ("Ponsel di genggaman gue panas meleleh padam selamanya... meninggalkan ikon aplikasi merah yang benar-benar musnah!", "lowering smoking blank smartphone gently staring peacefully at permanently cleared screen", "medium three-quarter reaction shot"),
-                ("Mr. Zero terduduk pasrah di lantai menyadari kesalahan memaksakan takdir lewat penderitaan orang lain.", "glancing solemnly sideways past quiet bowed figure beside shutting dimmed terminal racks", "over-the-shoulder perspective shot"),
-                ("Saat polisi kampus datang mengamankan menara, gue melangkah ke luar pelataran sambil memegangi foto polaroid usang tadi.", "walking calmly out glass lobby stepping slowly beneath crisp morning orange dawn horizon", "medium three-quarter tracking angle"),
-                ("Tiba-tiba foto buram di tangan gue kembali tajam menampakkan senyum konyol Bimo... membuktikan semua telah pulih utuh!", "lifting crisp vivid photograph carefully closer with shimmering tearful relieved grin", "dynamic dutch-angle close-up"),
-                ("Dari kejauhan terdengar teriakan akrab memanggil nama gue: 'Woy Nadia! Nilai skripsi gue aman kan?'", "spinning cheerfully around meeting breathless grinning Bimo jogging across sunlit plaza", "over-the-shoulder intense standoff shot"),
-                ("Akhirnya terbukti persahabatan tulus nggak butuh tombol curang apa pun untuk bertahan. Berani hapus aplikasi curang hidupmu?", "laughing brightly slapping friendly Bimo shoulder under warm glowing golden daylight", "low-angle heroic medium shot"),
-                ("Di langit senja kota seberang, radar kereta bawah tanah tua mendadak menyala merah terang menuju Season empat!", "widening curious eyes bathed strictly in distant subway flare reflection cutting cleanly", "ultra close-up on widening eyes"),
+                ("Mendengar hologram itu memanggil nama kecil gue, jari gue membeku tepat di atas layar perintah UNDO!", "freezing stiffly beside frantic Bimo staring stunned toward glowing hologram tube", "medium two-shot three-quarter frame"),
+                ("Supaya Mr. Zero nggak menipu lagi, Bimo mengunci pintu server sementara gue membuka riwayat catatan sipil lewat jaringan!", "clacking rapidly across glowing server keyboard beside Bimo guarding steel doorway", "over-the-shoulder perspective shot"),
+                ("Tapi begitu data identitas Mr. Zero tampil di monitor, dada gue langsung sesak oleh keanehan luar biasa!", "narrowing eyes intensely leaning nose closer to starkly lit blue registry display", "tight angled close-up"),
+                ("Di seluruh arsip resmi kota, pria ini ternyata tak pernah menikah ataupun memiliki seorang anak perempuan sama sekali!", "turning abruptly baffled toward pale silent Mr. Zero slumped by side console", "over-the-shoulder intense standoff shot"),
+                ("Bukan cuma itu! Saat tombol UNDO tetap gue tekan paksa, seluruh server malah menolak dengan pesan ERROR MERAH!", "staggering backward shielding glasses as crimson warning alarms flash across server racks", "dynamic dutch-angle close-up"),
+                ("Layar utama justru menampilkan peringatan dingin: 'Kode cadangan dua ditolak! Hanya User Inti Nol yang berhak menghapus!'", "craning neck upward squinting tensely at towering red master code projection overhead", "low-angle dramatic tilt shot"),
+                ("Mr. Zero tertawa getir mengakui dirinya juga cuma korban aplikasi yang memorinya dicuci agar menjaga menara ini!", "backing half-step watching exhausted weary scientist slide worn backup drive across desk", "high-angle oblique shot"),
+                ("Demi menemukan siapa User Inti Nol sebenarnya, gue memeriksa lantai bawah server sesuai kabel serat tua berdebu!", "prying steel floor hatch wide tracing thick ancient orange fiber cable downward", "wide three-quarter establishing shot"),
+                ("Di ruang gelap bawah tanah tergeletak sebuah kotak hitam bersegel tahun dua ribu enam belas bertuliskan catatan tulisan tangan!", "descending damp narrow ladder beaming phone light onto dusty vintage 2016 prototype box", "medium three-quarter tracking angle"),
+                ("Darah gue serasa membeku saat membaca tulisan di stiker kotak tua itu... lekuk hurufnya PERSIS tulisan tangan gue sendiri!", "lifting trembling dust-covered case closer recognizing unmistakable childhood handwriting loop", "medium three-quarter reaction shot"),
+                ("Bimo berteriak kaget dari atas tangga karena layar monitor baru saja memuat foto arsip kasus tahun dua ribu enam belas!", "spinning rapidly upward meeting alarmed urgent shout echoing down dark server shaft", "wide dynamic action panorama"),
+                ("Di foto lawas rumah sakit tertulis namaku dengan huruf besar: Nadia, User Inti Nol kasus dua ribu enam belas! Lanjut Part enam?", "widening terrified pupils bathed purely in blinding red archival timestamp flare before dark", "ultra close-up on widening eyes"),
+            ],
+        },
+        6: {
+            "episode_title": "Kotak Hitam Penyesalan Tahun 2016",
+            "objective": "Mengakses memori terkunci di kotak hitam 2016 agar mengetahui kenapa Nadia menjadi User Inti Nol dan bagaimana mematikan kutukan aplikasi.",
+            "mystery": "Mengapa ingatan Nadia tentang kecelakaan 2016 dan adiknya terkubur menjadi inti penggerak aplikasi merah?",
+            "premise": "Kotak hitam 2016 memutar memori terhapus Nadia tentang adiknya yang hilang saat kecelakaan dan rasa bersalah yang melahirkan aplikasi itu.",
+            "part_summary": "Nadia mengingat adiknya dan kecelakaan 2016 yang memicu lahirnya kotak prototipe penukar penyesalan sebelum server inti meledak.",
+            "open_loop": "Mampukah Nadia memutus inti penyesalan di kotak hitam 2016 sebelum kota kehilangan seluruh memorinya?",
+            "lingering_anomaly": "Begitu Nadia memutar kunci kotak 2016, lampu satu kota mendadak mati menyisakan jam digital Bimo berdetak mundur menuju pukul kejadian dulu!",
+            "cliffhanger": "Seluruh lampu kota padam total, menyisakan satu pilihan mematikan inti kotak 2016 di tangan Nadia!",
+            "env_key": "dark_box",
+            "scenes": [
+                ("Melihat foto rumah sakit tahun dua ribu enam belas di layar, kepingan ingatan terhapus akhirnya membanjiri kepala gue!", "gripping aching forehead kneeling tightly beside vintage open steel black box", "tight angled close-up"),
+                ("Bimo buru-buru turun membantu menopang bahu gue supaya gue kuat menghadapi rekaman di dalam kotak hitam tua itu!", "bracing shoulder firmly beside loyal worried Bimo examining glowing blue memory chip", "medium two-shot three-quarter frame"),
+                ("Begitu chip diputar ke layar portabel, suara tawa gadis kecil yang tadi di hologram langsung menggema jernih!", "leaning closely beside stunned Bimo watching vivid sunlit 2016 childhood home clip", "over-the-shoulder perspective shot"),
+                ("Dia bukan putri Mr. Zero... gadis kecil berjaket pita kuning itu ternyata adik kandung gue sendiri, Lala!", "choking tearful gasp spotting familiar smiling little sister waving inside bright screen", "dynamic dutch-angle close-up"),
+                ("Dulu sepuluh tahun lalu saat hujan deras di persimpangan, gue menyesal telat menahan tangan Lala menyeberang jalan.", "lowering damp eyelashes painfully watching blurred rainy intersection flashback lights glow", "high-angle oblique shot"),
+                ("Rasa bersalah mendalam itu membangkitkan eksperimen proyek prototipe ayah gue yang diam-diam mencatat harapan: ingin mengedit kenyataan!", "clenching trembling dusty notebook detailing prototype regret engine formulas cleanly", "low-angle dramatic tilt shot"),
+                ("Namun karena eksperimen itu dilarang dan disegel ayah pada dua ribu enam belas, kesedihan gue diam-diam mengikat sistem kotak!", "tracing cracked faded polaroid edges finding hidden silver activation date inside frame", "medium three-quarter tracking angle"),
+                ("Selama ini Mr. Zero — mantan asisten ayah — memanfaatkan energi penyesalan gue demi terus mengoperasikan menara server!", "looking grimly upward through open hatch toward quiet guilty scientist watching overhead", "over-the-shoulder intense standoff shot"),
+                ("Tahu alasan kotak merah ini tak bisa dihapus siapa pun: karena kuncinya cuma satu, penerimaan ikhlas dari User Inti Nol sendiri!", "rising courageously onto booted feet cradling cold black box securely beside chest", "low-angle heroic medium shot"),
+                ("Tiba-tiba seluruh menara bergetar hebat dan lampu kota di luar jendela padam serentak menumpuk ribuan bayangan!", "staggering slightly beside alert Bimo staring across darkened city blocks lighting red", "wide dynamic action panorama"),
+                ("Karena baterai server mencapai batas kritis, Bimo berteriak mengingatkan sisa waktu cuma tiga puluh detik sebelum semua korban lenyap!", "sprinting upstairs behind urgent Bimo gripping glowing black core box tightly", "medium three-quarter reaction shot"),
+                ("Jam digital di tangan Bimo mendadak mundur tepat ke jam kecelakaan dua ribu enam belas saat kabel inti menyala putih! Lanjut Part tujuh?", "widening resolute pupils illuminated purely by blazing white countdown clock before black cut", "ultra close-up on widening eyes"),
+            ],
+        },
+        7: {
+            "episode_title": "Reset Nol Persen & Ingatan yang Pulang",
+            "objective": "Melepas rasa bersalah masa lalu dan menekan tombol Reset Nol Persen pada kotak inti 2016 agar seluruh korban pulih.",
+            "mystery": "Apakah setelah realitas di-reset ke titik nol tanpa editan, seluruh korban selamat dan persahabatan Nadia serta Bimo pulih utuh?",
+            "premise": "Klimaks Season 3! Nadia menonaktifkan kotak inti 2016, memulihkan seluruh korban aplikasi merah serta kembali ke pelukan kenyataan.",
+            "part_summary": "Nadia mematikan kotak inti 2016 secara permanen, mengembalikan ingatan seluruh korban, Bimo, dan menerima kepergian adiknya dengan damai.",
+            "open_loop": "Kisah misteri baru siap dibuka tanpa terikat penyesalan aplikasi merah.",
+            "cliffhanger": "Semua korban siuman dan foto polaroid Nadia serta Bimo kembali tajam utuh di bawah matahari pagi!",
+            "env_key": "cyber_city",
+            "scenes": [
+                ("Di ruang server yang bergetar hebat, gue menancapkan kotak hitam dua ribu enam belas tepat ke inti sistem!", "slamming dusty vintage black core squarely onto blazing crimson master socket", "tight angled close-up"),
+                ("Mr. Zero mencoba mencegah karena takut proyeknya berakhir, tapi Bimo menahan lengannya rapat agar gue menyelesaikan reset!", "holding stance behind heroic Bimo restraining desperate scientist away from blue console", "medium two-shot three-quarter frame"),
+                ("Dengan napas tenang dan air mata hangat, gue berbisik merelakan kepergian Lala lalu menekan perintah 'RESET NOL PERSEN'!", "pressing steady calm thumb against glowing white confirmation pad amidst clearing sparks", "low-angle dramatic tilt shot"),
+                ("Gelombang cahaya putih bersih memancar ke seluruh kota menyapu habis ratusan rekaman memori yang sempat dirampas!", "shielding squinting eyes beside relieved Bimo as bright purification wave expands calmly", "wide dynamic action panorama"),
+                ("Layar hologram Lala di tabung kaca tersenyum hangat untuk terakhir kalinya sebelum luruh damai menjadi debu bintang!", "watching serene smiling sister hologram bow softly dissolving safely into bright air", "over-the-shoulder perspective shot"),
+                ("Di lobi lantai bawah, puluhan korban aplikasi merah akhirnya siuman sambil memeluk keluarga mereka dengan lega!", "peeking down glass mezzanine seeing crying joyful families reunite below dim lights", "high-angle oblique shot"),
+                ("Ponsel di genggaman gue padam bersih meninggalkan ikon aplikasi merah yang musnah selamanya tanpa jejak!", "lowering cleared cool smartphone gently gazing peacefully at normal home screen", "medium three-quarter reaction shot"),
+                ("Mr. Zero terduduk diam menyadari bahwa cinta sejati tidak pernah bisa dibeli dengan mencuri hidup orang lain.", "glancing solemnly sideways past quiet scientist beside powered-down quiet racks", "over-the-shoulder intense standoff shot"),
+                ("Saat melangkah keluar ke pelataran pagi, gue membuka dompet untuk mengecek foto polaroid buram kami kemarin.", "walking calmly outside glass lobby beneath soft golden morning sunrise horizon", "medium three-quarter tracking angle"),
+                ("Tiba-tiba foto itu kembali tajam sempurna menampakkan senyum konyol Bimo... membuktikan semua telah pulih kembali utuh!", "lifting crisp vivid photograph carefully closer with shimmering tearful relieved grin", "dynamic dutch-angle close-up"),
+                ("Dari kejauhan Bimo berlari sambil melambai santai: 'Woy Nadia! Nilai skripsi gue aman kan?' penuh tawa!", "spinning cheerfully around meeting breathless grinning Bimo jogging across sunlit plaza", "wide three-quarter establishing shot"),
+                ("Terbukti menerima kenyataan jauh lebih kuat daripada tombol curang mana pun. Berani hadapi hidup tanpa jalan pintas?", "laughing brightly beside friendly Bimo bathed in warm glowing golden morning daylight", "low-angle heroic medium shot"),
             ],
         },
     },
@@ -1879,24 +1946,34 @@ class ScriptwriterAgent:
         open_loops = series_state.get("open_loops", [])
 
         is_full_arc = series_format == "full_arc"
+        is_climax_part = is_full_arc or (part_num >= total_parts)
 
         if allow_ai:
             if is_full_arc:
                 arc_instruction = (
-                    f"Buat naskah SERIAL PANJANG UTUH berdurasi 1:30 - 1:50 (tepat 12-13 adegan, masing-masing 14-18 kata) untuk '{title}' dengan tujuan & klimaks akhir jelas!"
+                    f"Buat naskah SERIAL PANJANG UTUH berdurasi 1:30 - 1:50 (tepat 12-13 adegan, masing-masing 14-18 kata) untuk '{title}' dengan tujuan & klimaks akhir tuntas!"
                 )
             else:
                 continuity = (
                     f"Ini PART {part_num}/{total_parts}.\nRingkasan Part lalu:\n{summary}\n"
-                    f"Cliffhanger terakhir: {last_cliff}\nOpen Loops: {open_loops}\n"
+                    f"Cliffhanger terakhir: {last_cliff}\nOpen Loops & Kejanggalan sebelumnya: {open_loops}\n"
                     "Adegan 1 WAJIB langsung menyambung detik terakhir Part lalu tanpa basa-basi dan tetapkan OBJEKTIF spesifik episode ini!"
                     if part_num > 1 and summary
-                    else f"Ini PART 1/{total_parts}. Bangun dunia unik, tetapkan OBJEKTIF awal Raka dengan jelas, lempar bahaya mendadak, dan akhiri dengan cliffhanger ekstrem!"
+                    else f"Ini PART 1/{total_parts}. Bangun dunia unik, tetapkan OBJEKTIF awal tokoh dengan jelas, lempar bahaya mendadak, dan tanam kejanggalan membekas di akhir!"
+                )
+                ending_rule = (
+                    "PART KLIMAKS TERAKHIR: Fokus menuntaskan seluruh misteri, objektif utama, dan semua kejanggalan dari Part 1 sampai sekarang secara memuaskan — TIDAK perlu melempar kejanggalan menggantung baru."
+                    if is_climax_part
+                    else (
+                        "WAJIB KEJANGGALAN PEMBEKAS KESAN (LINGERING ANOMALY): Selain hook, objektif, dan inti masalah, "
+                        "setiap Part non-klimaks WAJIB menyisakan 1 KEJANGGALAN SPESIFIK YANG SANGAT BERKESAN di 3 adegan akhir "
+                        "(misalnya kontradiksi tanggal/foto mustahil, benda yang tak seharusnya mengenali tokoh, atau pesan ganjil yang bikin penonton penasaran parah menantikan Part berikutnya)!"
+                    )
                 )
                 arc_instruction = (
-                    f"Buat NASKAH SERIAL PART {part_num} berdurasi tepat 1:20 sampai 1:50 (11-13 adegan, 12-18 kata/adegan, total 180-220 kata).\n"
+                    f"Buat NASKAH SERIAL PART {part_num}/{total_parts} berdurasi tepat 1:20 sampai 1:50 (11-13 adegan, 12-18 kata/adegan, total 180-220 kata).\n"
                     f"{continuity}\n"
-                    "PSIKOLOGI PENONTON (Zeigarnik Effect): Pastikan objektif episode saat ini bergerak maju secara logis/kausal lalu buka misteri lebih besar di puncak CLIFFHANGER!"
+                    f"{ending_rule}"
                 )
 
             prompt = (
@@ -1906,7 +1983,8 @@ class ScriptwriterAgent:
                 "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
                 "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
                 "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya).\n"
-                "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
+                + ("" if is_climax_part else "- 'lingering_anomaly': 1 kejanggalan membekas yang menghantui penonton menuju Part berikutnya.\n")
+                + "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
                 "- 'main_objective', 'central_mystery', & 4 langkah 'plot_progression'.\n"
                 "ATURAN CERITA & PRODUKSI:\n"
                 "- Setiap informasi wajib jelas dari mana tokoh mengetahuinya; tokoh bernama harus punya fungsi; hubungan penting dikenalkan paling lambat Adegan 4.\n"
@@ -1914,10 +1992,10 @@ class ScriptwriterAgent:
                 "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !). Perdalam VO dengan detail sensorik, subteks, ketegangan psikologis batin, dan `[jeda 0.45s]` sebelum pengungkapan agar pengiriman suara berat dan menghanyutkan.\n"
                 "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Untuk adegan berisi rangkaian gerakan berurutan, sisipkan `[jeda 0.35s]` / elipsis di antara gerak VO dan buat `acting_beats` 1-to-1 per gerakan beserta `+ HOLD/DELAY` menyamai jeda VO.\n"
                 "3. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu (jangan bawa detail cerita/adegan lain), lengkap dengan 5 Lapisan TERUKUR: 'acting_beats', 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
-                "4. Adegan TERAKHIR wajib visual cliffhanger berdampak tinggi (ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n"
-                "Kembalikan HANYA JSON object valid:\n"
+                + ("4. Adegan TERAKHIR menutup konflik utama dengan bukti nyata & resolusi klimaks yang memuaskan.\n" if is_climax_part else "4. Adegan TERAKHIR wajib menyorot kejanggalan pembekas & cliffhanger berdampak tinggi (ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black).\n")
+                + "Kembalikan HANYA JSON object valid:\n"
                 "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
-                "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Cliffhanger: ...\"]},"
+                "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]}," + ("" if is_climax_part else "\"lingering_anomaly\":\"...\",") + "\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. " + ("Klimaks & Resolusi Tuntas" if is_climax_part else "Klimaks, Kejanggalan & Cliffhanger") + ": ...\"]},"
                 "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
                 "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
                 "\"voiceover\":\"... [CUE 1: EXPR: SHOCK, ...] ... [CUE 2: EXPR: PANIC, ...].\","
@@ -1942,6 +2020,7 @@ class ScriptwriterAgent:
                 full_title = f"{title} — {ep_title}" if is_full_arc else f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
                 final_premise = str(ai_res.get("premise") or ep_title).strip()
                 ai_bp = ai_res.get("story_blueprint") if isinstance(ai_res.get("story_blueprint"), dict) else {}
+                ai_anomaly = "" if is_climax_part else str(ai_bp.get("lingering_anomaly") or ai_res.get("lingering_anomaly") or ai_res.get("open_loop") or "").strip()
                 blueprint = _build_story_blueprint(
                     scenes,
                     full_title,
@@ -1952,7 +2031,8 @@ class ScriptwriterAgent:
                     protagonist_profile=ai_bp.get("protagonist_profile"),
                     ending_secret=ai_bp.get("ending_secret"),
                     scene_causal_chain=ai_bp.get("scene_causal_chain"),
-                    is_series=(not is_full_arc),
+                    lingering_anomaly=ai_anomaly,
+                    is_series=(not is_climax_part),
                 )
                 print(f"   ✅ Naskah Series AI selesai: '{full_title}' ({len(scenes)} adegan, mood={mood_key})", flush=True)
                 s_voice = series_state.get("default_voice", "male_energetic")
@@ -1973,6 +2053,7 @@ class ScriptwriterAgent:
                         "hook_3s": str(ai_res.get("hook_3s") or scenes[0]["voiceover"]).strip(),
                         "visual_concept": str(ai_res.get("visual_concept") or f"Konsisten karakter ({char_bible}); palet serial sinematik 9:16.").strip(),
                         "story_blueprint": blueprint,
+                        "lingering_anomaly": ai_anomaly,
                         "psychology_note": str(ai_res.get("psychology_note") or "Memakai Zeigarnik Open Loop & cliffhanger ekstrem di detik akhir.").strip(),
                         "part_summary": str(ai_res.get("part_summary") or ai_res.get("premise") or "").strip(),
                         "open_loop": str(ai_res.get("open_loop") or "").strip(),
@@ -1999,13 +2080,15 @@ class ScriptwriterAgent:
                 style_desc,
             )
             full_title = f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
+            v_anomaly = "" if is_climax_part else str(arc_data.get("lingering_anomaly") or "").strip()
             blueprint = _build_story_blueprint(
                 scenes,
                 full_title,
                 arc_data["premise"],
                 main_objective=arc_data.get("objective", "") or arc_data["premise"],
                 central_mystery=arc_data.get("mystery", "") or arc_data["open_loop"],
-                is_series=True,
+                lingering_anomaly=v_anomaly,
+                is_series=(not is_climax_part),
             )
             s_voice = series_state.get("default_voice", "male_energetic")
             return apply_planned_sync_timeline(
@@ -2025,7 +2108,8 @@ class ScriptwriterAgent:
                     "hook_3s": scenes[0]["voiceover"],
                     "visual_concept": f"Konsistensi visual Serial '{title}' ({char_bible}); ketegangan naik tiap part dengan simbol aura/petunjuk misteri.",
                     "story_blueprint": blueprint,
-                    "psychology_note": f"Open Loop: {arc_data['open_loop']} | Dipotong tepat di cliffhanger ekstrem.",
+                    "lingering_anomaly": v_anomaly,
+                    "psychology_note": f"Open Loop: {arc_data['open_loop']} | Dipotong tepat di cliffhanger ekstrem." if not is_climax_part else "Klimaks penutup yang melunasi seluruh misteri & ketegangan serial.",
                     "part_summary": arc_data["part_summary"],
                     "open_loop": arc_data["open_loop"],
                     "cliffhanger": arc_data["cliffhanger"],
@@ -2038,16 +2122,24 @@ class ScriptwriterAgent:
                 voice_override=s_voice,
             )
 
-        # Fallback dinamis unik per-part 12 adegan 4-elemen (untuk full_arc atau seri katalog ke-4+ bila AI gagal)
+        # Fallback dinamis unik per-part 12 adegan 4-elemen (fleksibel hingga 7 Part!)
         part_focus_titles = {
             1: "Sinyal Pertama di Jalur Terlarang",
             2: "Jejak Terhapus di Balik Arsip Kota",
             3: "Jebakan Ruang Gelap & Pilihan Berbahaya",
             4: "Pengkhianatan di Balik Topeng Utama",
-            5: "Klimaks Terakhir & Pembebasan Kota",
+            5: "Kode Terkutuk & Retakan Dimensi",
+            6: "Rahasia Kelahiran Proyek Terlarang",
+            7: "Klimaks Terakhir & Pembebasan Kota",
         }
-        ep_title = f"{title} (Edisi Lengkap)" if is_full_arc else part_focus_titles.get(part_num, f"Babak {part_num}: Misi Penentu Nasib")
+        ep_title = f"{title} (Edisi Lengkap)" if is_full_arc else ("Klimaks Terakhir & Pembebasan Kota" if is_climax_part else part_focus_titles.get(part_num, f"Babak {part_num}: Misi Penentu Nasib"))
         cliff_hook = (last_cliff or "pesan peringatan darurat muncul di jalur sunyi")[:55].rstrip(".!?")
+        if is_climax_part:
+            closing_beat = ("Semua bukti konspirasi akhirnya terbongkar terang sehingga kota kembali aman di fajar pagi! Menurut kalian pengorbanan ini sepadan?", "gazing peacefully over sunlit city horizon with firm relieved smile", _CAMERA_SHOT_CYCLE[11])
+            fb_anomaly = ""
+        else:
+            closing_beat = (f"Di balik layar log komandan itu ternyata tertulis tanda tangan gue sendiri bertanggal sepuluh tahun lalu! Lanjut Part {part_num + 1}?", "widening terrified eyes bathed only by intense crimson log reflection before blackout", _CAMERA_SHOT_CYCLE[11])
+            fb_anomaly = "Pada layar arsip pengirim perintah rahasia, tercatat tanda tangan tokoh utama sendiri bertanggal sepuluh tahun sebelum hari ini."
         beats = [
             (f"Melanjutkan detik tadi saat {cliff_hook}... misi kami malam ini mencari bukti pelaku sebelum jalur kota ditutup paksa!", "stumbling backward in tense three-quarter stance eyes darting wide amid swirling mist", _CAMERA_SHOT_CYCLE[0]),
             ("Napas gue memburu karena sadar pengejar misterius itu terus mengikuti rute kami demi menghapus jejak kebenaran!", "gripping sleeve nervously while peeking slowly past scarred steel wall corner", _CAMERA_SHOT_CYCLE[1]),
@@ -2059,8 +2151,8 @@ class ScriptwriterAgent:
             ("Ternyata orang terdekat yang paling gue percaya diam-diam menandatangani izin eksperimen terlarang bersama pemimpin proyek!", "dropping secret dossier clumsily over concrete table frozen in absolute disbelief", _CAMERA_SHOT_CYCLE[7]),
             ("Belum sempat memproses pengkhianatan itu, suara sepatu berat berhenti tepat mengurung satu-satunya pintu keluar!", "planting boots steadily crouched behind heavy desk raising glowing cyan defensive shard", _CAMERA_SHOT_CYCLE[8]),
             ("Gagang pintu besi berderit diputar paksa dari luar sementara tenaga kami nyaris habis menahan panel pengunci darurat.", "sweeping alert gaze across dark doorway clutching weapon in tightly clenched knuckles", _CAMERA_SHOT_CYCLE[9]),
-            ("Begitu pintu terbuka paksa, komandan bertopeng melangkah masuk siap merebut bukti rekaman langsung dari tangan kami!", "flinching back half-step squinting bravely against intense blinding crimson doorway flare", _CAMERA_SHOT_CYCLE[10]),
-            (f"Di balik topeng komandan itu ternyata wajah yang selama ini gue lindungi! Lanjut ke Part {part_num + 1}?", "widening terrified eyes bathed only by intense crimson reflection in dark iris before flash", _CAMERA_SHOT_CYCLE[11]),
+            ("Begitu pintu terbuka paksa, komandan bertopeng melangkah masuk saat bukti layar utama menyala menyapu wajah kami!", "flinching back half-step squinting bravely against intense blinding crimson doorway flare", _CAMERA_SHOT_CYCLE[10]),
+            closing_beat,
         ]
         scenes = self._format_vault_scenes(beats, lead_char, "bedroom_thriller", style_desc)
         full_title = f"{title} — Full Story" if is_full_arc else f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
@@ -2069,9 +2161,10 @@ class ScriptwriterAgent:
             scenes,
             full_title,
             series_prem,
-            main_objective=f"Mengamankan dokumen rahasia dari brankas ruang arsip meski dikejar komandan bertopeng ({ep_title}).",
-            central_mystery="Siapa dalang pengkhianatan yang mengincar dokumen rahasia di balik komandan bertopeng?",
-            is_series=(not is_full_arc),
+            main_objective=f"Mengamankan bukti kebenaran dari ruang kendali meski dikejar komandan bertopeng ({ep_title}).",
+            central_mystery="Siapa dalang pengkhianatan di balik perintah rahasia ruang kendali?",
+            lingering_anomaly=fb_anomaly,
+            is_series=(not is_climax_part),
         )
         s_voice = series_state.get("default_voice", "male_energetic")
         return apply_planned_sync_timeline(
@@ -2091,9 +2184,10 @@ class ScriptwriterAgent:
                 "hook_3s": scenes[0]["voiceover"],
                 "visual_concept": f"Konsistensi karakter ({char_bible}); suasana misteri tegang dengan transisi sinematik.",
                 "story_blueprint": blueprint,
-                "psychology_note": "Memanfaatkan rasa penasaran pengkhianatan (Open Loop) dan memotong tepat saat kemunculan tokoh kejutan.",
-                "part_summary": f"Tokoh utama membongkar konspirasi orang terdekat setelah {cliff_hook} dan terpojok di ruang arsip.",
-                "open_loop": "Siapa dalang di balik pengkhianatan dan pintu ruang arsip?",
+                "lingering_anomaly": fb_anomaly,
+                "psychology_note": "Menanam kejanggalan tanggal mustahil yang menghantui penonton menuju Part berikutnya." if not is_climax_part else "Klimaks penutup tuntas seluruh konspirasi.",
+                "part_summary": f"Tokoh utama membongkar konspirasi orang terdekat setelah {cliff_hook} di ruang kendali.",
+                "open_loop": "Mengapa tanda tangan tokoh utama sendiri tercantum sepuluh tahun silam?" if not is_climax_part else "",
                 "cliffhanger": scenes[-1]["voiceover"],
                 "voice_preset": s_voice,
                 "character_sheet": lead_char,

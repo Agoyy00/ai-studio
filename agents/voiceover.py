@@ -76,6 +76,111 @@ def strip_speech_markers(text: str) -> str:
     return cleaned
 
 
+_TTS_ACRONYM_MAP = {
+    "CEO": "si i o",
+    "HRD": "ha er de",
+    "GPS": "ji pi es",
+    "SOS": "es o es",
+    "CCTV": "si si ti vi",
+    "KTP": "ka te pe",
+    "AI": "e ai",
+    "HP": "ha pe",
+    "RT": "er te",
+    "AC": "a se",
+}
+
+_TTS_LOANWORD_PHONETICS = {
+    "red flag": "red fleg",
+    "blind spot": "blain spot",
+    "overthinking": "ofertingking",
+    "screenshot": "skrinshot",
+    "smartphone": "smartfon",
+    "uninstall": "aninstol",
+    "flashback": "flesbek",
+    "subscribe": "sabskraib",
+    "pembully": "pembuli",
+    "timeline": "taimlain",
+    "cashback": "kesbek",
+    "username": "yusernem",
+    "password": "paswerd",
+    "download": "daunlod",
+    "ghosting": "gosting",
+    "scanner": "skener",
+    "di-scan": "di sken",
+    "nge-lag": "ngeleg",
+    "upgrade": "apgred",
+    "earphone": "irfon",
+    "charger": "carjer",
+    "healing": "hiling",
+    "weekend": "wiken",
+    "slider": "slaider",
+    "season": "sisen",
+    "server": "serfer",
+    "update": "apdet",
+    "upload": "aplod",
+    "unlock": "anlok",
+    "freeze": "fris",
+    "backup": "bekap",
+    "screen": "skrin",
+    "switch": "swic",
+    "glitch": "glic",
+    "replay": "riplei",
+    "player": "pleyer",
+    "cringe": "krinj",
+    "follow": "folou",
+    "bully": "buli",
+    "prank": "preng",
+    "reset": "riset",
+    "error": "erer",
+    "timer": "taimer",
+    "chill": "cil",
+    "shock": "syok",
+    "twist": "twis",
+    "cheat": "cit",
+    "scan": "sken",
+    "undo": "ando",
+    "clue": "klu",
+    "loop": "lup",
+    "mute": "myut",
+    "lock": "lok",
+    "deal": "dil",
+    "fake": "fek",
+    "real": "ril",
+    "file": "fail",
+    "game": "gem",
+    "rank": "rengk",
+    "score": "skor",
+    "cash": "kes",
+    "chat": "cet",
+    "wifi": "waifai",
+}
+
+_TTS_ACRONYM_RE = re.compile(r"\b(" + "|".join(re.escape(k) for k in _TTS_ACRONYM_MAP) + r")\b")
+_TTS_LOANWORD_RE = re.compile(
+    r"\b("
+    + "|".join(sorted((re.escape(k) for k in _TTS_LOANWORD_PHONETICS), key=len, reverse=True))
+    + r")(nya|ku|mu)?\b",
+    flags=re.IGNORECASE,
+)
+
+
+def format_tts_speech_pronunciation(text: str) -> str:
+    """Sesuaikan ejaan fonetik kata/akronim asing agar Edge-TTS Indonesia melafalkan natural (teks MD/subtitle tetap asli)."""
+    out = strip_speech_markers(re.sub(r"[\r\n\t]+", " ", str(text or "")))
+    if not out:
+        return ""
+    out = _TTS_ACRONYM_RE.sub(lambda m: _TTS_ACRONYM_MAP.get(m.group(1), m.group(0)), out)
+
+    def _rep_loan(match):
+        word = match.group(1).lower()
+        suffix = match.group(2) or ""
+        phon = _TTS_LOANWORD_PHONETICS.get(word, word)
+        return phon + suffix.lower()
+
+    out = _TTS_LOANWORD_RE.sub(_rep_loan, out)
+    return re.sub(r"\s+", " ", out).strip()
+
+
 def _extract_expr_tone_hint(text: str) -> str:
     """Ambil petunjuk intonasi dari tag [EXPR: ...] pertama bila tersedia."""
     m = re.search(r"EXPR:\s*([A-Z_]+)", str(text or ""), flags=re.IGNORECASE)
@@ -711,8 +816,8 @@ class VoiceoverAgent:
     async def _generate_voice_async(self, text: str, output_path: str, voice: str, rate: str, pitch: str):
         if edge_tts is None:
             raise RuntimeError("Paket edge-tts tidak terpasang di environment Python ini.")
-        clean_text = strip_speech_markers(re.sub(r"[\r\n\t]+", " ", text))
-        communicate = edge_tts.Communicate(clean_text, voice, rate=rate, pitch=pitch)
+        spoken_text = format_tts_speech_pronunciation(text)
+        communicate = edge_tts.Communicate(spoken_text, voice, rate=rate, pitch=pitch)
         await communicate.save(output_path)
 
     def _get_wav_duration(self, wav_path: str) -> float:

@@ -69,7 +69,7 @@ SERIES_CATALOG = [
         "default_voice": "female_energetic",
         "visual_style": "vibrant modern 3D stylized animation, neon smartphone UI holograms, dynamic city lighting",
         "character_bible": "Nadia (expressive young woman in denim jacket holding glowing red smartphone); Bimo (loyal goofy best friend in orange varsity jacket); Mr. Zero (mysterious voice behind app notifications)",
-        "total_planned_parts": 5,
+        "total_planned_parts": 7,
     },
 ]
 
@@ -148,10 +148,10 @@ class HistoryManager:
         if allow_ai and llm_client is not None:
             avoid_ctx = ", ".join(avoid_list[-25:])
             prompt = (
-                f"Rancang 1 KONSEP SERIAL ANIMASI PENDEK BARU (Season {season_num}, 5 Part bersambung) untuk YouTube Shorts / TikTok!\n"
+                f"Rancang 1 KONSEP SERIAL ANIMASI PENDEK BARU (Season {season_num}, fleksibel 5 sampai 7 Part bersambung — pilih jumlah terbaik 5/6/7 agar klimaks tak terburu-buru) untuk YouTube Shorts / TikTok!\n"
                 + (f"WAJIB 100% BERBEDA dan dilarang meniru serial/judul lama ini: {avoid_ctx}\n" if avoid_ctx else "")
                 + "Kembalikan HANYA JSON valid (Bahasa Indonesia lisan natural untuk title/niche; Bahasa Inggris bersih untuk character_bible & visual_style):\n"
-                "{\"title\":\"...\",\"niche\":\"Serial ...\",\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
+                "{\"title\":\"...\",\"niche\":\"Serial ...\",\"total_planned_parts\":6,\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
                 "\"visual_style\":\"...\",\"character_bible\":\"Hero (age, look, outfit); Ally (...); Villain (...)\"}"
             )
             res = llm_client.call_json(
@@ -165,7 +165,11 @@ class HistoryManager:
                 voice = res.get("default_voice", "male_energetic")
                 if voice not in VOICE_PRESETS:
                     voice = "male_energetic"
-                print(f"✨ [HistoryManager]: Season baru otomatis dirancang AI: '{res['title']}'!", flush=True)
+                try:
+                    planned_p = max(5, min(7, int(res.get("total_planned_parts", 6))))
+                except Exception:
+                    planned_p = 6
+                print(f"✨ [HistoryManager]: Season baru otomatis dirancang AI: '{res['title']}' ({planned_p} Part)!", flush=True)
                 return {
                     "series_id": f"season_{season_num}_{slug}",
                     "title": str(res["title"]).strip(),
@@ -173,7 +177,7 @@ class HistoryManager:
                     "default_voice": voice,
                     "visual_style": str(res.get("visual_style") or "cinematic 3D animation, dramatic rim lighting").strip(),
                     "character_bible": str(res["character_bible"]).strip(),
-                    "total_planned_parts": 5,
+                    "total_planned_parts": planned_p,
                 }
 
         # Fallback prosedural unik tanpa modulo ulang ke catalog awal
@@ -192,6 +196,7 @@ class HistoryManager:
             bible = f"Arya (21yo Indonesian explorer wearing olive utility jacket); Siska (sharp investigative ally in dark sweater); Sosok Misterius (ominous hooded shadow antagonist)"
 
         slug = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:28]
+        planned_parts = (6, 7, 5, 7, 6)[dyn_offset % 5]
         return {
             "series_id": f"season_{season_num}_{slug}",
             "title": title,
@@ -199,7 +204,7 @@ class HistoryManager:
             "default_voice": voice,
             "visual_style": vstyle,
             "character_bible": bible,
-            "total_planned_parts": 5,
+            "total_planned_parts": planned_parts,
         }
 
     def _build_series_state(
@@ -298,13 +303,17 @@ class HistoryManager:
         part_summary = series_script.get("part_summary") or series_script.get("premise", "")
         cliff = series_script.get("cliffhanger", "")
         new_loop = series_script.get("open_loop", "")
+        anomaly = series_script.get("lingering_anomaly") or (series_script.get("story_blueprint") or {}).get("lingering_anomaly", "")
 
-        entry = f"[Part {part_num} - {series_script.get('episode_title', '')}]: {part_summary}"
+        anom_note = f" | Kejanggalan berkesan: {anomaly}" if anomaly else ""
+        entry = f"[Part {part_num} - {series_script.get('episode_title', '')}]: {part_summary}{anom_note}"
         prev = state.get("story_summary", "").strip()
         state["story_summary"] = f"{prev}\n{entry}".strip() if prev else entry
         state["last_cliffhanger"] = cliff
 
         loops = list(state.get("open_loops", []))
+        if anomaly and anomaly not in loops:
+            loops.append(anomaly)
         if new_loop and new_loop not in loops:
             loops.append(new_loop)
         state["open_loops"] = loops[-5:]

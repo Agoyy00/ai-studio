@@ -325,14 +325,34 @@ class ScriptQAAgent:
         else:
             issues.append("Cerita belum memiliki objektif utama, konflik bereskalasi, maupun jembatan alur yang jelas.")
 
-        # Resolusi Objektif / Misteri & Cliffhanger / CTA (6 poin)
+        # Resolusi Objektif / Misteri & Kejanggalan Series / Cliffhanger / CTA (6 poin)
         last_vo = strip_speech_markers(scenes[-1].get("voiceover", "")) if scenes else ""
+        part_num = int(script_data.get("part_number", 1) or 1)
+        total_parts = int(script_data.get("total_parts", 5) or 5)
+        is_series_climax = (not is_series) or (series_format != "per_part") or (part_num >= total_parts)
+
         if is_series and series_format == "per_part":
-            cliff_markers = ("part", "lanjut", "ternyata", "berdiri", "suara", "malah", "?", "—", "...", "season")
-            if any(m in last_vo.lower() for m in cliff_markers):
-                story_score += 6
+            anom_txt = str(bp.get("lingering_anomaly") or script_data.get("lingering_anomaly") or "").strip()
+            if is_series_climax:
+                resolution_window = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[-3:]).lower()
+                has_res = any(
+                    rw in resolution_window
+                    for rw in ("ternyata", "terjawab", "terbukti", "tuntas", "selamat", "berhasil", "pulih", "selesai", "akhirnya", "tamat")
+                )
+                if has_res:
+                    story_score += 6
+                else:
+                    story_score += 3
+                    issues.append("Part klimaks akhir wajib melunasi misteri & kejanggalan sebelumnya hingga tuntas.")
             else:
-                issues.append("Ending Series kurang menggantung (butuh cliffhanger tajam).")
+                cliff_markers = ("part", "lanjut", "ternyata", "berdiri", "suara", "malah", "?", "—", "...", "season")
+                if any(m in last_vo.lower() for m in cliff_markers) and len(anom_txt.split()) >= 5:
+                    story_score += 6
+                elif any(m in last_vo.lower() for m in cliff_markers):
+                    story_score += 4
+                    issues.append("Part non-klimaks wajib menyertakan 'lingering_anomaly' (kejanggalan spesifik pembekas kesan menuju part berikutnya).")
+                else:
+                    issues.append("Ending Series kurang menggantung (butuh kejanggalan membekas & cliffhanger tajam).")
         else:
             cta_markers = ("komentar", "komen", "menurut", "pilih", "berani", "kalian", "posisi", "pilihan", "percaya", "nggak")
             resolution_window = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[-3:]).lower()
@@ -730,6 +750,9 @@ class ScriptQAAgent:
                         "central_mystery": bp_new.get("central_mystery") or bp_old.get("central_mystery", ""),
                         "plot_progression": bp_new.get("plot_progression") or bp_old.get("plot_progression", []),
                     }
+                    for opt_bp in ("protagonist_profile", "ending_secret", "scene_causal_chain", "lingering_anomaly"):
+                        if bp_new.get(opt_bp) or bp_old.get(opt_bp):
+                            merged_bp[opt_bp] = bp_new.get(opt_bp) or bp_old.get(opt_bp)
                     candidate["story_blueprint"] = merged_bp
                 if polished.get("mood_preset") in MOOD_PRESETS:
                     candidate["mood_preset"] = polished["mood_preset"]

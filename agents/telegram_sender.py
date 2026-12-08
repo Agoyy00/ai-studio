@@ -161,6 +161,9 @@ class TelegramSenderAgent:
             if sec.get("secret"):
                 clues_joined = "; ".join(sec.get("planted_clues") or [])
                 md_lines.append(f"- **🗝️ Rahasia Akhir:** {sec.get('secret')} (Petunjuk: {clues_joined})")
+            anomaly_txt = blueprint.get("lingering_anomaly") or script_data.get("lingering_anomaly")
+            if anomaly_txt:
+                md_lines.append(f"- **👁️ Kejanggalan Pembekas Kesan:** {anomaly_txt}")
             for step in blueprint.get("plot_progression", []):
                 md_lines.append(f"- {step}")
 
@@ -370,12 +373,6 @@ class TelegramSenderAgent:
 
         blueprint = script_data.get("story_blueprint") or {}
         if blueprint.get("main_objective"):
-            header.append(f"🎯 <b>Objektif Cerita:</b> {html.escape(blueprint['main_objective'])}")
-        if blueprint.get("central_mystery"):
-            header.append(f"🔎 <b>Misteri / Inti:</b> {html.escape(blueprint['central_mystery'])}")
-
-        blueprint = script_data.get("story_blueprint") or {}
-        if blueprint.get("main_objective"):
             header.append(f"🎯 <b>Objektif Cerita:</b> {html.escape(str(blueprint['main_objective']))}")
         if blueprint.get("central_mystery"):
             header.append(f"🔎 <b>Misteri / Konflik Inti:</b> {html.escape(str(blueprint['central_mystery']))}")
@@ -383,7 +380,10 @@ class TelegramSenderAgent:
         if is_series:
             psych = script_data.get("psychology_note", "")
             cliff = script_data.get("cliffhanger", "")
+            anom = blueprint.get("lingering_anomaly") or script_data.get("lingering_anomaly", "")
             header.append(f"🧠 <b>Psikologi Penonton:</b> {html.escape(psych)}")
+            if anom:
+                header.append(f"👁️ <b>Kejanggalan Pembekas:</b> <i>{html.escape(anom)}</i>")
             if cliff:
                 header.append(f"⚡ <b>Cliffhanger Penutup:</b> <i>{html.escape(cliff)}</i>")
 
