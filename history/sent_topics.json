@@ -25,7 +25,9 @@
     "ai_pov_first_gue_bisa_menggeser_nama_pe",
     "ai_narrator_third_skor_yang_menghapus_satu_k",
     "ai_pov_first_notifikasi_inflasi_dari_ku",
-    "ai_narrator_third_timbangan_yang_menimbang_e"
+    "ai_narrator_third_timbangan_yang_menimbang_e",
+    "ai_pov_first_gue_menyewakan_napas_untuk",
+    "ai_narrator_third_dua_detik_sebelum_bersorak"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -53,7 +55,9 @@
     "Gue Bisa Menggeser Nama Pemain di Klasemen",
     "Skor yang Menghapus Satu Kota",
     "Notifikasi Inflasi dari Kursi Kosong",
-    "Timbangan yang Menimbang Esok"
+    "Timbangan yang Menimbang Esok",
+    "Gue Menyewakan Napas untuk Laga yang Belum Dimainkan",
+    "Dua Detik Sebelum Bersorak"
   ],
   "last_sent_wib": "2026-12-09"
 }

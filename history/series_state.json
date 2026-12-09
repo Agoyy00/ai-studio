@@ -7,14 +7,16 @@
   "visual_style": "vibrant modern 3D stylized animation, neon smartphone UI holograms, dynamic city lighting",
   "character_bible": "Nadia (expressive young woman in denim jacket holding glowing red smartphone); Bimo (loyal goofy best friend in orange varsity jacket); Mr. Zero (mysterious voice behind app notifications)",
   "total_planned_parts": 7,
-  "current_part": 3,
-  "story_summary": "[Part 1 - Tombol Edit Realitas Tanpa Menu Hapus]: Nadia menggeser slider nilai di aplikasi merah hingga Bimo lolos beasiswa, lalu muncul notif tagihan nyawa Mr. Zero.\n[Part 2 - Harga Slider Ketika Waktu Berhenti]: Nadia memakai edit darurat untuk menghentikan kecelakaan Bimo, lalu melacak koordinat server tersembunyi Mr. Zero. | Kejanggalan berkesan: Di kamera keamanan menara, semua korban nol persen duduk menghadap tepat ke satu arah: jendela kamar kos Nadia sendiri.",
+  "current_part": 4,
+  "story_summary": "[Part 1 - Tombol Edit Realitas Tanpa Menu Hapus]: Nadia menggeser slider nilai di aplikasi merah hingga Bimo lolos beasiswa, lalu muncul notif tagihan nyawa Mr. Zero.\n[Part 2 - Harga Slider Ketika Waktu Berhenti]: Nadia memakai edit darurat untuk menghentikan kecelakaan Bimo, lalu melacak koordinat server tersembunyi Mr. Zero. | Kejanggalan berkesan: Di kamera keamanan menara, semua korban nol persen duduk menghadap tepat ke satu arah: jendela kamar kos Nadia sendiri.\n[Part 3 - Pembajakan Saldo di Tengah Kota]: Nadia menyusup ke menara server setelah menyelamatkan Bimo dari lift jatuh dan menemukan ruang kendali Mr. Zero. | Kejanggalan berkesan: Ponsel di tangan Mr. Zero ternyata cuma bernomor seri 'CADANGAN-02', artinya masih ada pemilik asli nomor satu.",
   "open_loops": [
     "Apa bayaran sebenarnya tiap kali Nadia menekan tombol simpan di aplikasi merah?",
     "Di kamera keamanan menara, semua korban nol persen duduk menghadap tepat ke satu arah: jendela kamar kos Nadia sendiri.",
-    "Apa yang terjadi pada pengguna aplikasi lain ketika saldo ingatannya habis nol persen?"
+    "Apa yang terjadi pada pengguna aplikasi lain ketika saldo ingatannya habis nol persen?",
+    "Ponsel di tangan Mr. Zero ternyata cuma bernomor seri 'CADANGAN-02', artinya masih ada pemilik asli nomor satu.",
+    "Benarkah sosok di balik Mr. Zero ternyata mantan pembuat aplikasi yang dulu juga kehilangan sahabatnya?"
   ],
-  "last_cliffhanger": "Layar peta rahasia menyala: seluruh pengguna yang saldonya nol berubah jadi patung diam di menara kota!",
+  "last_cliffhanger": "Pintu server membuka... pria berjaket hitam di kursi utama menoleh tersenyum: 'Selamat datang, Nadia!'",
   "completed_series_ids": [
     "aura_nol_kronik",
     "kontrak_jam_tiga"
