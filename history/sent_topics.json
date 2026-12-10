@@ -27,7 +27,9 @@
     "ai_pov_first_notifikasi_inflasi_dari_ku",
     "ai_narrator_third_timbangan_yang_menimbang_e",
     "ai_pov_first_gue_menyewakan_napas_untuk",
-    "ai_narrator_third_dua_detik_sebelum_bersorak"
+    "ai_narrator_third_dua_detik_sebelum_bersorak",
+    "ai_pov_first_gue_bisa_mengecilkan_volum",
+    "ai_narrator_third_peringatan_banjir_dari_kot"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -57,7 +59,9 @@
     "Notifikasi Inflasi dari Kursi Kosong",
     "Timbangan yang Menimbang Esok",
     "Gue Menyewakan Napas untuk Laga yang Belum Dimainkan",
-    "Dua Detik Sebelum Bersorak"
+    "Dua Detik Sebelum Bersorak",
+    "Gue Bisa Mengecilkan Volume Benda",
+    "Peringatan Banjir dari Kota yang Belum Ada"
   ],
-  "last_sent_wib": "2026-12-09"
+  "last_sent_wib": "2026-12-10"
 }
