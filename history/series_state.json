@@ -1,28 +1,24 @@
 {
-  "catalog_index": 2,
-  "series_id": "aplikasi_pengubah_nasib",
-  "title": "Aplikasi Merah yang Bisa Ngedit Kenyataan",
-  "niche": "Serial Sci-Fi Twist / Komedi Gelap",
-  "default_voice": "female_energetic",
-  "visual_style": "vibrant modern 3D stylized animation, neon smartphone UI holograms, dynamic city lighting",
-  "character_bible": "Nadia (expressive young woman in denim jacket holding glowing red smartphone); Bimo (loyal goofy best friend in orange varsity jacket); Mr. Zero (mysterious voice behind app notifications)",
-  "total_planned_parts": 7,
-  "current_part": 7,
-  "story_summary": "[Part 1 - Tombol Edit Realitas Tanpa Menu Hapus]: Nadia menggeser slider nilai di aplikasi merah hingga Bimo lolos beasiswa, lalu muncul notif tagihan nyawa Mr. Zero.\n[Part 2 - Harga Slider Ketika Waktu Berhenti]: Nadia memakai edit darurat untuk menghentikan kecelakaan Bimo, lalu melacak koordinat server tersembunyi Mr. Zero. | Kejanggalan berkesan: Di kamera keamanan menara, semua korban nol persen duduk menghadap tepat ke satu arah: jendela kamar kos Nadia sendiri.\n[Part 3 - Pembajakan Saldo di Tengah Kota]: Nadia menyusup ke menara server setelah menyelamatkan Bimo dari lift jatuh dan menemukan ruang kendali Mr. Zero. | Kejanggalan berkesan: Ponsel di tangan Mr. Zero ternyata cuma bernomor seri 'CADANGAN-02', artinya masih ada pemilik asli nomor satu.\n[Part 4 - Pengakuan Pencipta Aplikasi Mr. Zero]: Mr. Zero mengungkap alasan gelap di balik server memori sementara Bimo diam-diam datang menolong membobol ruang kendali. | Kejanggalan berkesan: Tepat sebelum jari Nadia menyentuh tombol UNDO, hologram anak kecil di tabung kaca memanggil nama panggilan masa kecil Nadia!\n[Part 5 - Protokol Tersembunyi User Inti Nol]: Nadia menekan UNDO palsu lalu memindai arsip kota dan menemukan Mr. Zero hanya User kedua, bukan pencipta aslinya. | Kejanggalan berkesan: Arsip kependudukan membuktikan Mr. Zero tak pernah punya anak, dan tulisan label di inti kotak server persis tulisan tangan Nadia!\n[Part 6 - Kotak Hitam Penyesalan Tahun 2016]: Nadia mengingat adiknya dan kecelakaan 2016 yang memicu lahirnya kotak prototipe penukar penyesalan sebelum server inti meledak. | Kejanggalan berkesan: Begitu Nadia memutar kunci kotak 2016, lampu satu kota mendadak mati menyisakan jam digital Bimo berdetak mundur menuju pukul kejadian dulu!",
-  "open_loops": [
-    "Kenapa hologram putri Mr. Zero memanggil nama panggilan masa kecil Nadia sendiri?",
-    "Arsip kependudukan membuktikan Mr. Zero tak pernah punya anak, dan tulisan label di inti kotak server persis tulisan tangan Nadia!",
-    "Siapa User Inti Nol yang menuliskan kode aplikasi penyesalan di ruang bawah tanah gedung menara?",
-    "Begitu Nadia memutar kunci kotak 2016, lampu satu kota mendadak mati menyisakan jam digital Bimo berdetak mundur menuju pukul kejadian dulu!",
-    "Mampukah Nadia memutus inti penyesalan di kotak hitam 2016 sebelum kota kehilangan seluruh memorinya?"
-  ],
-  "last_cliffhanger": "Seluruh lampu kota padam total, menyisakan satu pilihan mematikan inti kotak 2016 di tangan Nadia!",
+  "catalog_index": 3,
+  "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+  "title": "Lift ke Lantai yang Belum Dibangun",
+  "niche": "Serial misteri sci-fi thriller tentang teknisi lift magang yang menemukan tombol menuju lantai tersembunyi—dan penghuni gedung yang perlahan menghilang dari ingatan semua orang.",
+  "default_voice": "female_expressive",
+  "visual_style": "Stylized 2D animation with sharp geometric shapes, moody midnight-blue interiors, vivid amber elevator lights, expressive close-ups, and vertical compositions designed for mobile viewing. Use restrained motion and eerie silence during suspense, then fast cuts and bold color shifts at reveals.",
+  "character_bible": "Hero: Nara, 19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap; observant, stubborn, and quietly funny. Ally: Bimo, 20, a lanky night receptionist with round glasses, a mint-green cardigan, and a pocket notebook; nervous but resourceful, he remembers details others forget. Villain: The Architect, an ageless presence visible only in polished metal and elevator-camera glitches, wearing a pristine ivory suit with a blank mirrored face; patient, persuasive, and able to revise the building’s layout—and its residents’ memories.",
+  "total_planned_parts": 6,
+  "current_part": 1,
+  "story_summary": "",
+  "open_loops": [],
+  "last_cliffhanger": "",
   "completed_series_ids": [
     "aura_nol_kronik",
-    "kontrak_jam_tiga"
+    "kontrak_jam_tiga",
+    "aplikasi_pengubah_nasib"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
-    "Aturan Terlarang Asrama Jam 03.00 Pagi"
+    "Aturan Terlarang Asrama Jam 03.00 Pagi",
+    "Aplikasi Merah yang Bisa Ngedit Kenyataan"
   ]
 }

@@ -33,7 +33,9 @@
     "ai_pov_first_skor_laga_yang_membayar_de",
     "ai_narrator_third_lapangan_yang_muncul_di_la",
     "ai_pov_first_gue_menghitung_detak_gunun",
-    "ai_narrator_third_gelembung_kopi_yang_menyel"
+    "ai_narrator_third_gelembung_kopi_yang_menyel",
+    "menu_warteg_tengah_malam",
+    "penambal_ban_hutan_kabut"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -69,7 +71,9 @@
     "Skor Laga yang Membayar dengan Kilowatt",
     "Lapangan yang Muncul di Layar Timbang Batu Bara",
     "Gue Menghitung Detak Gunung Batu Bara",
-    "Gelembung Kopi yang Menyelamatkan Tambang"
+    "Gelembung Kopi yang Menyelamatkan Tambang",
+    "Gue Kerja di Warteg yang Cuma Buka Saat Hujan Deras",
+    "Penambal Ban Tengah Hutan yang Menolong Bus Tanpa Penumpang"
   ],
   "last_sent_wib": "2026-12-10"
 }
