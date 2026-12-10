@@ -657,7 +657,8 @@ class ScriptQAAgent:
         is_series = bool(working.get("is_series"))
         is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
 
-        if not report["passed"] and allow_ai:
+        needs_ai_polish = (not report["passed"]) or (working.get("source") == "AI" and report["score"] < 92)
+        if needs_ai_polish and allow_ai:
             for rewrite_idx in range(1, MAX_QA_REWRITES + 1):
                 issues_str = "; ".join(report["issues"][:6])
                 print(
@@ -781,7 +782,7 @@ class ScriptQAAgent:
                         f"(Passed={report['passed']})",
                         flush=True,
                     )
-                if report["passed"]:
+                if report["passed"] and (working.get("source") != "AI" or report["score"] >= 92):
                     break
 
         working = self._apply_tts_cleaning(working)

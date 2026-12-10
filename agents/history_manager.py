@@ -12,12 +12,134 @@ _TITLE_STOP_WORDS = {
     "tapi", "namun", "ternyata", "tiba", "sudah", "udah", "karena", "semua",
     "orang", "setiap", "selalu", "dalam", "bisa", "cara", "part", "series",
     "full", "story", "versi", "kisah", "cerita", "malah", "cuma", "jadi",
+    "hanya", "tidak", "nggak", "bakal", "satu", "dua", "tiga", "kota", "malam",
+    "dunia", "hidup", "sendiri", "diri", "rahasia", "misteri", "aneh",
+}
+
+# Rumpun konsep cerita: mencegah judul berbeda berputar di tema/objek/gimmick yang sama
+CONCEPT_CLUSTERS = {
+    "olahraga_skor_stadion": {
+        "skor", "papan", "stadion", "klasemen", "pemain", "peluit", "wasit",
+        "penonton", "liga", "bola", "pertandingan", "tribun", "gol", "turnamen",
+    },
+    "angka_kepala_aura": {
+        "angka", "aura", "kejujuran", "poin", "kepala", "minus", "mahkota", "status",
+    },
+    "waktu_jam_ulang": {
+        "waktu", "jam", "detik", "menit", "mundur", "berhenti", "ulang", "besok",
+        "kemarin", "arloji", "kalender",
+    },
+    "kereta_stasiun": {
+        "kereta", "masinis", "stasiun", "gerbong", "rel", "peron",
+    },
+    "cermin_bayangan": {
+        "cermin", "pantulan", "bayangan", "bercermin",
+    },
+    "lukisan_arsip_museum": {
+        "lukisan", "sketsa", "museum", "arsip", "brankas", "restorasi", "kanvas",
+    },
+    "aplikasi_ponsel_notif": {
+        "aplikasi", "ponsel", "notif", "notifikasi", "chat", "slider", "edit",
+    },
+    "hewan_kucing_anjing": {
+        "kucing", "anjing", "hewan", "peliharaan", "oren",
+    },
+    "lift_asrama_koridor": {
+        "lift", "lantai", "koridor", "asrama", "hotel",
+    },
+    "laut_mercusuar_kapal": {
+        "kapal", "mercusuar", "pelabuhan", "dermaga", "laut", "tenggelam",
+        "penyelam", "bendungan", "waduk", "ombak",
+    },
+    "kurir_paket_usia": {
+        "kurir", "paket", "penukar", "usia", "pengirim",
+    },
 }
 
 
 def normalize_topic_tokens(text: str) -> set:
     words = re.findall(r"[a-z0-9]+", str(text or "").lower())
     return {w for w in words if len(w) > 2 and w not in _TITLE_STOP_WORDS}
+
+
+def extract_concept_motifs(text: str) -> set:
+    words = set(re.findall(r"[a-z0-9]+", str(text or "").lower()))
+    matched = set()
+    for cluster_name, keywords in CONCEPT_CLUSTERS.items():
+        hits = words & keywords
+        # Cocok jika mengenai kata kunci spesifik kuat (>=2 kata atau kata inti unik)
+        if len(hits) >= 2 or (len(hits) == 1 and next(iter(hits)) not in {"kota", "malam", "kepala", "jam", "waktu"}):
+            matched.add(cluster_name)
+    return matched
+
+
+def is_concept_duplicate(
+    candidate_text: str,
+    existing_texts: list,
+    recent_window: int = 10,
+    extra_batch_texts: list = None,
+) -> tuple:
+    """Cek kesamaan rumpun konsep/gimmick cerita agar judul beda tidak berujung ide yang sama."""
+    cand_norm = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", str(candidate_text or "").lower())).strip()
+    if not cand_norm:
+        return True, "teks konsep kosong"
+
+    cand_tokens = normalize_topic_tokens(cand_norm)
+    cand_clusters = extract_concept_motifs(cand_norm)
+
+    # 1. Dalam 1 batch/paket yang sama: dilarang total berbagi rumpun konsep atau >=2 token inti
+    for peer in extra_batch_texts or []:
+        peer_tokens = normalize_topic_tokens(peer)
+        peer_clusters = extract_concept_motifs(peer)
+        shared_clusters = cand_clusters & peer_clusters
+        if shared_clusters:
+            return True, f"bentrok rumpun konsep batch ({', '.join(sorted(shared_clusters))})"
+        shared_toks = cand_tokens & peer_tokens
+        if len(shared_toks) >= 2:
+            return True, f"terlalu mirip konsep di slot lain ({', '.join(sorted(shared_toks))})"
+
+    recent = list(existing_texts or [])[-recent_window:]
+    for prev in recent:
+        prev_tokens = normalize_topic_tokens(prev)
+        prev_clusters = extract_concept_motifs(prev)
+        shared_clusters = cand_clusters & prev_clusters
+        if shared_clusters:
+            return True, f"satu rumpun konsep ({', '.join(sorted(shared_clusters))}) dengan '{prev[:48]}'"
+        shared_toks = cand_tokens & prev_tokens
+        if len(shared_toks) >= 2:
+            return True, f"terlalu banyak irisan konsep ({', '.join(sorted(shared_toks))}) dengan '{prev[:48]}'"
+
+    return False, ""
+
+
+def describe_recent_concept_blocks(
+    existing_texts: list,
+    recent_window: int = 12,
+    extra_batch_texts: list = None,
+) -> str:
+    """Rangkum rumpun konsep & kata kunci yang baru saja terpakai untuk diblokir di prompt AI."""
+    pool = list(existing_texts or [])[-recent_window:] + list(extra_batch_texts or [])
+    if not pool:
+        return ""
+    clusters = []
+    seen_c = set()
+    tokens = []
+    seen_t = set()
+    for item in pool:
+        for cl in sorted(extract_concept_motifs(item)):
+            if cl not in seen_c:
+                seen_c.add(cl)
+                clusters.append(cl.replace("_", "/"))
+        for tk in sorted(normalize_topic_tokens(item)):
+            if tk not in seen_t and len(tk) >= 4:
+                seen_t.add(tk)
+                tokens.append(tk)
+    parts = []
+    if clusters:
+        parts.append("rumpun tema [" + ", ".join(clusters[:8]) + "]")
+    if tokens:
+        parts.append("elemen/benda [" + ", ".join(tokens[:16]) + "]")
+    return "; ".join(parts)
 
 
 def is_title_duplicate(candidate_title: str, existing_titles: list, threshold: float = 0.55) -> bool:

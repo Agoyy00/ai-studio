@@ -8,7 +8,11 @@ from config import (
     STANDALONE_FORMAT_POV,
     VOICE_PRESETS,
 )
-from agents.history_manager import is_title_duplicate
+from agents.history_manager import (
+    describe_recent_concept_blocks,
+    is_concept_duplicate,
+    is_title_duplicate,
+)
 from agents.llm_client import LLMClient, find_text_glitches
 
 _LIVE_TREND_RSS_FEEDS = (
@@ -17,12 +21,18 @@ _LIVE_TREND_RSS_FEEDS = (
 )
 
 _FRESH_HIGH_CONCEPT_ANGLES = (
-    "Anomali AI / Notifikasi Ponsel / Glitch Realitas dalam Keseharian Modern",
-    "Aturan Kota / Kontrak Sosial Absurd (Setiap Kebiasaan Punya Harga Aneh)",
-    "Misteri Profesi Malam & Kejadian Ganjil Berlatar Tempat Lokal Indonesia",
-    "Paradoks Waktu / Peringatan dari Masa Depan dengan Konsekuensi Berat",
-    "Kekuatan Super Receh yang Awalnya Lucu lalu Berbalik Mengancam Nyawa",
-    "Dilema Moral Ekstrem (Memilih Antara Uang, Rahasia Keluarga, atau Kejujuran)",
+    "Kuliner Tengah Malam / Warung Kaki Lima dengan Transaksi & Harga Emosional Unik",
+    "Profesi Tukang Sunyi (Tukang Kunci, Penyetem Piano, Penambal Ban, Tukang Sol) Penemu Rahasia Kota",
+    "Arsitektur Mustahil / Kamar Kosan / Gedung Apartemen dengan Ruangan Terlarang",
+    "Komedi Absurd Benda Rumah Tangga Hidup atau Tukar Fungsi Sehari-hari yang Kacau Lucu",
+    "Lelang Barang Hilang / Pegadaian Tengah Malam Menyimpan Benda Berpemilik Misterius",
+    "Survival Alam Ekstrem Indonesia (Hutan Kabut, Goa Kapur, Gunung, Rawa Terpencil)",
+    "Anomali Suara / Siaran Radio Bajakan / Piringan Hitam / Akustik Gedung Kosong",
+    "Teka-Teki Kerajinan Tradisional (Batik, Topeng Kayu, Tenun, Gerabah) yang Menyimpan Peringatan",
+    "Aturan Kota / Pajak Sosial Satire Absurd dengan Celah Hukum Lucu sekaligus Menohok",
+    "Misteri Jasa Transportasi Sunyi (Bus Lintas Malam, Kapal Kargo, Feri Penyeberangan)",
+    "Dilema Moral Ekstrem (Memilih Antara Rahasia Keluarga, Utang Budi, atau Kejujuran Pahit)",
+    "Fenomena Tetangga & Budaya Komplek Lokal dengan Plot Twist Tak Terduga",
 )
 
 
@@ -178,6 +188,26 @@ CONCEPT_POOL = [
         "visual_style": "3D Pixar-style animated short film, neon glowing aura halos, epic dramatic lighting",
         "visual_concept": "Dunia sekolah modern penuh warna aura neon (biru, emas, oranye) dengan kontras dramatis badai ungu & ledakan cahaya anti-materi.",
     },
+    {
+        "id": "menu_warteg_tengah_malam",
+        "format": STANDALONE_FORMAT_POV,
+        "title": "Gue Kerja di Warteg yang Cuma Buka Saat Hujan Deras",
+        "niche": "Misteri Hangat / Kuliner Unik",
+        "premise": "Sebagai kasir part-time, gue bingung semua menu di warteg ini tak berharga rupiah... pembeli wajib menukar satu penyesalan mereka sebelum makan!",
+        "default_voice": "female_energetic",
+        "visual_style": "Studio Ghibli-inspired warm rainy night animation, steaming Indonesian dishes, amber incandescent bulb",
+        "visual_concept": "Suasana hangat warteg kayu tradisional di tengah hujan malam deras dengan uap lauk keemasan beradu sinar lampu jalan basah.",
+    },
+    {
+        "id": "tukang_kunci_panggilan",
+        "format": STANDALONE_FORMAT_POV,
+        "title": "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
+        "niche": "Thriller Misteri / Profesi Unik",
+        "premise": "Panggilan darurat tengah malam membawaku ke rumah tua terkunci demi membuka peti baja tanpa celah... sampai gue mengenali ukiran namaku di dalamnya.",
+        "default_voice": "male_energetic",
+        "visual_style": "cinematic stylized 3D night thriller, brass lockpick macro shots, cold tungsten overhead shadows",
+        "visual_concept": "Detail sinematik perkakas tukang kunci kuningan di bawah cahaya lampu meja dingin, membangun ketegangan ruang sempit.",
+    },
 
     # === ARAH 2: NARATOR ORANG KETIGA ("Nyeritain Seseorang" — Sinematik, Latar Luas & Dewasa) ===
     {
@@ -260,33 +290,52 @@ CONCEPT_POOL = [
         "visual_style": "underwater survival thriller 3D film, murky emerald-teal water beam, eerie submerged ruins",
         "visual_concept": "Visual bawah air pekat bernuansa hijau-biru gelap penuh partikel lumpur; sorot tunggal senter helm menyelusuri atap bangunan desa tenggelam.",
     },
+    {
+        "id": "penyetem_piano_gedung_tua",
+        "format": STANDALONE_FORMAT_NARRATOR,
+        "title": "Penyetem Piano Buta yang Mendengar Nada Hilang di Gedung Konser",
+        "niche": "Misteri Akustik / Psikologis",
+        "premise": "Saat menyetem piano grand tua sebelum pembongkaran gedung konser, Pak Baskoro menyadari satu tuts bisu ternyata memicu gema sandi dari balik dinding panggung.",
+        "default_voice": "male_narrator",
+        "visual_style": "cinematic dark concert hall 3D drama, dusty golden stage beams, gleaming ebony piano keys",
+        "visual_concept": "Aula konser kayu tua redup berselimut berkas cahaya debu keemasan; fokus makro senar piano tembaga dan ekspresi pendengaran tajam.",
+    },
+    {
+        "id": "penambal_ban_hutan_kabut",
+        "format": STANDALONE_FORMAT_NARRATOR,
+        "title": "Penambal Ban Tengah Hutan yang Menolong Bus Tanpa Penumpang",
+        "niche": "Horor Urban / Jalan Raya",
+        "premise": "Pukul setengah dua pagi di tanjakan hutan berkabut, Darman diminta menambal ban sebuah bus antar kota yang seluruh kursinya kosong tetapi mesinnya hangat berdetak.",
+        "default_voice": "female_expressive",
+        "visual_style": "gritty misty roadside thriller 3D cinema, glowing red tail lights in pine forest fog, wet gravel sparks",
+        "visual_concept": "Pinggir jalan hutan pinus berkabut dingin dengan sorot lampu merah belakang bus tua beradu percikan api kompresor bengkel kecil.",
+    },
 ]
 
-
 _PROC_POV_SEEDS = (
-    ("Dika", "Jam Dinding Rumah Gue Jalan Mundur Tiap Malam", "Misteri Waktu / Rumah", "Setiap tengah malam jarum jam dinding kamar berputar mundur dan memanggil kejadian kemarin yang belum selesai."),
-    ("Farhan", "Kamera Bekas Pasar Loak Bisa Memfoto Masa Depan Lima Menit", "Thriller Sci-Fi", "Foto jepretan kamera tua selalu menunjukkan bahaya yang menimpa orang di depan lensa lima menit kemudian."),
-    ("Bella", "Semua Orang Lupa Nama Gue Setiap Matahari Terbit", "Drama Misteri / Plot Twist", "Setiap pagi sahabat dan keluargaku bangun tanpa ingat siapa gue kecuali satu orang asing di halte."),
-    ("Andre", "Kopi Buatan Gue Bikin Orang Bicara Jujur Tanpa Rem", "Komedi Absurd / Kantor", "Salah mencampur bubuk aneh, siapa pun yang meminum kopi racikan gue langsung membocorkan rahasia paling memalukan."),
-    ("Tania", "Nomor Kursi Bioskop yang Nggak Pernah Ada di Denah", "Horor Misteri", "Tiket nonton tengah malam menuntun gue duduk di baris M yang seharusnya tembok bata kosong."),
-    ("Gilang", "Suara Langkah Kaki Gue Terdengar dari Lantai Atas Kosong", "Thriller Psikologis", "Tiap kali gue menginjak ubin kamar, gema langkah kembar selalu menjawab persis satu detik setelahnya dari loteng terkunci."),
-    ("Nando", "Notifikasi Saldo Bank Bertambah Tiap Kali Gue Menolong Orang", "Drama Moral / Fantasi", "Ponsel usang gue menerima transfer uang nyata setiap berbuat baik tanpa ada pengirim yang terlacak."),
-    ("Salsa", "Resep Masakan Nenek Mengembalikan Ingatan yang Hilang", "Drama Menyentuh / Fantasi", "Semangkuk sup hangat dari catatan lama membuat kakek yang pikun mendadak mengingat rahasia keluarga."),
-    ("Yoga", "Peta Ponsel Selalu Mengarahkan Motor ke Alamat Misterius", "Thriller Aksi", "Setiap menyalakan navigasi rute pulang, garis biru peta berbelok memaksa masuk ke gudang pelabuhan tua."),
-    ("Reno", "Lagu di Earphone Gue Selalu Bocor Suara Masa Kecil", "Misteri Psikologis", "Tengah malam saat memutar musik santai, terselip rekaman suara anak kecil memanggil dari ruang bawah tanah."),
+    ("Dika", "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima", "Komedi Misteri / Kosan", "Setiap pukul dua belas malam rak paling bawah kulkas bekas itu terisi jajanan dan koran lama yang sudah punah."),
+    ("Farhan", "Warung Bakso Pojok yang Cuma Muncul Setelah Hujan Reda", "Misteri Kuliner / Kota", "Setiap selesai hujan deras, gerobak bakso lampu hijau muncul di gang buntu menjajakan resep pereda rindu."),
+    ("Bella", "Semua Orang Lupa Nama Gue Setiap Matahari Terbit", "Drama Misteri / Plot Twist", "Setiap pagi sahabat dan keluargaku bangun tanpa ingat siapa gue kecuali satu penjual bunga di halte."),
+    ("Andre", "Kopi Buatan Gue Bikin Orang Bicara Jujur Tanpa Rem", "Komedi Absurd / Kantor", "Salah mencampur biji kopi liar, siapa pun yang meminum racikan gue langsung membocorkan rahasia paling memalukan."),
+    ("Tania", "Nomor Kursi Bioskop yang Nggak Pernah Ada di Denah", "Horor Misteri / Gedung", "Tiket nonton tengah malam menuntun gue duduk di baris M yang seharusnya tembok bata kosong."),
+    ("Gilang", "Suara Ketukan Pipa Air Mengirim Kode dari Apartemen Kosong", "Thriller Psikologis", "Tiap kali gue membuka keran kamar mandi, pipa besi menjawab dengan ritme kode ketukan minta tolong dari lantai atas yang disegel."),
+    ("Nando", "Saldo Rekening Gue Bertambah Saat Menyelamatkan Barang Rusak", "Drama Moral / Satire", "Setiap berhasil memperbaiki mainan atau alat usang milik tetangga miskin, saldo tabunganku bertambah persis sebesar nilai kenangannya."),
+    ("Salsa", "Resep Masakan Nenek Mengembalikan Ingatan yang Hilang", "Drama Menyentuh / Keluarga", "Semangkuk sup hangat dari catatan lama membuat kakek yang pikun mendadak mengingat lokasi warisan penting."),
+    ("Yoga", "Peta Pengantar Barang Selalu Memutar Masuk Kebun Bambu", "Thriller Aksi / Jalan", "Setiap mengantar orderan di atas jam sebelas, jalur navigasi mengarah ke gerbang perkebunan kosong bertuliskan namaku."),
+    ("Reno", "Kipas Angin Tua Kosan Meniupkan Bisikan Penghuni Sebelumnya", "Misteri Psikologis / Audio", "Ketika baling-baling berputar di kecepatan tiga, dengungan angin membentuk kalimat pengakuan pemilik kamar terdahulu."),
 )
 
 _PROC_NARRATOR_SEEDS = (
-    ("Pak Herman", "Penjaga Pintu Rel Tua yang Menghentikan Kereta Tengah Kabut", "Thriller Aksi / Survival", "Di pos penjagaan sunyi, Pak Herman melihat sinyal lampu kereta malam padahal jalur itu ditutup bertahun-tahun lalu."),
+    ("Pak Wahyu", "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci", "Horor Urban / Bangunan", "Usai laga bubar tengah malam, Pak Wahyu menemukan lorong ruang ganti tahun delapan puluhan masih menyala terang."),
     ("Sari", "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A", "Misteri Psikologis / Udara", "Sepanjang penerbangan melewati badai, tombol panggil penumpang terus menyala dari kursi kosong yang sabuknya terpasang rapi."),
-    ("Pak Wahyu", "Petugas Kebersihan Stadion yang Menemukan Ruang Loker Terkunci", "Horor Urban / Misteri", "Usai pertandingan malam berakhir, Pak Wahyu membersihkan lorong stadion namun menemukan ruang ganti tahun delapan puluhan menyala terang."),
-    ("Nadia", "Penerjemah Kaset Pita Tua yang Mendengar Suara Dirinya Sendiri", "Thriller Misteri / Audio", "Saat mendigitalkan kaset rekaman arsip lawas museum, Nadia kaget mendengar suara dirinya berteriak meminta tolong di pita itu."),
     ("Haris", "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit", "Misteri Sci-Fi / Alam", "Tepat pukul dua pagi, puluhan satwa buas di kandang masing-masing berhenti bergerak dan kompak menatap ke satu arah."),
-    ("Bu Ratna", "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik", "Drama Misteri / Karma", "Setiap kali menjahit ulang kebaya warisan langka, Bu Ratna melihat bayangan pemilik aslinya memberi petunjuk keberadaan ahli waris."),
-    ("Ilham", "Montir Bengkel Pinggir Hutan yang Memperbaiki Mobil Tanpa Pengemudi", "Thriller Horor Urban", "Sebuah sedan klasik berhenti di depan bengkel pukul tiga pagi, tetapi kabin setirnya benar-benar kosong meski mesin menyala."),
-    ("Laras", "Jurnalis Desa Terpencil yang Menemukan Surat Kabar Terbit Besok", "Misteri Time Twist", "Di bawah pintu penginapan tua, Laras menemukan koran lokal berbau tinta segar dengan tanggal penerbitan hari esok."),
-    ("Pak Joko", "Nelayan Pulau Karang yang Menarik Jaring Berisi Kotak Besi Tersegel", "Survival Laut / Misteri", "Dari kedalaman selat sunyi, jaring Pak Joko mengangkat peti baja berdetak lambat yang berisi catatan pencarian dirinya sendiri."),
-    ("Dewi", "Pustakawan Arsip Malam dan Buku Kosong yang Menulis Sendiri", "Fantasi Misteri", "Setiap tengah malam di lantai tiga perpustakaan kota, tinta hitam muncul perlahan di halaman kosong mencatat nama pengunjung berikutnya."),
+    ("Bu Ratna", "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik", "Drama Misteri / Kerajinan", "Setiap kali menjahit ulang kebaya warisan langka, Bu Ratna menemukan potongan surat tersembunyi di balik lipatan bordir."),
+    ("Ilham", "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi", "Thriller Horor Urban", "Sebuah sedan klasik berhenti di depan bengkel pukul tiga pagi, tetapi kabin setirnya benar-benar kosong meski mesin menyala."),
+    ("Dewi", "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri", "Fantasi Misteri / Perpustakaan", "Setiap tengah malam di lantai tiga perpustakaan kota, tinta hitam muncul di halaman tamu mencatat nama pengunjung berikutnya."),
+    ("Pak Ridwan", "Teknisi Menara Pemancar Gunung yang Menerima Siaran Suara Masa Lalu", "Survival Thriller / Pegunungan", "Di tengah badai petir puncak bukit, radio pemancar tua memutar panggilan darurat pendaki yang hilang sepuluh tahun lalu."),
+    ("Tari", "Kurator Lelang Koper Tak Bertuan di Gudang Bandara", "Misteri Lelang / Drama", "Membuka koper kulit berdebu tanpa pemilik di ruang lelang bandara, Tari menemukan paspor bergambar wajah ibunya sendiri."),
+    ("Bagas", "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi", "Survival Ekstrem / Sungai", "Di tengah derasnya arus pintu air tengah malam, kait besi Bagas menarik kotak logam bersegel bertuliskan koordinat desanya."),
+    ("Citra", "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua", "Misteri Folklore / Kerajinan", "Saat memahat topeng pertunjukan desa, pahat Citra mengenai rongga dalam kayu jati berisi medali perak peninggalan pendiri kampung."),
 )
 
 
@@ -334,7 +383,20 @@ class IdeatorAgent:
             print(f"🌐 [{self.role}]: Menarik {len(collected)} sinyal tren terkini sebagai pemantik ide segar.", flush=True)
         return collected
 
-    def _pick_fresh_from_pool(self, pool: list, sent_set: set, used_ids: set, seen_titles: list):
+    def _pick_fresh_from_pool(self, pool: list, sent_set: set, used_ids: set, seen_titles: list, batch_texts: list = None):
+        strict_fresh = [
+            c for c in pool
+            if c["id"] not in sent_set
+            and c["id"] not in used_ids
+            and not is_title_duplicate(c["title"], seen_titles)
+            and not is_concept_duplicate(
+                f"{c['title']} {c.get('premise', '')}",
+                seen_titles,
+                extra_batch_texts=batch_texts,
+            )[0]
+        ]
+        if strict_fresh:
+            return random.choice(strict_fresh)
         fresh = [
             c for c in pool
             if c["id"] not in sent_set
@@ -345,6 +407,21 @@ class IdeatorAgent:
             return random.choice(fresh)
         return None
 
+    def _filter_fresh_trends(self, trend_signals: list, seen_titles: list, batch_texts: list = None) -> list:
+        """Saring sinyal tren agar topik berita yang masih serumpun dengan kiriman terbaru tidak didaur ulang terus."""
+        filtered = []
+        for sig in trend_signals or []:
+            dup_title = is_title_duplicate(sig, (seen_titles or [])[-12:], threshold=0.45)
+            dup_concept, _ = is_concept_duplicate(
+                sig,
+                seen_titles,
+                recent_window=10,
+                extra_batch_texts=batch_texts,
+            )
+            if not dup_title and not dup_concept:
+                filtered.append(sig)
+        return filtered
+
     def _generate_fresh_idea_via_ai(
         self,
         target_fmt: str,
@@ -352,28 +429,39 @@ class IdeatorAgent:
         used_ids: set,
         trend_signals: list = None,
         slot_idx: int = 0,
+        batch_texts: list = None,
     ):
         is_narrator = target_fmt == STANDALONE_FORMAT_NARRATOR
         fmt_desc = (
-            "NARATOR ORANG KETIGA ('nyeritain seseorang': tokoh dewasa/profesi unik seperti teknisi malam, penyelam, barista, jurnalis, petugas pos, arsitek; latar luas, thriller/survival/drama karma/misteri)"
+            "NARATOR ORANG KETIGA ('nyeritain seseorang': tokoh dewasa/profesi unik seperti penyetem piano, penambal ban malam, kurator lelang, teknisi menara, petugas pos, arsitek; latar luas, thriller/survival/drama karma/misteri)"
             if is_narrator
-            else "POV ORANG PERTAMA ('gue': cepat, imajinatif, high-concept sci-fi/komedi absurd/thriller psikologis/aturan aneh)"
+            else "POV ORANG PERTAMA ('gue': cepat, imajinatif, high-concept sci-fi/komedi absurd/thriller psikologis/kuliner aneh/profesi sampingan)"
         )
         avoid_ctx = ", ".join((seen_titles or [])[-40:])
-        angle_hint = _FRESH_HIGH_CONCEPT_ANGLES[(len(seen_titles or []) + slot_idx) % len(_FRESH_HIGH_CONCEPT_ANGLES)]
-        trend_ctx = "; ".join((trend_signals or [])[:6])
+        blocked_motifs = describe_recent_concept_blocks(seen_titles, recent_window=12, extra_batch_texts=batch_texts)
+        angle_offset = (len(seen_titles or []) + slot_idx * 5) % len(_FRESH_HIGH_CONCEPT_ANGLES)
+        angle_hint = _FRESH_HIGH_CONCEPT_ANGLES[angle_offset]
+
+        fresh_trends = self._filter_fresh_trends(trend_signals or [], seen_titles, batch_texts=batch_texts)
+        # Slot berbeda mendapat pemicu tren berbeda (atau murni fiksi orisinal bila tren kurang relevan)
+        trend_slice = fresh_trends[slot_idx::2][:2] if fresh_trends else []
+        trend_ctx = "; ".join(trend_slice)
+
+        batch_avoid = " | ".join(batch_texts or [])
         prompt = (
-            f"Buat 1 KONSEP IDE CERITA PENDEK FIKSI/SEMI-FIKSI PALING SEGAR, UNIK, & BERBEDA untuk YouTube Shorts (durasi 1:20-1:50).\n"
+            f"Buat 1 KONSEP IDE CERITA PENDEK FIKSI/SEMI-FIKSI PALING SEGAR, UNIK, & BERBEDA JAUH untuk YouTube Shorts (durasi 1:20-1:50).\n"
             f"Format: {fmt_desc}\n"
-            f"Arah Kreatif Wajib: {angle_hint}\n"
+            f"Arah & Dunia Cerita Wajib: {angle_hint}\n"
             + (
-                f"Referensi Tren/Topik Terkini Hari Ini (jadikan pemantik dunia/isu/tema fiksi yang relevan, BUKAN berita datar): {trend_ctx}\n"
+                f"Referensi Tren Tambahan (hanya pakai sebagai pemantik latar bila cocok dengan dunia cerita di atas, BUKAN berita datar): {trend_ctx}\n"
                 if trend_ctx
                 else ""
             )
-            + (f"WAJIB 100% ORISINAL dan DILARANG mengulang ide atau pola judul lama ini: {avoid_ctx}\n" if avoid_ctx else "")
-            + "ANTI-KLISE: Jangan pakai klise membosankan seperti 'brankas kakek', 'ruang arsip terkunci', atau 'babak di balik pintu'. Buat konsep visual yang mengejutkan dalam 3 detik pertama!\n"
-            + "Pastikan 'premise' secara eksplisit menjelaskan: (1) siapa tokohnya, (2) apa misteri/konfliknya, (3) apa OBJEKTIF/tujuan aksinya, dan (4) apa taruhan jika gagal.\n"
+            + (f"SLOT LAIN DALAM PAKET HARI INI (WAJIB 100% BEDA DUNIA, BEDA BENDA, BEDA KONFLIK): {batch_avoid}\n" if batch_avoid else "")
+            + (f"BLOKIR RUMPUN KONSEP TERAKHIR (DILARANG KERAS mengambil benda, profesi, latar, atau gimmick yang mirip dengan elemen ini): {blocked_motifs}\n" if blocked_motifs else "")
+            + (f"DILARANG mengulang ide atau pola judul lama ini: {avoid_ctx}\n" if avoid_ctx else "")
+            + "ANTI-KLISE KERAS: Jangan pakai 'papan skor/klasemen/stadion/peluit', 'angka/aura di atas kepala', 'jam mundur/henti waktu', 'brankas kakek/gedung arsip', 'aplikasi pengubah nasib', atau 'cermin/bayangan'. Ciptakan mekanik cerita BARU yang mengejutkan di 3 detik pertama!\n"
+            + "Pastikan 'premise' secara eksplisit menjelaskan: (1) siapa tokohnya, (2) apa mekanik unik/misterinya, (3) apa OBJEKTIF/tujuan aksinya, dan (4) apa taruhan jika gagal.\n"
             + "Kembalikan HANYA JSON valid (strict ASCII Bahasa Indonesia untuk title/niche/premise/protagonist; Bahasa Inggris untuk visual_style & setting_hint):\n"
             "{\"title\":\"...\",\"niche\":\"...\",\"premise\":\"...\",\"protagonist\":\"Nama, usia & peran singkat\","
             "\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
@@ -385,12 +473,22 @@ class IdeatorAgent:
         def _validate_idea(data):
             errs = []
             title = str(data.get("title", "")).strip()
+            premise = str(data.get("premise", "")).strip()
             if not title or len(title.split()) < 4:
                 errs.append("judul terlalu pendek")
             elif is_title_duplicate(title, seen_titles):
                 errs.append(f"judul terlalu mirip ide sebelumnya: '{title}'")
+            else:
+                dup_concept, reason = is_concept_duplicate(
+                    f"{title} {premise}",
+                    seen_titles,
+                    recent_window=10,
+                    extra_batch_texts=batch_texts,
+                )
+                if dup_concept:
+                    errs.append(f"konsep masih serumpun/nyambung dengan ide lama ({reason})")
             errs.extend(find_text_glitches(title, expected_lang="id"))
-            errs.extend(find_text_glitches(str(data.get("premise", "")), expected_lang="id"))
+            errs.extend(find_text_glitches(premise, expected_lang="id"))
             return errs
 
         ai_res = self.llm.call_json(
@@ -431,14 +529,26 @@ class IdeatorAgent:
             "is_auto_generated": True,
         }
 
-    def _generate_procedural_idea(self, target_fmt: str, seen_titles: list, sent_set: set, used_ids: set) -> dict:
+    def _generate_procedural_idea(
+        self,
+        target_fmt: str,
+        seen_titles: list,
+        sent_set: set,
+        used_ids: set,
+        batch_texts: list = None,
+    ) -> dict:
         """Cadangan ide dinamis anti-ulang saat bank Vault habis dan AI sedang tidak tersedia."""
         is_narrator = target_fmt == STANDALONE_FORMAT_NARRATOR
         seeds = _PROC_NARRATOR_SEEDS if is_narrator else _PROC_POV_SEEDS
 
         for idx, (lead, title, niche, premise) in enumerate(seeds, start=1):
             pid = f"proc_{target_fmt}_{idx}"
-            if pid not in sent_set and pid not in used_ids and not is_title_duplicate(title, seen_titles):
+            if (
+                pid not in sent_set
+                and pid not in used_ids
+                and not is_title_duplicate(title, seen_titles)
+                and not is_concept_duplicate(f"{title} {premise}", seen_titles, extra_batch_texts=batch_texts)[0]
+            ):
                 return {
                     "id": pid,
                     "format": target_fmt,
@@ -523,6 +633,7 @@ class IdeatorAgent:
         trend_signals = self.fetch_live_trend_signals() if allow_ai else []
         chosen = []
         used_ids = set()
+        batch_texts = []
         format_order = [STANDALONE_FORMAT_POV, STANDALONE_FORMAT_NARRATOR]
 
         for idx in range(count):
@@ -538,16 +649,18 @@ class IdeatorAgent:
                     used_ids,
                     trend_signals=trend_signals,
                     slot_idx=idx,
+                    batch_texts=batch_texts,
                 )
 
             if not picked:
-                picked = self._pick_fresh_from_pool(target_pool, sent_set, used_ids, seen_titles)
+                picked = self._pick_fresh_from_pool(target_pool, sent_set, used_ids, seen_titles, batch_texts=batch_texts)
             if not picked:
                 print(f"💡 [{self.role}]: Stok bank konsep '{target_fmt}' habis / butuh variasi baru -> meracik cadangan anti-duplikat...", flush=True)
-                picked = self._generate_procedural_idea(target_fmt, seen_titles, sent_set, used_ids)
+                picked = self._generate_procedural_idea(target_fmt, seen_titles, sent_set, used_ids, batch_texts=batch_texts)
 
             used_ids.add(picked["id"])
             seen_titles.append(picked["title"])
+            batch_texts.append(f"{picked['title']} {picked.get('premise', '')}")
             chosen.append(picked)
 
         print(f"🎬 [{self.role}]: Memilih {len(chosen)} konsep Standalone segar (Dual-Scope Anti-Ulang):", flush=True)

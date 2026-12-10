@@ -6,6 +6,7 @@ from config import (
     STANDALONE_FORMAT_NARRATOR,
     STANDALONE_FORMAT_POV,
 )
+from agents.history_manager import describe_recent_concept_blocks, is_concept_duplicate
 from agents.llm_client import LLMClient
 from agents.voiceover import _segment_scene_text, apply_planned_sync_timeline, strip_speech_markers
 
@@ -1163,6 +1164,94 @@ CURATED_STORY_VAULT = {
             ("Berkat fokus mencari jalan keluar dan kantong udara menara, nyawa dan bendungan terselamatkan! Masih tenang kalau sisa enam menit?", "sitting wrapped in foil emergency blanket staring quietly over calm glassy lake horizon", "low-angle heroic medium shot"),
         ],
     },
+    "menu_warteg_tengah_malam": {
+        "env_key": "midnight_bakery",
+        "character_sheet": "Rani, 20yo sharp-eyed Indonesian college student, green canvas apron over hoodie, warm kitchen glow",
+        "objective": "Membongkar siapa pemilik asli warteg hujan tengah malam dan mengapa setiap pengunjung membayar makanan dengan penyesalan nyata.",
+        "mystery": "Mengapa warung makan sederhana itu hanya muncul saat hujan deras dan bisa membuat pelanggan berdamai dengan penyesalan?",
+        "hook_3s": "Selama seminggu kerja jaga kasir warteg hujan ini, gue nggak pernah menerima selembar uang rupiah pun dari pembeli!",
+        "visual_concept": "Suasana hangat warteg kayu tradisional di tengah hujan malam deras dengan kepulan uap lauk keemasan dan lampu jalan basah.",
+        "scenes": [
+            ("Selama seminggu kerja jaga kasir warteg hujan ini, gue nggak pernah menerima selembar uang rupiah pun dari pembeli!", "squinting suspiciously beside steamy wooden food showcase holding empty brass coin tray", "tight angled close-up"),
+            ("Demi melunasi tunggakan kosan bulan ini, gue tetap menerima lowongan jaga malam dari Mbah Karto meski aturannya aneh.", "wiping wet zinc table patiently beneath hanging warm yellow bulb while rain lashes street", "wide three-quarter establishing shot"),
+            ("Di papan menu kayu hanya tertulis tiga syarat: masuk saat hujan deras, makan hangat, lalu tulis satu penyesalan terdalam.", "tilting sideways tracing carved wooden menu board beside bubbling earthenware soup pot", "over-the-shoulder perspective shot"),
+            ("Awalnya gue mengira Mbah Karto cuma orang tua nyentrik... sampai bapak berjas basah masuk dengan tangan gemetar.", "glancing sympathetically beside drenched exhausted visitor slumping quietly on long bench", "medium three-quarter reaction shot"),
+            ("Setelah menyantap sop hangat, bapak itu menuliskan pengakuan singkat di kertas nota lalu langsung keluar sambil menangis lega.", "reaching curiously across stained wood counter lifting damp crumpled handwritten note slip", "medium three-quarter tracking angle"),
+            ("Ajaibnya detik kertas nota itu masuk ke laci kasir, tinta penyesalannya berpendar emas lalu muncul amplop gaji pas di sakuku!", "freezing astonished staring wide-eyed at glowing warm ink fading inside open wooden drawer", "dynamic dutch-angle close-up"),
+            ("Merasa penasaran ke mana semua catatan jujur itu pergi, malam keempat gue mengintip saat Mbah Karto menutup pintu dapur.", "leaning carefully around steaming curtain corner tracking frail elder steps silently", "high-angle oblique shot"),
+            ("Di meja dapur belakang ternyata bertumpuk ratusan foto keluarga yang dulu tercerai-berai akibat kesombongan masa lalu!", "widening surprised pupils scanning dozens of smiling reunited portraits pinned beside stove", "over-the-shoulder intense standoff shot"),
+            ("Bapak berjas semalam ternyata ayah kandung yang dua belas tahun gengsi meminta maaf kepada anaknya di perantauan.", "holding damp receipt closer recognizing family address matched with framed happy photo", "low-angle dramatic tilt shot"),
+            ("Mbah Karto tersenyum tenang menjelaskan bahwa warung ini hanya menjadi jembatan bagi orang yang takut mengakui kesalahan.", "standing peacefully alongside gentle elder nodding respectfully inside warm humid kitchen", "medium three-quarter reaction shot"),
+            ("Esok subuh hujan reda, warung kayu ikut menghilang meninggalkan amplop upah lengkap beserta pesan terima kasih hangat.", "stepping into cool golden dawn alley holding crisp white envelope beside empty wet lot", "wide dynamic action panorama"),
+            ("Ternyata hidangan paling mengenyangkan bukan lauk mahal, melainkan keberanian berdamai dengan diri sendiri. Penyesalan apa yang mau kalian lepaskan?", "smiling softly toward clear morning sky tucking warm wooden keepsake spoon safely inside apron", "low-angle heroic medium shot"),
+        ],
+    },
+    "tukang_kunci_panggilan": {
+        "env_key": "dark_box",
+        "character_sheet": "Dani, 23yo alert Indonesian locksmith, navy utility vest, brass pick set pouch, focused eyes",
+        "objective": "Membuka peti baja misterius tanpa lubang kunci sesuai pesanan klien malam sekaligus menyelamatkan diri dari jebakan rumah kosong.",
+        "mystery": "Mengapa klien misterius membayar mahal untuk membuka peti baja tanpa lubang kunci yang justru berukir nama Dani sendiri?",
+        "hook_3s": "Panggilan darurat jam dua pagi membawaku ke rumah kosong untuk membuka peti baja yang sama sekali nggak punya lubang kunci!",
+        "visual_concept": "Ruang tamu rumah tua dingin bercahaya senter kepala dan pantulan kuningan alat kunci di atas peti baja berukir.",
+        "scenes": [
+            ("Panggilan darurat jam dua pagi membawaku ke rumah kosong untuk membuka peti baja yang sama sekali nggak punya lubang kunci!", "crouching tensely beside sealed brushed steel chest sweeping bright headlamp across smooth lid", "tight angled close-up"),
+            ("Bayaran tiga juta tunai membuat gue nekat berangkat sendirian menembus gerimis meski alamat pengirimnya terasa asing.", "gripping heavy canvas tool roll stepping cautiously past creaking iron porch gate", "wide three-quarter establishing shot"),
+            ("Anehnya pintu utama rumah sudah tidak dikunci, sedangkan di ruang tengah tergeletak peti besi dingin dengan lima dial putar.", "kneeling sideways adjusting brass stethoscope carefully against metallic dial notches", "over-the-shoulder perspective shot"),
+            ("Supaya tahu pola klik mekanis di dalamnya, gue menempelkan stetoskop kuningan sambil memutar pelan roda pertama.", "squinting sharp focused gaze listening intently for tiny inner spring tumbler clicks", "medium three-quarter tracking angle"),
+            ("Tiba-tiba suara derit pintu belakang membeku di telinga... ada seseorang baru saja memutus aliran listrik dari kotak luar!", "whipping head abruptly toward pitch black hallway clicking headlamp onto high beam", "dynamic dutch-angle close-up"),
+            ("Saat lampu senter menyorot sisi peti, darah gue mendadak dingin melihat goresan halus di pelat bawahnya!", "tilting lantern beam downward illuminating faint engraved childhood birth name etched cleanly", "low-angle dramatic tilt shot"),
+            ("Angka kombinasi peti ini bukan kode acak, melainkan tanggal ulang tahun mendiang paman gue yang dulu berprofesi pembuat brankas!", "backing half-step astonished staring at familiar workshop hallmark stamped beside steel hinge", "medium three-quarter reaction shot"),
+            ("Langkah kaki cepat mendekat dari lorong samping untuk merebut peti itu sebelum gue sempat membuka kunci keempat!", "bracing shoulder defensively beside oak desk snatching heavy steel tension wrench rapidly", "high-angle oblique shot"),
+            ("Mengingat trik putaran terbalik warisan paman, jari gue memutar tiga dial sekaligus berlawanan arah jarum jam!", "twisting remaining brass knobs swiftly under rushing shadow breath behind hallway doorframe", "wide dynamic action panorama"),
+            ("Krak! Tutup baja terbuka menampakkan akta tanah rumah keluarga kami yang dulu dicuri oleh mitra usaha licik!", "lifting glowing brass latch pulling folded original deed envelope smoothly from velvet tray", "over-the-shoulder intense standoff shot"),
+            ("Begitu sirene satpam komplek berbunyi karena sensor jendela gue picu sengaja, pencuri bayangan itu langsung lari terbirit ke kebun!", "watching fleeing hooded shadow vault rusted fence beneath flashing patrol beacon outside", "wide three-quarter establishing shot"),
+            ("Terbukti keahlian kecil yang diremehkan orang justru mengembalikan hak keluarga malam ini. Rahasia apa yang tersimpan di rumah kalian?", "standing tall gripping recovered brass wrench under pale dawn porch light with calm pride", "low-angle heroic medium shot"),
+        ],
+    },
+    "penyetem_piano_gedung_tua": {
+        "env_key": "museum_lab",
+        "character_sheet": "Pak Baskoro, 58yo dignified blind Indonesian piano tuner, dark tinted glasses, neatly pressed charcoal vest",
+        "objective": "Menyelesaikan penyeteman piano konser tua sekaligus membongkar pesan suara tersembunyi dari balik tuts yang mati sebelum gedung dirobohkan.",
+        "mystery": "Mengapa satu tuts rendah di piano tua selalu membisu dan memicu gema tersembunyi di balik dinding panggung gedung konser?",
+        "hook_3s": "Saat menyetem piano tua gedung konser yang mau diruntuhkan besok, satu tuts mati justru menjawab dengan ketukan balik dari dalam tembok!",
+        "visual_concept": "Aula konser kayu tua berdebu disorot berkas cahaya jendela tinggi; fokus visual makro senar piano tembaga dan kepekaan indra suara.",
+        "scenes": [
+            ("Saat menyetem piano tua gedung konser yang mau diruntuhkan besok, satu tuts mati justru menjawab dengan ketukan balik dari dalam tembok!", "freezing upright above gleaming ivory keys tilting alert ear closely toward hollow wooden wall", "tight angled close-up"),
+            ("Sejak kehilangan penglihatan dua dekade lalu, pendengaran tajam Pak Baskoro menjadi satu-satunya senjata untuk merawat suara instrumen langka.", "sliding sensitive fingers gracefully along dust-flecked walnut piano frame under tall sunlit dustbeam", "wide three-quarter establishing shot"),
+            ("Mandor proyek memberinya waktu dua jam memeriksa piano panggung sebelum alat berat datang meratakan bangunan bersejarah itu.", "adjusting brass tuning fork calmly beside heavy velvet stage curtains lit by amber shaft", "over-the-shoulder perspective shot"),
+            ("Setiap nada di oktaf tengah berbunyi jernih... kecuali tuts rendah yang senarnya tersangkut benda logam kecil tak lazim.", "leaning ear curiously beside lifted black lid feeling taut copper wire vibration softly", "medium three-quarter tracking angle"),
+            ("Demi membebaskan suara tuts tersebut, beliau meraba celah palu kayu lalu menarik sebuah garpu nada perak berukir tahun delapan enam.", "lifting tarnished antique tuning pin thoughtfully from cramped felt hammer slot with steady grip", "dynamic dutch-angle close-up"),
+            ("Begitu tuts rendah kembali ditekan penuh, getaran frekuensi dalamnya menggetarkan panel kayu dinding panggung hingga bergeser dua sentimeter!", "turning head swiftly toward shifting oak stage paneling rattling quietly amid falling plaster dust", "low-angle dramatic tilt shot"),
+            ("Karena penasaran sumber gema berongga di baliknya, Pak Baskoro mengetuk papan lantai sesuai irama nada dasar barusan.", "tapping rhythmic beats purposefully with wooden tuning wrench probing secret hollow stage cavity", "high-angle oblique shot"),
+            ("Kait pengunci tua di balik panel akhirnya lepas terbuka, menyingkap ruang sempit bekas tempat persembunyian rekaman musik hilang!", "pulling swinging wooden panel wider breathing cool stale air floating past vintage reel canisters", "over-the-shoulder intense standoff shot"),
+            ("Di rak ruang rahasia itu tersimpan ratusan piringan pita asli milik komponis pendiri gedung yang dituduh kabur puluhan tahun lalu!", "tracing raised embossed label letters gently across preserved archival audio tins with awe", "medium three-quarter reaction shot"),
+            ("Mandor dan petugas museum yang dipanggil segera membuktikan kebenaran: sang komponis dulu menyelamatkan karyanya dari kebakaran panggung!", "standing calmly aside while amazed curator inspects glowing golden archival reels near stage", "wide dynamic action panorama"),
+            ("Berkat temuan berharga itu, pemerintah membatalkan pembongkaran gedung konser dan menjadikannya monumen musik bersejarah kota.", "resting peaceful palm warmly atop polished grand piano corner beside sunny brass plaque", "wide three-quarter establishing shot"),
+            ("Ketika mata tak mampu melihat, ketelitian hati membuktikan kebenaran yang terkubur puluhan tahun. Suara apa yang paling kalian rindukan?", "smiling serenely beneath warm golden spotlight resting fingers gracefully over resonant chord", "low-angle heroic medium shot"),
+        ],
+    },
+    "penambal_ban_hutan_kabut": {
+        "env_key": "rain_action",
+        "character_sheet": "Darman, 41yo rugged Indonesian roadside tire mechanic, oil-stained olive flannel, bright orange safety vest",
+        "objective": "Menuntaskan tambalan ban bus malam di tengah hutan berkabut sekaligus memastikan sumber suara ketukan dari dalam bagasi.",
+        "mystery": "Mengapa bus antar kota berhenti minta ditambal pukul dua pagi tanpa satu pun penumpang, namun bagasinya berdetak hangat?",
+        "hook_3s": "Pukul dua pagi di hutan pinus berkabut, bus malam berhenti minta tambal ban padahal seluruh kursinya kosong melompong!",
+        "visual_concept": "Jalan menanjak hutan pinus berkabut dingin dengan sorot lampu merah belakang bus tua beradu percikan lampu senter montir.",
+        "scenes": [
+            ("Pukul dua pagi di hutan pinus berkabut, bus malam berhenti minta tambal ban padahal seluruh kursinya kosong melompong!", "squinting warily through drifting mist beside tall empty bus framing glowing red rear lights", "wide three-quarter establishing shot"),
+            ("Karena bengkel pinggir jalannya satu-satunya yang buka dua puluh empat jam, Darman tetap membawa dongkrak besi ke pinggir aspal.", "hauling heavy hydraulic jack over shoulder along slick rain-darkened pine forest shoulder", "medium three-quarter tracking angle"),
+            ("Sopir bertopi rendah hanya menunjuk roda kiri belakang tanpa berkata sepatah kata pun sebelum naik kembali menutup pintu kabin.", "tilting brow skeptically watching silent driver step back inside dimly shadowed front cabin", "over-the-shoulder perspective shot"),
+            ("Saat memutar kunci baut roda yang kempis, punggung Darman merinding mendengar ketukan pelan berasal tepat dari pintu bagasi samping!", "freezing half-kneeling with heavy lug wrench hovering poised beside cold riveted luggage hatch", "tight angled close-up"),
+            ("Awalnya ia mengira itu cuma suara dahan pinus terbawa angin... namun ketukan berikutnya berirama tiga kali memanggil minta tolong!", "pressing cautious ear tightly beside dusty aluminum side latch under eerie amber hazard blink", "dynamic dutch-angle close-up"),
+            ("Sadar nyawa seseorang mungkin terancam di jalur hutan terpencil ini, Darman pura-pura mengetuk pelek ban sementara matanya mencari tuas bagasi.", "glancing alertly sideways gripping steel tire iron checking shadowed cab mirror reflection", "low-angle dramatic tilt shot"),
+            ("Dengan alasan mengambil tekanan angin cadangan dari bengkel, ia menarik diam-diam pin pengunci luar pintu bagasi saat roda hampir selesai.", "sliding gloved thumb smoothly across rusted exterior latch pin hiding movement behind wheel arch", "high-angle oblique shot"),
+            ("Begitu pintu bagasi terpentang terbuka, sorot senter menampakkan seekor anak beruang madu langka terikat di dalam peti penyelundup!", "staggering back shocked beaming flashlight onto trembling startled cub caged inside wooden crate", "over-the-shoulder intense standoff shot"),
+            ("Ternyata kendaraan gelap tanpa penumpang ini sengaja dipakai komplotan pemburu liar menembus pos pengawas hutan di jam sepi!", "narrowing furious determined gaze locking wrench firmly while dark cabin door creaks open", "medium three-quarter reaction shot"),
+            ("Sebelum sopir licik itu turun melarikan diri, Darman segera melepaskan udara sisa ban depan lalu menekan tombol darurat pos kehutanan!", "pulling air valve swiftly letting front tire collapse while shouting into rugged patrol radio", "wide dynamic action panorama"),
+            ("Sepuluh menit berselang mobil polisi hutan tiba mengepung tanjakan, mengamankan penyelundup beserta anak beruang yang langsung dirawat petugas.", "standing relieved beside glowing emergency flares as ranger van secures rescued forest crate", "wide three-quarter establishing shot"),
+            ("Keberanian memeriksa satu kejanggalan kecil berhasil menyelamatkan satwa langka dari tangan pemburu. Berani berhenti saat melihat hal ganjil?", "wiping grease calmly across flannel forearm beneath clearing starlit pine mist with firm resolve", "low-angle heroic medium shot"),
+        ],
+    },
 }
 
 
@@ -1698,6 +1787,152 @@ class ScriptwriterAgent:
             formatted.append(sc_obj)
         return formatted
 
+    def _select_fallback_archetype(self, title: str, niche: str, premise: str) -> tuple:
+        """Pilih arketipe cerita & latar sinematik paling cocok agar naskah cadangan tidak memakai pola klise yang sama."""
+        blob = f"{title} {niche} {premise}".lower()
+        rules = (
+            ("comedy_chaos", "comedy_chaos", ("komedi", "lucu", "absurd", "kocak", "bohong", "kopi", "kucing", "hewan", "kantor")),
+            ("confined_survival", "rain_action", ("survival", "hutan", "badai", "gunung", "pesawat", "udara", "bendungan", "pintu air", "pemancar", "rel", "mobil")),
+            ("social_irony", "cafe_drama", ("saldo", "uang", "pajak", "lelang", "koper", "harga", "rekening", "jujur", "moral", "satire")),
+            ("night_shift_mystery", "midnight_bakery", ("stadion", "perpustakaan", "pustakawan", "kebun binatang", "penjahit", "warteg", "bakso", "bengkel", "bioskop", "loket")),
+            ("temporal_identity", "twilight_mirror", ("lupa", "besok", "terbit", "pipa", "peta", "kebun", "halte")),
+            ("object_anomaly", "dark_box", ("kulkas", "kipas", "resep", "kaset", "kamera", "benang", "topeng", "buku", "kursi")),
+        )
+        for arch, env_k, kws in rules:
+            if any(k in blob for k in kws):
+                return arch, env_k
+        rotation = (
+            ("night_shift_mystery", "midnight_bakery"),
+            ("object_anomaly", "dark_box"),
+            ("social_irony", "cafe_drama"),
+            ("confined_survival", "rain_action"),
+            ("temporal_identity", "twilight_mirror"),
+            ("comedy_chaos", "comedy_chaos"),
+        )
+        return rotation[sum(ord(ch) for ch in title) % len(rotation)]
+
+    def _build_diverse_fallback_beats(
+        self,
+        archetype: str,
+        topic_core: str,
+        lead_name: str,
+        is_narrator: bool,
+        premise: str,
+    ) -> tuple:
+        """Racik 12 adegan orisinal sesuai arketipe (zero 'gedung arsip/catatan kakek/pusaran ungu')."""
+        who = "gue" if not is_narrator else lead_name
+        pron = "gue" if not is_narrator else "ia"
+        my = " gue" if not is_narrator else "nya"
+        premise_short = re.sub(r"\s+", " ", str(premise or topic_core)).strip().rstrip(".!?")
+        if premise_short.lower().startswith("cerita short movie"):
+            premise_short = f"keanehan nyata seputar {topic_core} mendadak terjadi tepat di depan mata"
+        if len(premise_short) > 95:
+            premise_short = premise_short[:92].rsplit(" ", 1)[0]
+
+        if archetype == "comedy_chaos":
+            obj = f"Mengendalikan dampak konyol dari {topic_core} sebelum acara penting hari ini berantakan total."
+            mys = f"Mengapa kejadian {topic_core} justru meledak makin absurd setiap kali {lead_name} mencoba memperbaikinya?"
+            beats = [
+                (f"Niat awal {who} cuma ingin hari ini berjalan tenang... malah kejadian {topic_core} bikin suasana meledak kacau!", "halting stiffly widening eyes at absurd chaotic mess right beside desk", _CAMERA_SHOT_CYCLE[0]),
+                (f"Semua berawal dari situasi sederhana: {premise_short}, yang ternyata memicu reaksi berantai luar biasa kocak.", "tilting brow sheepishly checking spilled supplies while backing carefully sideways", _CAMERA_SHOT_CYCLE[1]),
+                (f"Karena takut dimarahi atasan atau tetangga, misi {who} sekarang cuma satu: membereskan kekacauan sebelum jam makan siang!", "glancing urgently toward ticking wall clock clutching messy emergency notes tightly", _CAMERA_SHOT_CYCLE[2]),
+                (f"Celakanya setiap kali {pron} berusaha menutupi jejak, efek {topic_core} malah bertambah dua kali lipat lebih heboh!", "flinching comically sideways dodging flying lightweight papers inside sunlit room", _CAMERA_SHOT_CYCLE[3]),
+                (f"Beberapa orang di sekitar sampai melotot heran karena situasi makin nggak masuk akal dan sulit dijelaskan pakai logika!", "shrugging awkwardly in tight corner offering tense forced grin toward corridor", _CAMERA_SHOT_CYCLE[4]),
+                (f"Sadar cara panik nggak bakal mempan, {who} berhenti sejenak lalu membaca pola aneh di balik sumber kejadian tadi.", "squinting thoughtfully with fingertips tapping chin studying odd clues nearby", _CAMERA_SHOT_CYCLE[5]),
+                (f"Ternyata akar masalah bukan pada rusaknya barang di tangan{my}, melainkan aturan konyol terbalik yang baru disadari sekarang!", "blinking brightly in sudden amused epiphany straightening posture cleanly", _CAMERA_SHOT_CYCLE[6]),
+                (f"Dengan modal nekat dan trik receh seadanya, {who} langsung membalik arah efek tersebut tepat di depan mata semua orang!", "stepping boldly forward flicking wrist swiftly in exaggerated theatrical motion", _CAMERA_SHOT_CYCLE[7]),
+                (f"Detik itu juga seluruh kekacauan mendadak berhenti rapi seperti sulap... bikin ruangan sunyi senyap seketika!", "freezing playfully with raised eyebrow watching wild commotion settle cleanly", _CAMERA_SHOT_CYCLE[8]),
+                (f"Orang-orang yang tadi panik malah bertepuk tangan kagum karena mengira seluruh drama barusan cuma pertunjukan terencana!", "glancing sideways smoothly adjusting crumpled collar pretending total cool confidence", _CAMERA_SHOT_CYCLE[9]),
+                (f"Akhirnya situasi selamat sempurna meski jantung{my} masih berdebar kencang menertawakan kejadian paling gila minggu ini.", "exhaling big relieved laugh wiping warm forehead calmly near bright window", _CAMERA_SHOT_CYCLE[10]),
+                (f"Terbukti cara paling absurd sering menyelamatkan hari dari bencana kocak {topic_core}. Kalau kalian kena begini, pilih kabur atau hadapi?", "grinning mischievously straight into crisp morning key light with raised chin", _CAMERA_SHOT_CYCLE[11]),
+            ]
+        elif archetype == "confined_survival":
+            obj = f"Menjaga keselamatan dan mengungkap fakta di balik {topic_core} sebelum kondisi lokasi terpencil memburuk."
+            mys = f"Mengapa sinyal anomali {topic_core} muncul tepat di wilayah terisolasi saat jalur keluar terputus?"
+            beats = [
+                (f"Di tengah sunyinya jalur terpencil tanpa sinyal telepon, {who} justru dihadapkan langsung oleh misteri {topic_core}!", "bracing shoulder solidly against wet cold rail peering urgently into dense night mist", _CAMERA_SHOT_CYCLE[0]),
+                (f"Kondisinya jauh lebih genting daripada dugaan: {premise_short}, sementara cuaca buruk terus menutup jarak pandang sekitar.", "tilting alert chin against howling wind sweeping focused flashlight beam sideways", _CAMERA_SHOT_CYCLE[1]),
+                (f"Supaya nggak ikut celaka bersama tempat ini, tujuan {who} jelas: memastikan sumber kejanggalan lalu memberi peringatan secepatnya!", "gripping rugged utility strap tightly scanning shadowed perimeter markers cleanly", _CAMERA_SHOT_CYCLE[2]),
+                (f"Namun baru melangkah puluhan meter, suara benturan keras membuat jalur kembali tertutup oleh kabut tebal serta puing berat!", "flinching sharply backward shielding squinting eyes from flying cold spray", _CAMERA_SHOT_CYCLE[3]),
+                (f"Lebih parahnya lagi, lampu penanda darurat berkedip merah menandakan batas aman tinggal kurang dari sepuluh menit!", "checking pulsing emergency gauge closely beside shivering gloved palm", _CAMERA_SHOT_CYCLE[4]),
+                (f"Di antara getaran struktur sekitar, {who} menemukan tanda penomoran tua yang sengaja ditinggalkan saksi terdahulu.", "kneeling cautiously sweeping beam over weathered stamped metal tag near floor", _CAMERA_SHOT_CYCLE[5]),
+                (f"Dari jejak arah goresan itulah {pron} langsung paham: kejadian ini bukan gangguan alam biasa, melainkan jebakan penyelundupan lama!", "narrowing eyes in fierce sudden realization clenching weathered flashlight tightly", _CAMERA_SHOT_CYCLE[6]),
+                (f"Tepat saat {pron} hendak menarik tuas pengaman manual, bayangan pelaku berusaha memutus kabel penghubung dari sisi luar!", "lunging sideways grasping loose steel cable with determined strained jaw", _CAMERA_SHOT_CYCLE[7]),
+                (f"Mengandalkan kecepatan dan pengetahuan medan, {who} segera membalik aliran katup darurat memicu suar sinyal merah ke langit!", "yanking heavy iron lever hard downward illuminating storm haze with bright flare", _CAMERA_SHOT_CYCLE[8]),
+                (f"Cahaya suar itu langsung menembus kabut tebal memandu tim patroli wilayah datang menyergap jalur keluar utama!", "shielding tired eyes slightly watching red-blue patrol lights sweep distant ridge", _CAMERA_SHOT_CYCLE[9]),
+                (f"Semua saksi serta bukti berharga berhasil diamankan utuh sehingga rahasia gelap lokasi terpencil itu akhirnya terbongkar terang!", "standing tall wrapping cold shoulders inside dry jacket breathing crisp dawn air", _CAMERA_SHOT_CYCLE[10]),
+                (f"Ternyata keberanian menghadapi {topic_core} menyelamatkan banyak nyawa malam itu. Masih sanggup tetap tenang jika sendirian di sana?", "gazing steadily toward clearing sky above misty horizon with resolute expression", _CAMERA_SHOT_CYCLE[11]),
+            ]
+        elif archetype == "social_irony":
+            obj = f"Menguji batas aturan unik {topic_core} tanpa mengorbankan integritas dan orang-orang terdekat."
+            mys = f"Apa harga moral tersembunyi di balik keuntungan mudah yang ditawarkan sistem {topic_core}?"
+            beats = [
+                (f"Awalnya {who} mengira aturan {topic_core} cuma keberuntungan langka yang diam-diam mengubah nasib dalam semalam!", "raising eyebrows intrigued staring at sleek glowing receipt sitting across wooden table", _CAMERA_SHOT_CYCLE[0]),
+                (f"Masalahnya dimulai saat kenyataan aneh muncul di depan mata: {premise_short}, bikin siapa pun pasti tergoda memakainya.", "leaning chin lazily on knuckles observing bustling street plaza through glass cafe", _CAMERA_SHOT_CYCLE[1]),
+                (f"Demi membuktikan apakah ada celah aman tanpa risiko, {who} mencoba pengujian kecil pertamanya dengan hati-hati.", "tapping fingertips thoughtfully across tabletop calculating quiet silent strategy", _CAMERA_SHOT_CYCLE[2]),
+                (f"Hasilnya langsung bekerja sempurna! Seluruh kebutuhan mendesak mendadak beres tanpa perlu memohon bantuan siapa pun.", "smiling briefly with subtle confident smirk tucking receipt cleanly into pocket", _CAMERA_SHOT_CYCLE[3]),
+                (f"Namun keesokan sorenya, {who} justru melihat dampak aneh menimpa orang asing tepat di depan pintu keluar!", "halting suddenly mid-stride widening shocked eyes at pale trembling bystander nearby", _CAMERA_SHOT_CYCLE[4]),
+                (f"Setiap keuntungan instan yang diambil tadi ternyata memindahkan beban kesialan diam-diam ke kehidupan warga lain yang jujur!", "clenching fist tightly beside wooden rail staring coldly down at fading golden coin", _CAMERA_SHOT_CYCLE[5]),
+                (f"Lebih mengejutkannya lagi, daftar nama di catatan sistem menunjukkan giliran berikutnya mengarah ke keluarga terdekat sendiri!", "recoiling stunned half-step reading unmistakable familiar street address carefully", _CAMERA_SHOT_CYCLE[6]),
+                (f"Kini pilihannya berat: terus menikmati hidup nyaman berlimpah harta atau membatalkan semuanya demi menyelamatkan orang tercinta?", "lowering gaze intensely weighing glowing token against dark shadow across floor", _CAMERA_SHOT_CYCLE[7]),
+                (f"Tanpa menunda satu detik pun, {who} memilih jalan paling sulit dengan membalik transaksi terakhir untuk memutus kontrak sistem!", "extending determined palm briskly forward dropping golden badge smoothly inside return slot", _CAMERA_SHOT_CYCLE[8]),
+                (f"Begitu tanda batal menyala putih bersih, seluruh keuntungan instan menghilang... namun wajah orang terdekat kembali tersenyum aman!", "exhaling heavy honest sigh watching warm bustling evening crowd walk calmly past", _CAMERA_SHOT_CYCLE[9]),
+                (f"Akhirnya rahasia {topic_core} terpecahkan tuntas: tidak ada jalan pintas kehidupan tanpa bayaran hati nurani.", "walking calmly down glowing amber sidewalk clutching modest warm coffee cup", _CAMERA_SHOT_CYCLE[10]),
+                (f"Kalau tawaran menggiurkan seperti {topic_core} muncul di meja kalian hari ini, berani menolaknya atau tetap tergoda mencoba?", "turning head softly toward warm sunset light with steady knowing expression", _CAMERA_SHOT_CYCLE[11]),
+            ]
+        elif archetype == "night_shift_mystery":
+            obj = f"Menyelesaikan tugas shift malam dengan selamat sekaligus menyingkap kisah tersembunyi di balik {topic_core}."
+            mys = f"Siapa sosok atau pihak yang sengaja meninggalkan petunjuk {topic_core} tepat di tempat kerja larut malam?"
+            beats = [
+                (f"Menjalani shift malam sendirian memang sepi, tapi baru pukul satu dini hari {who} langsung disambut kejanggalan {topic_core}!", "freezing beside warm counter lamp tilting alert ear toward quiet deserted lobby", _CAMERA_SHOT_CYCLE[0]),
+                (f"Semua bermula dari rutinitas biasa malam ini: {premise_short}, padahal jam operasional bangunan seharusnya sudah tutup.", "glancing puzzled toward glowing wall clock beside neatly arranged workplace tools", _CAMERA_SHOT_CYCLE[1]),
+                (f"Supaya pekerjaannya tetap aman dan tidak disalahkan pengelola besok pagi, {who} memutuskan memeriksa langsung titik sumber suara.", "picking up sturdy silver flashlight striding steadily past quiet darkened aisle", _CAMERA_SHOT_CYCLE[2]),
+                (f"Di meja layanan paling ujung, terdapat jejak kecil rapi yang mustahil dibuat orang luar tanpa mengetahui kode pekerja.", "leaning closely squinting down at crisp handwritten slip beneath dim tungsten lamp", _CAMERA_SHOT_CYCLE[3]),
+                (f"Saat menyentuh benda peninggalan di dekatnya, lampu ruangan berkedip pelan bersamaan munculnya suara ketukan berirama tiga kali!", "jerking startled eyes abruptly upward scanning flickering ceiling fixtures alertly", _CAMERA_SHOT_CYCLE[4]),
+                (f"Berbekal petunjuk jam dan nomor loker di catatan tadi, {who} melacak bagian ruang kerja yang jarang dibuka selama puluhan tahun.", "crouching gracefully inspecting tarnished brass latch hidden neatly below wooden counter", _CAMERA_SHOT_CYCLE[5]),
+                (f"Ketika kompartemen rahasia itu bergeser terbuka, ternyata tersimpan kenang-kenangan asli milik petugas teladan yang hilang dulu!", "widening amazed eyes lifting faded framed staff badge beside preserved notebook", _CAMERA_SHOT_CYCLE[6]),
+                (f"Di halaman terakhir tertulis pesan jujur mengungkap kesalahpahaman besar yang dulu memaksanya pergi diam-diam menjaga tempat ini.", "tracing quiet weathered ink gently beneath warm amber reflection shaking head softly", _CAMERA_SHOT_CYCLE[7]),
+                (f"Esok paginya, {who} menyerahkan bukti otentik tersebut kepada pengelola utama serta keluarga ahli waris yang sudah lama mencari.", "standing calmly beside sunny front desk presenting sealed keepsake folder respectfully", _CAMERA_SHOT_CYCLE[8]),
+                (f"Nama petugas lama itu akhirnya dipulihkan penuh kehormatan, sedangkan keanehan larut malam di ruangan tersebut langsung berhenti tenang!", "glancing gratefully toward peaceful sunlit hallway hanging freshly polished brass plaque", _CAMERA_SHOT_CYCLE[9]),
+                (f"Berkat keberanian mengikuti rasa peduli di tengah shift malam, misteri {topic_core} berakhir damai tanpa korban sama sekali.", "wiping neat counter wooden surface calmly beneath clear early morning sunbeams", _CAMERA_SHOT_CYCLE[10]),
+                (f"Ternyata hal paling menyeramkan sering kali cuma kisah yang minta didengar. Masih berani ambil lembur malam di tempat kalian?", "smiling warmly over shoulder checking quiet bright doorway before heading home", _CAMERA_SHOT_CYCLE[11]),
+            ]
+        elif archetype == "temporal_identity":
+            obj = f"Memutus keanehan berulang dari {topic_core} sebelum batas fajar menghapus seluruh jejak kebenarannya."
+            mys = f"Mengapa hanya {lead_name} yang mengingat kejanggalan {topic_core} saat sekeliling tampak berjalan normal?"
+            beats = [
+                (f"Malam ini segalanya terasa aneh karena {who} sadar kejadian {topic_core} bukan sekadar kebetulan yang berlalu begitu saja!", "halting sharply beneath flickering orange streetlamp glancing down at trembling hands", _CAMERA_SHOT_CYCLE[0]),
+                (f"Semuanya berawal saat hal mustahil mulai mengusik keseharian: {premise_short}, padahal orang lain sama sekali tidak menyadarinya.", "turning slowly round crowded crosswalk spotting identical indifferent faces passing quietly", _CAMERA_SHOT_CYCLE[1]),
+                (f"Supaya hidup nggak terus terjebak di lingkaran tanda tanya ini, misi {who} malam ini mencari satu bukti nyata sebelum subuh!", "gripping worn canvas strap striding briskly down misty cobblestone side alley", _CAMERA_SHOT_CYCLE[2]),
+                (f"Mengikuti arah petunjuk kecil yang tertinggal di sekitar lokasi awal, langkah{my} berhenti di depan sudut bangunan tua.", "narrowing focused gaze upward scanning faded painted street number above locked gate", _CAMERA_SHOT_CYCLE[3]),
+                (f"Tiba-tiba suara sinyal dari masa lalu terdengar jelas menyebut nama{my} seolah meminta satu janji lama segera ditepati!", "whipping head sideways pressing fingers urgently near temple listening intently", _CAMERA_SHOT_CYCLE[4]),
+                (f"Dari pantulan basah permukaan jalan, {who} terkejut melihat jejak waktu menunjuk sebuah tanggal penting milik keluarga sendiri!", "crouching smoothly beside shimmering puddle tracing faint silver reflection clearly", _CAMERA_SHOT_CYCLE[5]),
+                (f"Sekarang segalanya masuk akal: keanehan itu muncul karena ada pesan terakhir orang tersayang yang belum pernah tersampaikan.", "clenching trembling lips quietly clutching warm small keepsake charm tightly inside palm", _CAMERA_SHOT_CYCLE[6]),
+                (f"Berpacu melawan menit terakhir menjelang matahari terbit, {who} berlari mengantarkan jawaban itu tepat ke alamat tujuan!", "leaning sharply forward hurrying rapidly along emptying pre-dawn city avenue", _CAMERA_SHOT_CYCLE[7]),
+                (f"Begitu pintu diketuk dan bukti diserahkan langsung ke pemiliknya, beban berat yang mengunci tempat itu langsung sirna seketika!", "exhaling breathless relieved smile watching surprised recipient read folded note", _CAMERA_SHOT_CYCLE[8]),
+                (f"Saat langit timur berubah keemasan, seluruh kejanggalan lenyap dan dunia sekitar kembali mengingat hangatnya cerita tersebut.", "looking gracefully toward glowing golden dawn clouds rising peacefully above rooftops", _CAMERA_SHOT_CYCLE[9]),
+                (f"Akhirnya teka-teki {topic_core} terjawab tuntas lewat ketulusan menyelesaikan urusan yang sempat tertunda lama.", "tucking neat keepsake pen calmly inside pocket stepping briskly into sunlit street", _CAMERA_SHOT_CYCLE[10]),
+                (f"Andai semesta memberi satu pertanda aneh untuk menuntaskan janji lama, siapa orang pertama yang bakal kalian temui?", "smiling softly into crisp morning breeze along bright tranquil walkway", _CAMERA_SHOT_CYCLE[11]),
+            ]
+        else:  # object_anomaly (default fresh archetype)
+            obj = f"Menyingkap rahasia di balik benda pemicu {topic_core} sebelum kekuatannya memicu akibat tak terkendali."
+            mys = f"Siapa pembuat benda misterius {topic_core} dan pesan apa yang tersembunyi di balik cara kerjanya?"
+            beats = [
+                (f"Gara-gara keanehan pemicu {topic_core}, suasana sunyi di rumah mendadak berubah jadi teka-teki menegangkan!", "leaning cautiously sideways squinting at strange glowing object sitting over wooden table", _CAMERA_SHOT_CYCLE[0]),
+                (f"Keanehan itu muncul sejak {who} memakainya: {premise_short}, jauh berbeda dari barang normal.", "tilting brow curiously turning weathered object gently under warm study lamp", _CAMERA_SHOT_CYCLE[1]),
+                (f"Karena khawatir benda ini berbahaya, tujuan {who} malam ini menguji aturan tersembunyinya sampai tuntas!", "adjusting chair briskly opening blank notebook beside mysterious glowing item", _CAMERA_SHOT_CYCLE[2]),
+                (f"Pada percobaan kedua, benda itu bereaksi mengejutkan—menampilkan petunjuk alamat spesifik di ujung kampung sebelah!", "recoiling half-step shocked spotting clear handwritten coordinate mark appearing freshly", _CAMERA_SHOT_CYCLE[3]),
+                (f"Namun baru saja {who} bersiap berangkat mengecek alamat itu, suara peringatan pelan menuntut pilihan jujur.", "freezing alert gripping table corner listening carefully to soft rhythmic hum", _CAMERA_SHOT_CYCLE[4]),
+                (f"Tanpa gentar menghadapi risiko itu, {who} menyusuri gang sunyi hingga menemukan bengkel tua pembuatnya.", "striding determinedly down quiet misty lane holding cloth-wrapped item tightly", _CAMERA_SHOT_CYCLE[5]),
+                (f"Di balik etalase berdebu, pemilik lama akhirnya menjelaskan fungsi asli benda itu demi menolong orang putus asa!", "listening attentively beneath warm lantern glow nodding thoughtfully at silver craftsman", _CAMERA_SHOT_CYCLE[6]),
+                (f"Ternyata keajaiban kecil tadi bukan kutukan jahat, melainkan alat bantu bagi siapa pun yang mau berbagi kebaikan.", "lowering shoulders in gentle surprised relief turning gleaming item respectfully in palms", _CAMERA_SHOT_CYCLE[7]),
+                (f"Memahami cara kerja sebenarnya, {who} memakai peluang terakhir itu untuk membantu masalah berat tetangga sebelah!", "pressing subtle wooden switch calmly watching warm golden ripple drift smoothly outward", _CAMERA_SHOT_CYCLE[8]),
+                (f"Ajaibnya esok pagi masalah tetangga selesai sempurna sementara benda unik itu kembali tenang seperti biasa.", "smiling amazed over wooden fence watching cheerful relieved neighbor wave gratefully", _CAMERA_SHOT_CYCLE[9]),
+                (f"Kini terbukti rahasia di balik {topic_core} menyimpan nilai kebaikan yang tak ternilai oleh uang mana pun.", "setting quiet keepsake safely atop sunlit shelf inside warm cozy living room", _CAMERA_SHOT_CYCLE[10]),
+                (f"Kalau kalian menemukan benda seperti ini di rumah, bakal dipakai buat kepentingan sendiri atau menolong orang lain?", "glancing warmly into bright daylight with subtle confident half-smile", _CAMERA_SHOT_CYCLE[11]),
+            ]
+        return obj, mys, beats
+
     def write_standalone_script(self, idea: dict, sent_titles: list = None, allow_ai: bool = True) -> dict:
         """Membuat 1 naskah standalone lengkap berdurasi 1:20 - 1:50 (Dual-Scope: POV 'Gue' atau Narator Orang Ketiga)."""
         idea_id = idea["id"]
@@ -1709,7 +1944,9 @@ class ScriptwriterAgent:
         style_desc = idea.get("visual_style", "3D Pixar-style animated short film, dramatic lighting")
         visual_concept = idea.get("visual_concept", "")
         avoid_ctx = ", ".join((sent_titles or [])[-15:])
+        blocked_motifs = describe_recent_concept_blocks(sent_titles, recent_window=12)
         is_narrator = story_format == STANDALONE_FORMAT_NARRATOR
+        archetype_pick, fb_env_pick = self._select_fallback_archetype(title, niche, premise)
 
         if allow_ai:
             pov_rule = (
@@ -1720,9 +1957,12 @@ class ScriptwriterAgent:
             prompt = (
                 f"Buat 1 NASKAH SHORT MOVIE berdurasi tepat 1:20 sampai 1:50 (11 sampai 13 adegan, masing-masing 12-18 kata) untuk YouTube Shorts / TikTok.\n"
                 f"Tema: {title} ({niche}) — {premise}\n"
+                f"Arketipe & Latar Spesifik: {archetype_pick} (pastikan konflik, bukti, rintangan, dan twist 100% lahir langsung dari mekanik '{premise}', JANGAN dibelokkan ke formula cerita lama!).\n"
                 + (f"Arah kreativitas segar: {idea.get('creative_angle')}\n" if idea.get("creative_angle") else "")
-                + (f"Konteks tren/topik terkini (jadikan nyawa cerita fiksi sinematik): {idea.get('trend_inspiration')}\n" if idea.get("trend_inspiration") else "")
-                + (f"Hindari meniru cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
+                + (f"Konteks tren/topik terkini (jadikan nyawa cerita fiksi sinematik): {idea.get('trend_inspiration')}\n" if idea.get('trend_inspiration') else "")
+                + (f"BLOKIR KONSEP SERUMPUN TERBARU (DILARANG mengulang gimmick/tema ini dalam bentuk apa pun): {blocked_motifs}\n" if blocked_motifs else "")
+                + (f"Hindari meniru judul/cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
+                + "ANTI-FORMULA CERITA PASARAN: DILARANG menggunakan klise 'gedung arsip tua', 'brankas kakek', 'pusaran ungu di lapangan', 'rekan kerja pengkhianat membakar berkas', 'papan skor stadion/klasemen', atau 'angka melayang di atas kepala' kecuali benar-benar diminta judul!\n"
                 + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
                 + "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
                 + "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
@@ -1755,15 +1995,33 @@ class ScriptwriterAgent:
                 "\"camera_shot\":\"...\",\"camera_angle\":\"...\",\"camera_lens\":\"...\",\"camera_motion\":\"...\",\"env_specs\":\"...\",\"lighting_specs\":\"...\",\"shadow_specs\":\"...\",\"lighting_props_env\":\"...\","
                 "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.60] ...\"],\"transition_cut\":\"Hard Cut\",\"visual_prompt\":\"...\"}]}"
             )
+
+            def _validate_fresh_script(data: dict) -> list:
+                errs = []
+                cand_title = str(data.get("title") or title).strip()
+                cand_prem = str(data.get("premise") or premise).strip()
+                scenes_raw = data.get("scenes") or []
+                vo_all = " ".join(str(sc.get("voiceover", "")) for sc in scenes_raw if isinstance(sc, dict)).lower()
+                src_low = f"{title} {premise}".lower()
+                for cliche in ("pusaran ungu", "catatan kakek", "gedung arsip tua"):
+                    if cliche in vo_all and cliche not in src_low:
+                        errs.append(f"terdeteksi pola klise berulang '{cliche}'")
+                if (not idea.get("is_custom")) and sent_titles:
+                    dup, reason = is_concept_duplicate(f"{cand_title} {cand_prem}", sent_titles, recent_window=8)
+                    if dup and not is_concept_duplicate(f"{title} {premise}", sent_titles, recent_window=8)[0]:
+                        errs.append(f"naskah AI melenceng menjadi konsep lama ({reason})")
+                return errs
+
             ai_res = self.llm.call_json(
                 prompt,
                 system_role=(
                     "You are an expert Indonesian YouTube Shorts screenwriter and technical 3D lighting director. "
-                    "Write crystal-clear causal plot progressions with explicit story objectives, zero plot holes, "
-                    "natural Indonesian voiceover strictly without typos or foreign leaks, "
+                    "Write completely original, fresh causal plot progressions strictly tailored to the prompt's unique world and premise, "
+                    "zero plot holes, natural Indonesian voiceover strictly without typos or foreign leaks, "
                     "measurable 60-30-10 cinematography, and 100% English render prompts. Output valid JSON only."
                 ),
                 task="scriptwriter",
+                validate_fn=_validate_fresh_script,
             )
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
                 mood_key = self._resolve_mood_preset("", niche, str(ai_res.get("mood_preset", "")).strip())
@@ -1850,7 +2108,7 @@ class ScriptwriterAgent:
                 voice_override=voice_preset,
             )
 
-        # Fallback dinamis 12 adegan (~13-18 kata/adegan, 4-elemen sinematik & objektif kausal jelas)
+        # Fallback dinamis multi-arketipe 12 adegan (beragam latar & mekanik cerita sesuai premise ide)
         topic_clean = re.sub(r"\s+", " ", str(idea.get("custom_topic") or title)).strip()
         topic_core = re.sub(
             r"^(?:misteri|kasus|rahasia|fenomena|kutukan|kisah|peristiwa)\s+",
@@ -1860,46 +2118,20 @@ class ScriptwriterAgent:
         ).strip() or topic_clean
         raw_lead = str(idea.get("protagonist") or "").split(",")[0].strip()
         lead_safe = re.sub(r"[^a-zA-Z ]", "", raw_lead).strip()
-        if is_narrator:
-            lead_name = lead_safe or "Arif"
-            char_sheet = f"{lead_name}, 32yo Indonesian protagonist, tousled dark hair, weathered dark trench coat"
-            env_key = "bedroom_thriller"
-            custom_obj = f"Membongkar bukti asli di balik misteri {topic_core} sebelum pelaku menutup seluruh arsip kebenaran."
-            custom_mys = f"Siapa dalang di balik peristiwa {topic_core} yang tersembunyi di ruang arsip kota?"
-            beats = [
-                (f"Tak ada warga percaya ketika {lead_name} melaporkan petunjuk aneh {topic_core} di gedung arsip malam itu!", "halting stiffly in three-quarter stance beside doorway gripping rusted flashlight with alarmed expression", _CAMERA_SHOT_CYCLE[0]),
-                (f"Karena reputasinya hampir hancur dituduh mengarang cerita, misi {lead_name} malam ini cuma satu: mencari bukti asli!", "leaning forward studying rain-streaked glass window with deep creased brows", _CAMERA_SHOT_CYCLE[1]),
-                (f"Dari meja arsip tua kota, ia menemukan catatan sandi yang mengaitkan {topic_core} dengan sebuah brankas terkunci.", "tilting head cautiously turning yellowed folder page beneath hanging metal lamp", _CAMERA_SHOT_CYCLE[2]),
-                ("Baru saja hendak memotret nomor kuncinya, seluruh lampu gedung padam serentak menyisakan kegelapan total!", "freezing upright clutching desk edge with widened startled eyes in sudden blackness", _CAMERA_SHOT_CYCLE[3]),
-                ("Langkah sepatu berat terdengar mendekat dari koridor sementara pintu baja belakang sengaja dikunci dari luar!", "crouching sharply behind heavy oak table looking tensely toward shut metal corridor", _CAMERA_SHOT_CYCLE[4]),
-                (f"Demi menyelamatkan nyawa sekaligus bukti {topic_core}, {lead_name} menyalakan senter kecil merayap di balik tirai ruang arsip.", "creeping sideways holding trembling light beam across dusty hanging curtain folds", _CAMERA_SHOT_CYCLE[5]),
-                ("Sesuai angka sandi catatan tadi, brankas di sudut tirai terbuka dan memuat foto serta surat pengakuan asli!", "kneeling awkwardly examining scratched steel lock panel with keen suspicious focus", _CAMERA_SHOT_CYCLE[6]),
-                (f"Saat senter menyorot pintu yang mulai berderit, dalang {topic_core} masuk... ternyata rekan kerja dekatnya sendiri!", "recoiling back abruptly pointing sharp flashlight at shadowy traitor silhouette in doorway", _CAMERA_SHOT_CYCLE[7]),
-                (f"Pelaku langsung menerjang untuk membakar berkas itu supaya rahasianya tetap tertutup selamanya bersama {lead_name}!", "twisting swiftly sideways evading desperate lunge across scattering archival sheets", _CAMERA_SHOT_CYCLE[8]),
-                (f"Tanpa ragu {lead_name} menepis serangan lalu melempar salinan bukti dan memicu tombol alarm darurat gedung!", "diving boldly forward clutching sealed folder while shattered window glass gleams bright", _CAMERA_SHOT_CYCLE[9]),
-                (f"Sirine patroli akhirnya tiba mengepung gedung... membuktikan catatan {lead_name} sejak awal seratus persen benar!", "catching breath calmly over shoulder as morning red-blue patrol lights fill street", _CAMERA_SHOT_CYCLE[10]),
-                (f"Misteri {topic_core} pun terjawab tuntas berkat keberanian mengikuti satu catatan lama. Berani bongkar rahasia sendirian?", "gazing thoughtfully toward bright sunlit courtyard with firm resolute jawline", _CAMERA_SHOT_CYCLE[11]),
-            ]
-        else:
-            lead_name = lead_safe or "Raka"
-            char_sheet = f"{lead_name}, 17yo Indonesian teen, messy black hair, dark charcoal hoodie, worn sneakers"
-            env_key = "school_aura"
-            custom_obj = f"Menemukan penyebab {topic_core} dan memakai kekuatannya menghentikan pusaran bahaya di sekolah."
-            custom_mys = f"Mengapa hanya tubuh {lead_name} yang terdampak {topic_core} saat anomali menghantam kota?"
-            beats = [
-                (f"Semua orang hidup biasa saja... tapi cuma gue yang mendadak ketempelan fenomena aneh {topic_core} sejak subuh!", "leaning back slightly looking startled beside bedroom mirror with parted lips", _CAMERA_SHOT_CYCLE[0]),
-                (f"Supaya hidup balik normal sebelum masuk ujian, misi gue hari ini mencari tahu sumber asli {topic_core} tersebut!", "twisting nervously over shoulder in hallway noticing shimmering weird glow near hands", _CAMERA_SHOT_CYCLE[1]),
-                ("Begitu gue membuka buku catatan kakek di tas, ternyata fenomena itu peninggalan segel penjaga kota lama!", "halting stiffly in three-quarter stance clutching backpack strap amidst staring students", _CAMERA_SHOT_CYCLE[2]),
-                ("Sayangnya di gerbang sekolah, ketua geng malah merekam dan mengejek perubahan aneh tubuh gue di depan umum!", "clenching teeth firmly lowering chin while arrogant bully laughs behind smartphone camera", _CAMERA_SHOT_CYCLE[3]),
-                ("Gue menahan emosi karena radar catatan kakek mendadak menunjuk titik bahaya yang muncul di tengah lapangan!", "gripping frayed hoodie pocket tightly staring fiercely downward beside concrete pillar", _CAMERA_SHOT_CYCLE[4]),
-                ("Menit berikutnya alarm sekolah meraung kencang saat angin pusaran ungu memecah langit tepat di depan mata kami!", "shielding squinting face with raised forearm against swirling leaves and red strobes", _CAMERA_SHOT_CYCLE[5]),
-                ("Semua murid langsung berlarian panik karena tarikan pusaran gelap itu mulai menyedot energi gedung sekolah!", "crouching sideways near bench watching frightened crowd scatter away from dark vortex", _CAMERA_SHOT_CYCLE[6]),
-                (f"Gue sadar alasan terpilih sejak awal: cuma segel {topic_core} di tangan gue yang bisa menutup pusat pusaran!", "planting sneakers steadily in bold forward lean stretching hands toward glowing core", _CAMERA_SHOT_CYCLE[7]),
-                ("Meski gelombang angin menghantam dada sampai gemetar, gue terus melangkah maju mengarahkan kedua telapak tangan ke inti!", "gritting teeth stubbornly bracing trembling arms against fierce violet storm gusts", _CAMERA_SHOT_CYCLE[8]),
-                ("Akhirnya satu ledakan cahaya emas memutus pusat pusaran itu sehingga langit sekolah kembali tenang terang!", "throwing head slightly back releasing dazzling golden shockwave bursting through storm clouds", _CAMERA_SHOT_CYCLE[9]),
-                ("Terbukti kutukan tadi sebenarnya kunci pelindung kota... bikin anak-anak yang mengejek langsung terdiam kaku menatap kagum!", "standing calmly in sunlit courtyard glancing coolly over shoulder at stunned peers", _CAMERA_SHOT_CYCLE[10]),
-                (f"Rahasia di balik {topic_core} pun akhirnya terjawab tuntas! Menurut kalian ini berkah atau ujian berat?", "turning jawline softly into crisp warm light with subtle knowing half-smile", _CAMERA_SHOT_CYCLE[11]),
-            ]
+        lead_name = lead_safe or ("Bagus" if is_narrator else "Raka")
+        char_sheet = (
+            f"{lead_name}, 29yo alert Indonesian protagonist, expressive eyes, casual local jacket"
+            if is_narrator
+            else f"{lead_name}, 20yo expressive Indonesian teen, dark tousled hair, cozy casual denim overshirt"
+        )
+        env_key = fb_env_pick
+        custom_obj, custom_mys, beats = self._build_diverse_fallback_beats(
+            archetype_pick,
+            topic_core,
+            lead_name,
+            is_narrator,
+            premise,
+        )
         scenes = self._format_vault_scenes(beats, char_sheet, env_key, style_desc)
         mood_key = self._resolve_mood_preset(env_key, niche)
         blueprint = _build_story_blueprint(
