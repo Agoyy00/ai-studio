@@ -31,7 +31,9 @@
     "ai_pov_first_gue_bisa_mengecilkan_volum",
     "ai_narrator_third_peringatan_banjir_dari_kot",
     "ai_pov_first_skor_laga_yang_membayar_de",
-    "ai_narrator_third_lapangan_yang_muncul_di_la"
+    "ai_narrator_third_lapangan_yang_muncul_di_la",
+    "ai_pov_first_gue_menghitung_detak_gunun",
+    "ai_narrator_third_gelembung_kopi_yang_menyel"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -65,7 +67,9 @@
     "Gue Bisa Mengecilkan Volume Benda",
     "Peringatan Banjir dari Kota yang Belum Ada",
     "Skor Laga yang Membayar dengan Kilowatt",
-    "Lapangan yang Muncul di Layar Timbang Batu Bara"
+    "Lapangan yang Muncul di Layar Timbang Batu Bara",
+    "Gue Menghitung Detak Gunung Batu Bara",
+    "Gelembung Kopi yang Menyelamatkan Tambang"
   ],
   "last_sent_wib": "2026-12-10"
 }
