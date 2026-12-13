@@ -1,7 +1,9 @@
+from datetime import date, datetime, timedelta, timezone
+import hashlib
 import json
 import os
 import re
-from config import HISTORY_FILE, SERIES_STATE_FILE, VOICE_PRESETS
+from config import CHARACTERS_FILE, HISTORY_FILE, SERIES_STATE_FILE, VOICE_PRESETS
 
 
 MAX_HISTORY_RECORDS = 2000
@@ -164,6 +166,262 @@ def is_title_duplicate(candidate_title: str, existing_titles: list, threshold: f
     return False
 
 
+_FP_SETTING_RULES = (
+    ("arsip", ("gedung arsip", "meja arsip", "ruang arsip", "berkas arsip", "brankas")),
+    ("sekolah", ("sekolah", "kelas", "aula", "ujian", "ekskul", "gerbang sekolah", "ketua geng", "murid")),
+    ("warteg", ("warteg", "warung makan", "warung", "lauk", "nota", "kasir", "toko roti", "oven")),
+    ("konser", ("gedung konser", "piano", "tuts", "panggung", "senar", "komponis")),
+    ("stasiun", ("stasiun", "kereta", "gerbong", "masinis", "peron", "terowongan")),
+    ("laut", ("mercusuar", "kapal", "ombak", "waduk", "bendungan", "penyelam", "pelabuhan", "dermaga")),
+    ("asrama", ("asrama", "koridor", "kamar 307", "kamar tiga nol tujuh", "penjaga koridor")),
+    ("lift", ("lift", "lantai minus", "belum dibangun", "tombol lantai")),
+    ("kantor", ("kantor", "ceo", "hrd", "meeting", "ruang rapat", "menara server")),
+    ("hutan", ("hutan", "gunung", "beruang", "ban bus", "bengkel", "tanjakan")),
+    ("rumah", ("kosan", "kamar", "rumah", "dapur", "kulkas", "cermin", "kamar mandi")),
+)
+
+_FP_TRIGGER_RULES = (
+    ("aplikasi", ("aplikasi", "slider", "undo", "ponsel", "notif", "chat", "saldo")),
+    ("segel_kakek", ("catatan kakek", "buku catatan", "segel", "pusaran")),
+    ("brankas_sandi", ("brankas", "kode sandi", "peti baja", "dial putar")),
+    ("jam_waktu", ("jam tangan", "jam menara", "jam dinding", "koin", "bersin", "membeku", "mengulang waktu", "mundur")),
+    ("sinyal_suara", ("morse", "sinyal kapal", "tuts", "nada", "gema", "siaran radio", "piano")),
+    ("benda_lukisan", ("lukisan", "sketsa", "kanvas", "pernis")),
+    ("paket_usia", ("kotak hitam", "penukar usia", "paket", "kurir", "kapur")),
+    ("kuliner_nota", ("warteg", "toko roti", "menu", "nota", "sop hangat", "roti")),
+    ("hewan", ("kucing", "anjing", "beruang")),
+    ("bohong_kocak", ("bohong", "dinosaurus", "t-rex")),
+    ("angka_kepala", ("angka keberuntungan", "skor kejujuran", "pajak huruf", "ktp", "aura")),
+    ("cermin_bayangan", ("pantulan", "bayangan hitam", "cermin")),
+)
+
+_FP_FIGURE_RULES = (
+    ("pembully", ("ketua geng", "mengejek", "pembully", "meremehkan")),
+    ("rekan", ("rekan kerja", "sahabat", "bimo", "teman", "asisten", "mitra")),
+    ("kakek", ("kakek", "nenek", "leluhur", "ayah", "paman")),
+    ("penjaga", ("penjaga koridor", "mandor", "sopir", "satpam", "komandan", "pemburu")),
+    ("pelanggan", ("pelanggan", "pemuda", "tamu", "pembeli", "bapak berjas")),
+    ("keluarga_intim", ("suami", "adik", "ibu", "kakak")),
+    ("bos", ("bos", "ceo", "kepala sekolah", "wardana", "mr. zero")),
+    ("tetangga_warga", ("tetangga", "pasukan kucing", "hewan komplek", "warga")),
+)
+
+_FP_CLIMAX_RULES = (
+    ("pusaran_ledakan", ("pusaran ungu", "pusaran", "ledakan", "cahaya emas", "anti-materi")),
+    ("alarm_sirene", ("alarm", "sirene", "patroli", "polisi", "membakar berkas", "ditangkap")),
+    ("komedi_balik", ("sosis", "salmon", "kocheng", "t-rex", "ditertawakan", "bertepuk tangan")),
+    ("penyelamatan", ("selamat", "menyelamatkan", "rem", "oksigen", "bagasi", "kawat", "lonceng")),
+    ("pengorbanan_moral", ("menolak", "ikhlas", "memaafkan", "membatalkan", "janji", "nota", "komponis")),
+    ("tanda_tangan_waktu", ("tanda tangan", "sepuluh tahun", "rekaman sembilan", "2016", "dua ribu enam belas")),
+)
+
+_FP_LOCATION_RULES = (
+    ("lapangan_sekolah", ("lapangan", "halaman sekolah", "gerbang", "atap sekolah", "aula")),
+    ("ruang_arsip", ("ruang arsip", "meja arsip", "brankas", "tirai")),
+    ("ruang_server", ("ruang server", "ruang kendali", "menara server", "bungker")),
+    ("panggung_konser", ("panggung", "dinding panggung", "gedung konser")),
+    ("hutan_tanjakan", ("hutan", "tanjakan", "bengkel")),
+    ("waduk_laut", ("waduk", "bendungan", "dasar waduk", "selat", "mercusuar", "dermaga")),
+    ("stasiun_rel", ("stasiun", "gerbong", "terowongan", "rel", "koridor")),
+    ("dapur_warung", ("dapur", "warteg", "toko roti", "kasir")),
+    ("kamar_rumah", ("kamar mandi", "ruang tamu", "kosan", "laci")),
+    ("kantor_plaza", ("kantor", "supermarket", "kafe", "kota")),
+)
+
+_BEAT_VERBS = (
+    "lapor", "buka", "kunci", "curi", "temukan", "pecah", "padam", "lari",
+    "kabur", "kejar", "ejek", "ledak", "selamat", "bakar", "tangkap", "tolong",
+    "geser", "tekan", "baca", "dengar", "ketuk", "potret", "sembunyi", "serang",
+    "balas", "akui", "hapus", "putar", "tarik", "dorong", "tulis", "tutup",
+)
+
+
+def _dominant_slot(low: str, rules: tuple, default: str = "lainnya") -> str:
+    best_name = default
+    best_hits = 0
+    for slot_name, keywords in rules:
+        hits = 0
+        for kw in keywords:
+            pat = r"\b" + re.escape(kw) + r"\b"
+            hits += len(re.findall(pat, low))
+        if hits > best_hits:
+            best_hits = hits
+            best_name = slot_name
+    return best_name
+
+
+def _beat_signature(low: str, pacing_map: list = None) -> str:
+    tokens = re.findall(r"[a-z0-9]+", low)
+    if not tokens:
+        return "empty"
+    n = max(1, len(tokens) // 3)
+    thirds = [
+        " ".join(tokens[:n]),
+        " ".join(tokens[n : 2 * n]),
+        " ".join(tokens[2 * n :]),
+    ]
+    sig_parts = []
+    for chunk in thirds:
+        found = [v for v in _BEAT_VERBS if v in chunk][:4]
+        sig_parts.append("-".join(found) if found else "none")
+    tempo_sig = ""
+    if isinstance(pacing_map, list) and pacing_map:
+        tempo_sig = "|" + "-".join(str(p.get("tempo", "")[:1]) for p in pacing_map[:12] if isinstance(p, dict))
+    raw_sig = "/".join(sig_parts) + tempo_sig
+    return hashlib.sha1(raw_sig.encode("utf-8")).hexdigest()[:10]
+
+
+def extract_story_fingerprint(vo_text: str, pacing_map: list = None) -> dict:
+    """Sidik jari kerangka cerita dari VO final (6 slot struktural, bukan judul/premis)."""
+    low = str(vo_text or "").lower()
+    return {
+        "setting": _dominant_slot(low, _FP_SETTING_RULES, default="umum"),
+        "trigger": _dominant_slot(low, _FP_TRIGGER_RULES, default="umum"),
+        "key_figure": _dominant_slot(low, _FP_FIGURE_RULES, default="mandiri"),
+        "climax_mechanism": _dominant_slot(low, _FP_CLIMAX_RULES, default="resolusi"),
+        "climax_location": _dominant_slot(low, _FP_LOCATION_RULES, default="umum"),
+        "beat_signature": _beat_signature(low, pacing_map=pacing_map),
+    }
+
+
+def fingerprint_similarity(a: dict, b: dict) -> float:
+    """0.0-1.0. >=0.6 = kerangka sama (tolak), 0.4-0.6 = peringatan."""
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return 0.0
+    keys = ("setting", "trigger", "key_figure", "climax_mechanism", "climax_location")
+    hits = 0.0
+    for k in keys:
+        va = str(a.get(k) or "")
+        vb = str(b.get(k) or "")
+        if va and vb and va not in ("umum", "mandiri", "resolusi") and va == vb:
+            hits += 1.0
+    score = hits / float(len(keys))
+    if a.get("beat_signature") and a.get("beat_signature") == b.get("beat_signature"):
+        score += 0.2
+    return round(min(1.0, score), 3)
+
+
+def extract_character_names_from_bible(char_bible: str) -> list:
+    """Ambil daftar (nama_depan, peran_deskripsi) dari Character Bible bertanda ';'."""
+    out = []
+    for raw_part in str(char_bible or "").split(";"):
+        part = raw_part.strip()
+        if not part:
+            continue
+        name = part.split("(", 1)[0].strip()
+        role = part.split("(", 1)[1].rstrip(")").strip() if "(" in part else ""
+        # Abaikan awalan sapaan bila mengecek nama depan unik
+        tokens = [t for t in re.findall(r"[A-Za-z]+", name) if t.lower() not in {"pak", "bu", "mbah", "tuan", "principal", "sang", "penjaga"}]
+        first_tok = tokens[0] if tokens else name.split()[0]
+        if first_tok:
+            out.append((name, first_tok, role))
+    return out
+
+
+_STORY_KW_STOPWORDS = _TITLE_STOP_WORDS | {
+    "series", "full", "story", "naskah", "serial", "misteri", "rahasia", "kisah",
+    "kasus", "cerita", "fenomena", "tragedi", "part", "dua", "tiga", "empat",
+    "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "tengah", "subuh",
+    "pagi", "siang", "sore", "malam", "ketika", "sebelum", "sesudah", "tanpa",
+    "sampai", "hingga", "tentang", "punya", "membuat", "bikin", "mulai", "sempat",
+    "sebuah", "seorang", "tiba", "tiba-tiba", "mendadak", "hampir", "justru",
+    "baru", "lama", "kecil", "besar", "merah", "hitam", "putih", "tua", "muda",
+    "benar", "nyata", "sendirian", "terakhir", "pertama", "kedua", "bernama",
+    "gue", "nya", "aku", "kamu", "dia", "mereka", "kita", "kami", "adalah",
+    "terhadap", "terpaksa", "klimaks", "season", "episode", "balik", "bawah", "atas",
+}
+
+_SYNONYM_GROUPS = (
+    {"hapus", "menghapus", "terhapus", "hilang", "menghilang", "lenyap"},
+    {"detak", "denyut", "detik", "berdetak", "berbunyi", "bunyi"},
+    {"kunci", "terkunci", "gembok", "mengunci", "dikunci", "pintu"},
+    {"tombol", "sakelar", "panel", "layar", "menu"},
+    {"lift", "elevator"},
+    {"lantai", "tingkat", "bawah", "ruangan", "dasar"},
+    {"tembunyi", "sembunyi", "tersembunyi", "rahasia", "tertutup", "terhapus"},
+    {"skor", "angka", "nilai", "poin", "klasemen", "peringkat"},
+    {"napas", "bernapas", "oksigen", "udara"},
+    {"banjir", "air", "hujan", "arus", "tenggelam"},
+    {"kopi", "cangkir", "kafe", "seduh", "aroma"},
+    {"tambang", "gunung", "batu", "bara", "galian", "lorong"},
+    {"stadion", "lapangan", "penonton", "pertandingan", "peluit"},
+    {"bohong", "berbohong", "dusta", "palsu"},
+    {"ingatan", "memori", "kenangan", "ingat", "lupa"},
+    {"piano", "tuts", "nada", "suara", "gema", "akustik"},
+    {"warteg", "warung", "makanan", "lauk", "makan"},
+    {"menerima", "menangkap", "terima", "mendapat", "melihat"},
+    {"perbaiki", "memperbaiki", "merawat", "menjaga", "membenahi"},
+    {"pembuat", "perawat", "penjaga", "tukang"},
+    {"keberangkatan", "berangkat", "melaju", "gerbong", "kereta"},
+    {"kurir", "mengantar", "antar", "paket", "orderan"},
+    {"mati", "tiada", "hangus", "kebakaran", "meninggal", "arwah"},
+    {"duel", "pertarungan", "bertarung", "melawan", "tebasan"},
+    {"gerbang", "pintu", "gapura"},
+    {"fajar", "pagi", "terang", "bintang", "keseimbangan", "tamat"},
+    {"pulau", "karang", "laut", "selat"},
+    {"menunda", "menghentikan", "menahan", "berhenti"},
+    {"terhubung", "terikat", "mengendalikan", "nasib", "takdir"},
+    {"khianat", "pengkhianatan", "menjebak", "fitnah", "dalang", "komplotan"},
+    {"meja", "laci", "kursi", "ruang"},
+)
+
+_WORD_TO_SYNONYMS = {}
+for _grp in _SYNONYM_GROUPS:
+    for _w in _grp:
+        _WORD_TO_SYNONYMS[_w] = _grp
+
+
+def extract_content_keywords(text: str, max_keywords: int = 10) -> list:
+    """Ambil kata kunci isi yang bermakna (untuk validasi Premis/Judul vs VO)."""
+    cleaned = re.sub(r"\[SERIES[^\]]*\]", " ", str(text or ""), flags=re.IGNORECASE)
+    words = re.findall(r"[a-z0-9]+", cleaned.lower())
+    seen = set()
+    out = []
+    for w in words:
+        if len(w) <= 3 or w in _STORY_KW_STOPWORDS or w.isdigit():
+            continue
+        if w not in seen:
+            seen.add(w)
+            out.append(w)
+        if len(out) >= max_keywords:
+            break
+    return out
+
+
+def keyword_in_text(kw: str, text_low: str) -> bool:
+    """Cek keberadaan kata kunci di VO, termasuk bentuk berimbuhan/nasalisasi Indonesia & sinonim dekat."""
+    kw_l = kw.lower()
+    if kw_l in text_low:
+        return True
+    # 1. Lepas akhiran dulu agar kata berawal 'ke-'/'di-' (mis. 'kedipan' -> 'kedip') tidak terpotong salah
+    suff_stem = re.sub(r"(?:nya|kan|lah|kah|an|i)$", "", kw_l)
+    if len(suff_stem) >= 4 and suff_stem in text_low:
+        return True
+    # 2. Lepas awalan standar -> akhiran
+    pref_stem = re.sub(r"^(?:meng|meny|men|mem|me|peng|peny|pen|pem|ber|ter|per|se|ke|di)", "", kw_l)
+    pref_stem = re.sub(r"(?:nya|kan|lah|kah|an|i)$", "", pref_stem)
+    if len(pref_stem) >= 4 and pref_stem in text_low:
+        return True
+    # 2b. Rekonstruksi konsonan luluh dari me-/pe- (mis. 'memakai' -> 'pakai', 'menulis' -> 'tulis')
+    m_rev = re.match(r"^(?:me|pe)(ny|ng|n|m)(.+)$", suff_stem)
+    if m_rev:
+        rev_map = {"ny": "s", "ng": "k", "n": "t", "m": "p"}
+        rev_stem = rev_map[m_rev.group(1)] + m_rev.group(2)
+        if len(rev_stem) >= 4 and rev_stem in text_low:
+            return True
+    # 3. Tangani nasalisasi Indonesia (me-/pe- + s->ny, k->ng, t->n, p->m, mis. 'sadar' -> 'menyadari')
+    base_for_nasal = suff_stem if len(suff_stem) >= 4 else kw_l
+    if len(base_for_nasal) >= 4 and base_for_nasal[0] in ("s", "k", "t", "p"):
+        nasal_map = {"s": "ny", "k": "ng", "t": "n", "p": "m"}
+        nasal_form = nasal_map[base_for_nasal[0]] + base_for_nasal[1:]
+        if re.search(r"\b(?:me|pe)" + re.escape(nasal_form), text_low):
+            return True
+    for syn in _WORD_TO_SYNONYMS.get(kw_l, ()) or _WORD_TO_SYNONYMS.get(suff_stem, ()):
+        if syn in text_low:
+            return True
+    return False
+
+
 # Daftar serial terkurasi awal (3 Season x 5 Part = 15 Part; setelah tamat otomatis generate Season baru selamanya)
 SERIES_CATALOG = [
     {
@@ -206,11 +464,17 @@ _DYNAMIC_SERIES_ARCS = (
 
 
 class HistoryManager:
-    """Mengelola histori anti-duplikat permanen Standalone & rotasi Serial tanpa batas tanpa mengulang Season lama."""
+    """Mengelola histori sidik jari kerangka cerita, registri nama tokoh global & rotasi Serial tanpa batas."""
 
-    def __init__(self, history_path: str = HISTORY_FILE, series_path: str = SERIES_STATE_FILE):
+    def __init__(
+        self,
+        history_path: str = HISTORY_FILE,
+        series_path: str = SERIES_STATE_FILE,
+        characters_path: str = CHARACTERS_FILE,
+    ):
         self.history_path = history_path
         self.series_path = series_path
+        self.characters_path = characters_path
 
     def load(self) -> dict:
         if os.path.exists(self.history_path):
@@ -221,36 +485,181 @@ class HistoryManager:
                     return {
                         "sent_ids": list(data.get("sent_ids", [])),
                         "sent_titles": list(data.get("sent_titles", [])),
+                        "fingerprints": list(data.get("fingerprints", [])),
                         "last_sent_wib": data.get("last_sent_wib", ""),
                     }
             except Exception:
                 pass
-        return {"sent_ids": [], "sent_titles": [], "last_sent_wib": ""}
+        return {"sent_ids": [], "sent_titles": [], "fingerprints": [], "last_sent_wib": ""}
 
     def save(self, data: dict):
         os.makedirs(os.path.dirname(self.history_path), exist_ok=True)
         clean = {
             "sent_ids": data.get("sent_ids", [])[-MAX_HISTORY_RECORDS:],
             "sent_titles": data.get("sent_titles", [])[-MAX_HISTORY_RECORDS:],
+            "fingerprints": data.get("fingerprints", [])[-MAX_HISTORY_RECORDS:],
             "last_sent_wib": data.get("last_sent_wib", ""),
         }
         with open(self.history_path, "w", encoding="utf-8") as f:
             json.dump(clean, f, ensure_ascii=False, indent=2)
 
+    def load_characters(self) -> dict:
+        reg = {"characters": {}, "series_casts": {}}
+        if os.path.exists(self.characters_path):
+            try:
+                with open(self.characters_path, "r", encoding="utf-8") as f:
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    if isinstance(raw.get("characters"), dict):
+                        reg["characters"] = raw["characters"]
+                    if isinstance(raw.get("series_casts"), dict):
+                        reg["series_casts"] = raw["series_casts"]
+            except Exception:
+                pass
+        # Seed tokoh katalog serial utama agar konflik lintas serial (mis. 'Bimo') selalu terdeteksi
+        changed = False
+        active_sid = ""
+        try:
+            if os.path.exists(self.series_path):
+                with open(self.series_path, "r", encoding="utf-8") as sf:
+                    active_sid = str((json.load(sf) or {}).get("series_id", ""))
+        except Exception:
+            pass
+        for cat in SERIES_CATALOG:
+            sid = cat["series_id"]
+            is_active = (sid == active_sid) or (sid == SERIES_CATALOG[-1]["series_id"] and not active_sid)
+            for full_name, first_tok, role in extract_character_names_from_bible(cat.get("character_bible", "")):
+                key = first_tok.lower()
+                if key not in reg["characters"]:
+                    reg["characters"][key] = {
+                        "name": full_name,
+                        "first_name": first_tok,
+                        "series_id": sid,
+                        "series_title": cat["title"],
+                        "role": role,
+                        "is_series": True,
+                        "active_series": is_active,
+                        "last_used": date.today().isoformat(),
+                    }
+                    changed = True
+        if changed or not os.path.exists(self.characters_path):
+            self.save_characters(reg)
+        return reg
+
+    def save_characters(self, reg: dict):
+        os.makedirs(os.path.dirname(self.characters_path), exist_ok=True)
+        with open(self.characters_path, "w", encoding="utf-8") as f:
+            json.dump(reg, f, ensure_ascii=False, indent=2)
+
+    def get_taken_series_first_names(self, exclude_series_id: str = "") -> set:
+        reg = self.load_characters()
+        taken = set()
+        for key, meta in reg.get("characters", {}).items():
+            if not isinstance(meta, dict):
+                continue
+            if meta.get("is_series") and meta.get("series_id") != exclude_series_id:
+                taken.add(key.lower())
+        return taken
+
+    def is_character_name_taken(
+        self,
+        name: str,
+        current_series_id: str = "",
+        is_series: bool = False,
+        as_of_date: str = None,
+    ) -> tuple:
+        tokens = [t for t in re.findall(r"[A-Za-z]+", str(name or "")) if t.lower() not in {"pak", "bu", "mbah", "tuan", "sang"}]
+        if not tokens:
+            return False, ""
+        key = tokens[0].lower()
+        reg = self.load_characters()
+        meta = reg.get("characters", {}).get(key)
+        if not isinstance(meta, dict):
+            return False, ""
+        if meta.get("series_id") and current_series_id and meta.get("series_id") == current_series_id:
+            return False, ""
+        if meta.get("is_series") and meta.get("active_series", True):
+            return True, f"nama '{tokens[0]}' sudah dipakai di serial '{meta.get('series_title')}'"
+        if is_series and meta.get("is_series"):
+            return True, f"nama '{tokens[0]}' sudah terdaftar di serial lain ('{meta.get('series_title')}')"
+        ref_d = date.fromisoformat(as_of_date) if as_of_date else date.today()
+        try:
+            prev_d = date.fromisoformat(str(meta.get("last_used", "")))
+            if (ref_d - prev_d).days < 60:
+                return True, f"nama '{tokens[0]}' baru dipakai dalam 60 hari terakhir ({meta.get('last_used')})"
+        except Exception:
+            pass
+        return False, ""
+
+    def get_series_voice_cast(self, series_id: str) -> dict:
+        if not series_id:
+            return {}
+        reg = self.load_characters()
+        return dict(reg.get("series_casts", {}).get(series_id) or {})
+
+    def register_script_characters(self, script_data: dict, date_str: str = ""):
+        if not isinstance(script_data, dict):
+            return
+        d_label = date_str or date.today().isoformat()
+        reg = self.load_characters()
+        is_series = bool(script_data.get("is_series"))
+        sid = str(script_data.get("series_id") or "")
+        stitle = str(script_data.get("title") or "")
+        bible = str(script_data.get("character_bible") or script_data.get("character_sheet") or "")
+        for full_name, first_tok, role in extract_character_names_from_bible(bible):
+            key = first_tok.lower()
+            if len(key) < 3 or key in {"young", "expressive", "alert", "protagonist", "indonesian"}:
+                continue
+            existing = reg["characters"].get(key)
+            # Jangan menimpa entry serial aktif oleh naskah standalone
+            if existing and existing.get("is_series") and not is_series:
+                continue
+            reg["characters"][key] = {
+                "name": full_name,
+                "first_name": first_tok,
+                "series_id": sid,
+                "series_title": stitle,
+                "role": role,
+                "is_series": is_series,
+                "active_series": is_series,
+                "last_used": d_label,
+            }
+        vcast = script_data.get("voice_cast")
+        if is_series and sid and isinstance(vcast, dict) and vcast:
+            merged_cast = dict(reg["series_casts"].get(sid) or {})
+            for spk, prof in vcast.items():
+                if spk not in merged_cast:
+                    merged_cast[spk] = prof
+            reg["series_casts"][sid] = merged_cast
+        self.save_characters(reg)
+
     def record_batch(self, data: dict, scripts: list, wib_date_str: str) -> dict:
         sent_ids = list(data.get("sent_ids", []))
         sent_titles = list(data.get("sent_titles", []))
+        fingerprints = list(data.get("fingerprints", []))
         for sc in scripts:
-            if sc.get("is_series"):
-                continue
+            is_ser = bool(sc.get("is_series"))
             sid = sc.get("idea_id")
             title = sc.get("title")
             if sid and sid not in sent_ids:
                 sent_ids.append(sid)
-            if title and title not in sent_titles:
+            if (not is_ser) and title and title not in sent_titles:
                 sent_titles.append(title)
+            vo_txt = " ".join(str(s.get("voiceover", "")) for s in (sc.get("scenes") or []))
+            if vo_txt.strip():
+                fp = extract_story_fingerprint(vo_txt, pacing_map=sc.get("pacing_map"))
+                fingerprints.append({
+                    "title": title or "",
+                    "idea_id": sid or "",
+                    "series_id": sc.get("series_id", "") if is_ser else "",
+                    "is_series": is_ser,
+                    "date": wib_date_str,
+                    "fingerprint": fp,
+                })
+            self.register_script_characters(sc, date_str=wib_date_str)
         data["sent_ids"] = sent_ids[-MAX_HISTORY_RECORDS:]
         data["sent_titles"] = sent_titles[-MAX_HISTORY_RECORDS:]
+        data["fingerprints"] = fingerprints[-MAX_HISTORY_RECORDS:]
         data["last_sent_wib"] = wib_date_str
         self.save(data)
         return data
@@ -266,21 +675,34 @@ class HistoryManager:
     ) -> dict:
         avoid_list = list(dict.fromkeys((completed_titles or []) + (sent_titles or [])))[-40:]
         season_num = catalog_idx + 1
+        taken_names = self.get_taken_series_first_names()
 
         if allow_ai and llm_client is not None:
             avoid_ctx = ", ".join(avoid_list[-25:])
+            taken_ctx = ", ".join(sorted(taken_names))
             prompt = (
                 f"Rancang 1 KONSEP SERIAL ANIMASI PENDEK BARU (Season {season_num}, fleksibel 5 sampai 7 Part bersambung — pilih jumlah terbaik 5/6/7 agar klimaks tak terburu-buru) untuk YouTube Shorts / TikTok!\n"
                 + (f"WAJIB 100% BERBEDA dan dilarang meniru serial/judul lama ini: {avoid_ctx}\n" if avoid_ctx else "")
-                + "Kembalikan HANYA JSON valid (Bahasa Indonesia lisan natural untuk title/niche; Bahasa Inggris bersih untuk character_bible & visual_style):\n"
-                "{\"title\":\"...\",\"niche\":\"Serial ...\",\"total_planned_parts\":6,\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
+                + (f"DILARANG memakai nama depan tokoh yang sudah dipakai serial lain: {taken_ctx}\n" if taken_ctx else "")
+                + "Kembalikan HANYA JSON valid (Bahasa Indonesia lisan natural untuk title/niche/premise_hook; Bahasa Inggris bersih untuk character_bible & visual_style):\n"
+                "{\"title\":\"...\",\"niche\":\"Serial ...\",\"premise_hook\":\"1 kalimat premis & mekanik dunia utama serial\",\"total_planned_parts\":6,\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
                 "\"visual_style\":\"...\",\"character_bible\":\"Hero (age, look, outfit); Ally (...); Villain (...)\"}"
             )
+
+            def _validate_dyn_series(d: dict) -> list:
+                errs = []
+                if is_title_duplicate(d.get("title", ""), avoid_list):
+                    errs.append("judul serial mirip dengan yang pernah dibuat")
+                for _, first_tok, _ in extract_character_names_from_bible(d.get("character_bible", "")):
+                    if first_tok.lower() in taken_names:
+                        errs.append(f"nama tokoh '{first_tok}' bentrok dengan serial aktif/sebelumnya")
+                return errs
+
             res = llm_client.call_json(
                 prompt,
-                system_role="You are a creative series showrunner inventing fresh unrepeated animated mystery/sci-fi/thriller series concepts. Valid JSON only.",
+                system_role="You are a creative series showrunner inventing fresh unrepeated animated mystery/sci-fi/thriller series concepts with completely unique character names. Valid JSON only.",
                 task="ideator",
-                validate_fn=lambda d: ["judul serial mirip dengan yang pernah dibuat"] if is_title_duplicate(d.get("title", ""), avoid_list) else [],
+                validate_fn=_validate_dyn_series,
             )
             if isinstance(res, dict) and res.get("title") and res.get("character_bible"):
                 slug = re.sub(r"[^a-z0-9]+", "_", res["title"].lower()).strip("_")[:28] or f"season_{season_num}"
@@ -296,6 +718,7 @@ class HistoryManager:
                     "series_id": f"season_{season_num}_{slug}",
                     "title": str(res["title"]).strip(),
                     "niche": str(res.get("niche") or "Serial Misteri Twist").strip(),
+                    "premise_hook": str(res.get("premise_hook") or "").strip(),
                     "default_voice": voice,
                     "visual_style": str(res.get("visual_style") or "cinematic 3D animation, dramatic rim lighting").strip(),
                     "character_bible": str(res["character_bible"]).strip(),

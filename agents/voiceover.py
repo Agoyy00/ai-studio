@@ -667,8 +667,55 @@ def _compute_inter_scene_pause(
     return SCENE_PAUSE_SECONDS
 
 
+_TEMPO_PROFILE_DELTAS = {
+    "fast": {"rate_delta": 5, "pitch_delta": 1, "tone": "action"},
+    "moderate": {"rate_delta": 0, "pitch_delta": 0, "tone": "narration"},
+    "slow": {"rate_delta": -6, "pitch_delta": -3, "tone": "suspense"},
+    "pause": {"rate_delta": -7, "pitch_delta": -4, "tone": "twist"},
+}
+
+
+def _resolve_speaker_voice(speaker: str, voice_cast: dict, narrator_preset: dict, char_slot_idx: int = 0) -> dict:
+    """Resolve Edge-TTS voice, rate & pitch unik untuk narator atau maksimal 2 tokoh dialog (Storycraft 10B)."""
+    sp_clean = str(speaker or "narator").strip() or "narator"
+    if sp_clean.lower() == "narator":
+        return {
+            "speaker": "narator",
+            "voice": narrator_preset["voice"],
+            "rate": narrator_preset["rate"],
+            "pitch": narrator_preset["pitch"],
+        }
+
+    prof = {}
+    if isinstance(voice_cast, dict):
+        for k, v in voice_cast.items():
+            if k.lower() == sp_clean.lower() and isinstance(v, dict):
+                prof = v
+                break
+
+    blob = f"{sp_clean} {prof.get('gender', '')} {prof.get('age', '')} {prof.get('tone', '')}".lower()
+    is_female = ("female" in blob) or any(w in blob for w in ("cewek", "gadis", "wanita", "ibu", "vina", "tari", "nadia", "rina", "maya", "sari", "mira", "dewi", "rani", "ratna", "salsa", "clara"))
+    voice_id = "id-ID-GadisNeural" if is_female else "id-ID-ArdiNeural"
+
+    is_adult = any(w in blob for w in ("adult", "dewasa", "tua", "elder", "dingin", "cold", "zero", "wardana", "pak ", "bu ", "mbah"))
+    # Kontras jelas bila sama neural voice dengan narator
+    if voice_id == narrator_preset["voice"]:
+        pitch = "-10Hz" if (not is_female and is_adult) else ("-6Hz" if not is_female else ("-5Hz" if is_adult else "+3Hz"))
+        rate = "-5%" if is_adult else ("+4%" if char_slot_idx % 2 == 1 else "-2%")
+    else:
+        pitch = "-8Hz" if (not is_female and is_adult) else ("-3Hz" if not is_female else ("-4Hz" if is_adult else "-1Hz"))
+        rate = "-3%" if is_adult else "+1%"
+
+    return {
+        "speaker": sp_clean,
+        "voice": voice_id,
+        "rate": rate,
+        "pitch": pitch,
+    }
+
+
 def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
-    """Merencanakan seluruh segmen nada, kecepatan, pitch & jeda kontekstual per naskah."""
+    """Merencanakan seluruh segmen nada, tempo pacing_map, pembicara (VO 2 arah) & jeda kontekstual per naskah."""
     preset_key = script_data.get("voice_preset", "male_energetic")
     if voice_override and voice_override != "auto" and voice_override in VOICE_PRESETS:
         preset_key = voice_override
@@ -677,25 +724,87 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
     scenes = script_data.get("scenes", [])
     total_scenes = len(scenes)
     story_format = script_data.get("story_format", STANDALONE_FORMAT_POV)
+    pacing_by_sid = {
+        int(p["scene_id"]): p
+        for p in (script_data.get("pacing_map") or [])
+        if isinstance(p, dict) and p.get("scene_id") is not None
+    }
+    voice_cast = script_data.get("voice_cast") or {}
+    vo_segments_raw = script_data.get("vo_segments") or []
+    segs_by_sid = {}
+    speaker_slot_map = {}
+    for seg_item in vo_segments_raw:
+        if not isinstance(seg_item, dict):
+            continue
+        sid_k = int(seg_item.get("scene_id", 1))
+        spk = str(seg_item.get("speaker") or "narator").strip() or "narator"
+        if spk.lower() != "narator" and spk not in speaker_slot_map:
+            speaker_slot_map[spk] = len(speaker_slot_map)
+        segs_by_sid.setdefault(sid_k, []).append(seg_item)
 
     scene_tones = []
     clean_texts = []
     for i, sc in enumerate(scenes):
+        sid = int(sc.get("scene_id", i + 1))
         raw_src = sc.get("vo_cues") or sc.get("voiceover", "")
         clean_vo = strip_speech_markers(raw_src)
         clean_texts.append(clean_vo)
-        hinted_tone = sc.get("tone") or _extract_expr_tone_hint(raw_src) or None
+        p_info = pacing_by_sid.get(sid) or {}
+        p_tempo = str(p_info.get("tempo", "")).lower()
+        p_emo = str(p_info.get("emotion", "")).lower()
+        hinted_tone = sc.get("tone") or _extract_expr_tone_hint(raw_src)
+        if not hinted_tone and p_tempo in _TEMPO_PROFILE_DELTAS:
+            hinted_tone = _TEMPO_PROFILE_DELTAS[p_tempo]["tone"]
+        if any(w in p_emo for w in ("kejut", "shock", "twist")):
+            hinted_tone = "twist"
+        elif any(w in p_emo for w in ("panik", "genting", "pacu", "marah")):
+            hinted_tone = "action"
+        elif any(w in p_emo for w in ("haru", "sedih", "hangat", "lega")):
+            hinted_tone = "emotional"
+        elif any(w in p_emo for w in ("curiga", "seram", "mencekam")):
+            hinted_tone = "suspense"
         scene_tones.append(_infer_scene_tone(i, total_scenes, clean_vo, hinted_tone))
 
     planned_scenes = []
     total_est_sec = 0.0
     total_words = 0
     total_segments = 0
+    resolved_cast_profiles = {"narator": _resolve_speaker_voice("narator", voice_cast, preset)}
 
     for i, sc in enumerate(scenes):
+        sid = int(sc.get("scene_id", i + 1))
         raw_vo = sc.get("vo_cues") or sc.get("voiceover", "")
         base_tone = scene_tones[i]
-        clauses = _segment_scene_text(raw_vo, i, total_scenes, base_tone)
+        p_info = pacing_by_sid.get(sid) or {}
+        tempo_key = str(p_info.get("tempo", "")).lower()
+        tempo_mod = _TEMPO_PROFILE_DELTAS.get(tempo_key, {"rate_delta": 0, "pitch_delta": 0})
+
+        multi_turns = segs_by_sid.get(sid) or []
+        has_non_narrator = any(str(t.get("speaker", "narator")).lower() != "narator" for t in multi_turns)
+
+        if has_non_narrator and len(multi_turns) >= 1:
+            clauses = []
+            for t_idx, turn in enumerate(multi_turns):
+                t_text = strip_speech_markers(str(turn.get("text", "")).strip())
+                if not t_text:
+                    continue
+                t_spk = str(turn.get("speaker") or "narator").strip() or "narator"
+                t_emo = str(turn.get("emotion") or ("dialogue" if t_spk.lower() != "narator" else base_tone)).lower()
+                next_spk = str(multi_turns[t_idx + 1].get("speaker") or "narator").strip() if t_idx + 1 < len(multi_turns) else t_spk
+                pause_val = PAUSE_DIALOGUE_CUE if (t_idx < len(multi_turns) - 1 and next_spk.lower() != t_spk.lower()) else (PAUSE_SENTENCE_END if t_idx < len(multi_turns) - 1 else 0.0)
+                clauses.append({
+                    "text": t_text,
+                    "tone": t_emo if t_emo in TONE_PROFILES else ("dialogue" if t_spk.lower() != "narator" else base_tone),
+                    "speaker": t_spk,
+                    "pause_after": pause_val,
+                    "explicit_end_pause": False,
+                })
+            if not clauses:
+                clauses = _segment_scene_text(raw_vo, i, total_scenes, base_tone)
+        else:
+            clauses = _segment_scene_text(raw_vo, i, total_scenes, base_tone)
+            if tempo_key == "pause" and len(clauses) >= 2:
+                clauses[0]["pause_after"] = max(float(clauses[0].get("pause_after", 0.0)), PAUSE_BEFORE_TWIST)
 
         inter_pause = 0.0
         if i < total_scenes - 1:
@@ -712,6 +821,8 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
                     i,
                     bool(next_sc.get("context_shift")),
                 )
+                if tempo_key == "pause":
+                    inter_pause = max(inter_pause, PAUSE_BEFORE_TWIST)
 
         seg_items = []
         est_seg_timings = []
@@ -719,9 +830,16 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
         scene_est_dur = 0.0
         for c_idx, clause in enumerate(clauses):
             is_last_seg = c_idx == len(clauses) - 1
+            spk_name = clause.get("speaker", "narator")
+            spk_prof = _resolve_speaker_voice(spk_name, voice_cast, preset, speaker_slot_map.get(spk_name, 0))
+            resolved_cast_profiles[spk_prof["speaker"]] = spk_prof
+
             prof = TONE_PROFILES.get(clause["tone"], TONE_PROFILES["narration"])
-            eff_rate = _format_rate(preset["rate"], prof["rate_delta"])
-            eff_pitch = _format_pitch(preset["pitch"], prof["pitch_delta"])
+            # Tempo pacing_map dipadukan halus tanpa membuat suara tidak natural
+            t_rate_bonus = tempo_mod["rate_delta"] if spk_prof["speaker"] == "narator" else 0
+            t_pitch_bonus = tempo_mod["pitch_delta"] if spk_prof["speaker"] == "narator" else 0
+            eff_rate = _format_rate(spk_prof["rate"], prof["rate_delta"] + (t_rate_bonus // 2))
+            eff_pitch = _format_pitch(spk_prof["pitch"], prof["pitch_delta"] + (t_pitch_bonus // 2))
 
             rate_mult = 1.0 + (_parse_signed_int(eff_rate) / 100.0)
             wps = 2.36 * max(0.70, rate_mult)
@@ -737,6 +855,7 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
             seg_speak_end = seg_speak_start + speech_sec
             est_seg_timings.append({
                 "text": clause["text"],
+                "speaker": spk_prof["speaker"],
                 "tone": clause["tone"],
                 "speak_start": round(seg_speak_start, 2),
                 "speak_end": round(seg_speak_end, 2),
@@ -747,6 +866,9 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
 
             seg_items.append({
                 "text": clause["text"],
+                "speaker": spk_prof["speaker"],
+                "voice": spk_prof["voice"],
+                "base_rate": spk_prof["rate"],
                 "tone": clause["tone"],
                 "eff_rate": eff_rate,
                 "eff_pitch": eff_pitch,
@@ -758,9 +880,10 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
             total_segments += 1
 
         planned_scenes.append({
-            "scene_id": sc.get("scene_id", i + 1),
+            "scene_id": sid,
             "clean_voiceover": clean_texts[i],
             "base_tone": base_tone,
+            "tempo": tempo_key or "moderate",
             "segments": seg_items,
             "est_seg_timings": est_seg_timings,
             "est_start_time": round(scene_start_est, 2),
@@ -771,6 +894,7 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
     return {
         "preset_key": preset_key,
         "preset": preset,
+        "resolved_cast": resolved_cast_profiles,
         "story_format": story_format,
         "scenes": planned_scenes,
         "word_count": total_words,
@@ -898,6 +1022,7 @@ class VoiceoverAgent:
             "equalizer=f=145:width_type=o:width=1.2:g=3.5,"
             "equalizer=f=1100:width_type=o:width=1.0:g=-1.8,"
             "equalizer=f=3600:width_type=o:width=1.1:g=2.0,"
+            "dynaudnorm=f=150:g=13:p=0.9,"
             "acompressor=threshold=-20dB:ratio=3.0:attack=12:release=160,"
             "loudnorm=I=-16:TP=-1.5:LRA=9,"
             "alimiter=limit=0.94"
@@ -971,18 +1096,19 @@ class VoiceoverAgent:
 
                 for attempt in range(1, 6):
                     cur_text = seg_text
+                    cur_voice = seg.get("voice") or preset["voice"]
                     cur_rate = seg_rate
                     cur_pitch = seg_pitch
                     if attempt >= 4:
                         cur_text = re.sub(r"[\s,;:]+$", ".", cur_text.strip())
-                        cur_rate = preset["rate"]
+                        cur_rate = seg.get("base_rate") or preset["rate"]
                         cur_pitch = "+0Hz"
                     try:
                         asyncio.run(
                             self._generate_voice_async(
                                 cur_text,
                                 raw_mp3,
-                                preset["voice"],
+                                cur_voice,
                                 cur_rate,
                                 cur_pitch,
                             )
@@ -1073,6 +1199,7 @@ class VoiceoverAgent:
         result["scenes"] = updated_scenes
         result["voice_preset"] = plan["preset_key"]
         result["voice_label"] = preset["label"]
+        result["resolved_voice_cast"] = plan.get("resolved_cast") or {}
         result["audio_path"] = final_mp3 if success else None
         result["total_duration"] = round(total_duration, 1)
         result["prosody_segments"] = seg_global_idx

@@ -12,6 +12,13 @@ from config import (
     TARGET_MIN_WORDS,
 )
 from agents.llm_client import LLMClient, find_text_glitches, normalize_clean_text
+from agents.history_manager import (
+    HistoryManager,
+    extract_content_keywords,
+    extract_story_fingerprint,
+    fingerprint_similarity,
+    keyword_in_text,
+)
 from agents.voiceover import apply_planned_sync_timeline, plan_script_speech, strip_speech_markers
 
 _ACTING_ANATOMY_KEYWORDS = (
@@ -166,18 +173,31 @@ class ScriptQAAgent:
             return ["Adegan 1: Naskah kosong (\"\")."]
 
         bp = script_data.get("story_blueprint") or {}
+        recent_fps = (script_data.get("recent_fingerprints") or [])[-3:]
+        recent_summary = [
+            {
+                "title": item.get("title", ""),
+                "fingerprint": item.get("fingerprint", {}),
+            }
+            for item in recent_fps
+            if isinstance(item, dict)
+        ]
         audit_prompt = (
-            "Lakukan AUDIT KETAT Bahasa Indonesia & 5 Aturan Cerita/Produksi pada naskah berikut.\n"
+            "Lakukan AUDIT KETAT Bahasa Indonesia & 7 Aturan Cerita/Produksi pada naskah berikut.\n"
             f"Judul: {script_data.get('title', '')}\n"
+            f"Premis: {script_data.get('premise', '')}\n"
             f"Blueprint: {bp}\n"
+            f"Ringkasan 3 Sidik Jari Cerita Terakhir (untuk cek pengulangan kerangka): {recent_summary}\n"
             "Daftar Adegan:\n" + "\n".join(scenes_vo) + "\n\n"
-            "Periksa 6 poin berikut:\n"
+            "Periksa poin-poin berikut:\n"
             "0. Bahasa Indonesia: gaul wajar ('gue', 'lu', 'nggak', 'kaget') BOLEH. Tandai hanya typo parah, kata asing/gibberish, atau kalimat rancu.\n"
             "1. Ada informasi tanpa sumber (tokoh tiba-tiba tahu tanpa dijelaskan sumbernya)?\n"
             "2. Twist akhir belum punya minimal 2 petunjuk yang ditanam sebelumnya?\n"
             "3. Ada tokoh bernama tanpa fungsi nyata?\n"
             "4. Ada teks isian, kalimat terpotong, atau sisa template?\n"
             "5. Ada lokasi, cuaca, jumlah tokoh, atau shot (misal two-shot saat subjek tunggal) yang bertentangan?\n"
+            "6. Apakah VO menepati judul dan premis? Sebutkan kata kunci judul/premis yang tidak muncul atau melenceng dari isi VO.\n"
+            "7. Apakah kerangka cerita ini berbeda dari ringkasan/sidik jari 3 naskah terakhir?\n"
             "WAJIB: Setiap temuan HARUS menyebut nomor adegan ('Adegan X') dan kutipan buktinya ('\"...\"')!\n"
             "Kembalikan JSON strictly:\n"
             "{\"language_ok\": true, \"qa_rules_ok\": true, \"glitches_found\": [], \"rule_violations\": []}"
@@ -568,10 +588,216 @@ class ScriptQAAgent:
         if hg4_issues:
             issues.extend(hg4_issues[:5])
 
+        # === HARD GATE #5: CERITA, KESESUAIAN JUDUL/PREMIS, NOVELTY SIDIK JARI, PACING & CASTING SUARA ===
+        story_gate_issues = []
+        raw_premise = str(script_data.get("premise") or "").strip()
+        raw_title = str(script_data.get("title") or "").strip()
+
+        # 5a. Premise vs VO coverage
+        premise_keys = extract_content_keywords(raw_premise, max_keywords=8)
+        lead_first = ""
+        if lead_token:
+            lt_parts = [p for p in re.findall(r"[a-z]+", lead_token) if p not in {"pak", "bu", "mbah", "tuan"}]
+            lead_first = lt_parts[0] if lt_parts else ""
+        if len(premise_keys) >= 2:
+            missing_p = [
+                k for k in premise_keys
+                if not keyword_in_text(k, full_vo)
+                and not (k == lead_first and re.search(r"\b(gue|aku)\b", full_vo))
+            ]
+            matched_p = len(premise_keys) - len(missing_p)
+            if len(missing_p) >= 2 and (matched_p < 2 or len(missing_p) >= len(premise_keys) // 2 + 1):
+                story_gate_issues.append(
+                    f"Gate 5a Premis tidak terwujud di VO: kata kunci {missing_p[:4]} hilang dari isi cerita."
+                )
+
+        # 5b. Title vs VO coverage (untuk serial, prioritaskan judul episode setelah ':' bila cukup informatif)
+        title_for_keys = re.sub(r"\[SERIES[^\]]*\]", " ", raw_title, flags=re.IGNORECASE)
+        title_for_keys = re.sub(r"\s+—\s+(?:POV|Narator|Sudut\s+Pandang).*$", "", title_for_keys, flags=re.IGNORECASE)
+        if is_series and ":" in title_for_keys:
+            ep_title_part = title_for_keys.rsplit(":", 1)[-1].strip()
+            ep_keys = extract_content_keywords(ep_title_part, max_keywords=8)
+            title_keys = ep_keys if len(ep_keys) >= 2 else extract_content_keywords(title_for_keys, max_keywords=8)
+        else:
+            title_keys = extract_content_keywords(title_for_keys, max_keywords=8)
+        if len(title_keys) >= 2:
+            missing_t = [k for k in title_keys if not keyword_in_text(k, full_vo)]
+            matched_t = len(title_keys) - len(missing_t)
+            if len(missing_t) >= 2 and (matched_t < 2 or len(missing_t) > matched_t):
+                story_gate_issues.append(
+                    f"Gate 5b Judul tidak sesuai VO: kata kunci judul {missing_t[:4]} tidak ditemukan di VO."
+                )
+
+        # 5c. Skeleton novelty check against recent_fingerprints
+        pacing_map = script_data.get("pacing_map") or []
+        highlight_map = script_data.get("highlight_map") or {}
+        cur_fp = extract_story_fingerprint(full_vo, pacing_map=pacing_map if isinstance(pacing_map, list) else None)
+        recent_fps = script_data.get("recent_fingerprints") or []
+        cur_title_norm = re.sub(r"\s+", " ", raw_title.lower()).strip()
+        cur_sid = str(script_data.get("series_id") or "").strip()
+        for prev in recent_fps:
+            prev_fp = prev.get("fingerprint") if isinstance(prev, dict) else prev
+            if not isinstance(prev_fp, dict):
+                continue
+            if isinstance(prev, dict):
+                prev_title_norm = re.sub(r"\s+", " ", str(prev.get("title") or "").lower()).strip()
+                if prev_title_norm and prev_title_norm == cur_title_norm:
+                    continue
+                prev_sid = str(prev.get("series_id") or "").strip()
+                if cur_sid and prev_sid and cur_sid == prev_sid:
+                    continue
+            sim = fingerprint_similarity(cur_fp, prev_fp)
+            if sim >= 0.6:
+                prev_label = prev.get("title", "naskah sebelumnya") if isinstance(prev, dict) else "naskah sebelumnya"
+                story_gate_issues.append(
+                    f"Gate 5c Kerangka cerita mengulang pola lama (similarity {sim:.2f} >= 0.60 dengan '{prev_label}')."
+                )
+                break
+
+        # 5d. Series Part 1 setup rule
+        part_num = int(script_data.get("part_number") or 1)
+        if is_series and part_num == 1 and scenes:
+            first_vo_clean = strip_speech_markers(scenes[0].get("voiceover", "")).strip().lower()
+            if first_vo_clean.startswith("melanjutkan") or "detik tadi" in first_vo_clean:
+                story_gate_issues.append(
+                    "Gate 5d Adegan 1 Series Part 1 dilarang dibuka dengan 'Melanjutkan detik tadi...'; wajib setup dunia & insiden pemicu."
+                )
+
+        # 5e. Pacing & Highlight Map checks
+        valid_tempos = {"fast", "moderate", "slow", "pause"}
+        if not isinstance(pacing_map, list) or len(pacing_map) < len(scenes):
+            story_gate_issues.append("Gate 5e 'pacing_map' kosong atau tidak lengkap untuk semua adegan.")
+        else:
+            tempos = [str(item.get("tempo", "")).strip().lower() for item in pacing_map if isinstance(item, dict)]
+            if len(tempos) < len(scenes) or any(t not in valid_tempos for t in tempos):
+                story_gate_issues.append("Gate 5e 'pacing_map' memiliki entry tempo tidak valid atau hilang.")
+            else:
+                if len(set(tempos)) < 2:
+                    story_gate_issues.append(
+                        "Gate 5e Tempo datar/monoton: seluruh adegan memakai tempo yang sama (minimal 2 level berbeda)."
+                    )
+                for run_idx in range(len(tempos) - 2):
+                    if tempos[run_idx] == tempos[run_idx + 1] == tempos[run_idx + 2]:
+                        story_gate_issues.append(
+                            f"Gate 5e Ada 3 adegan berturut-turut dengan tempo identik '{tempos[run_idx]}' (Adegan {run_idx + 1}-{run_idx + 3})."
+                        )
+                        break
+
+                sh = highlight_map.get("story_highlight") if isinstance(highlight_map, dict) else None
+                peak_sid = 0
+                if isinstance(sh, dict) and sh.get("scene"):
+                    peak_sid = int(sh.get("scene") or 0)
+                elif isinstance(sh, str) and sh.strip():
+                    m_pk = re.search(r"adegan\s+(\d+)", sh.strip(), flags=re.IGNORECASE)
+                    if m_pk:
+                        peak_sid = int(m_pk.group(1))
+                    else:
+                        peak_sid = len(scenes) - 1
+                if peak_sid <= 0:
+                    story_gate_issues.append("Gate 5e 'highlight_map.story_highlight' wajib diisi tepat 1 klimaks utama.")
+                else:
+                    for item in pacing_map:
+                        item_sid = int(item.get("scene_id") or item.get("scene") or 0)
+                        if item_sid == peak_sid and str(item.get("tempo", "")).lower() == "fast":
+                            story_gate_issues.append(
+                                f"Gate 5e Adegan klimaks (Adegan {peak_sid}) tidak boleh bertempo 'fast'; gunakan 'slow' atau 'pause'."
+                            )
+                            break
+
+                spotlights = highlight_map.get("spotlights") if isinstance(highlight_map, dict) else None
+                if not isinstance(spotlights, list) or not spotlights:
+                    story_gate_issues.append("Gate 5e 'highlight_map.spotlights' wajib mencantumkan minimal 1 setup/twist.")
+                else:
+                    missing_payoff = False
+                    for sp in spotlights:
+                        if isinstance(sp, dict):
+                            if not str(sp.get("payoff", "")).strip():
+                                missing_payoff = True
+                                break
+                        elif isinstance(sp, str):
+                            if "payoff" not in sp.lower():
+                                missing_payoff = True
+                                break
+                    if missing_payoff:
+                        story_gate_issues.append("Gate 5e Setiap spotlight di 'highlight_map' wajib mencantumkan referensi 'payoff: Adegan X'.")
+
+                pm_sum = sum(float(item.get("est_sec", 0.0) or 0.0) for item in pacing_map if isinstance(item, dict))
+                if pm_sum < 80.0 or pm_sum > 115.0:
+                    story_gate_issues.append(
+                        f"Gate 5e Total estimasi 'pacing_map' ({pm_sum:.1f}s) di luar rentang 80-115 detik."
+                    )
+                elif abs(pm_sum - est_sec) > 10.0:
+                    story_gate_issues.append(
+                        f"Gate 5e Estimasi 'pacing_map' ({pm_sum:.1f}s) melenceng > 10s dari durasi speech plan ({est_sec:.1f}s)."
+                    )
+
+                # Cek warning jeda vs tempo pause
+                has_jeda_cue = any(
+                    "[jeda" in str(sc.get("vo_sync_cues", "")).lower() or "[jeda" in str(sc.get("vo_cues", "")).lower()
+                    for sc in scenes
+                )
+                if has_jeda_cue and "pause" not in tempos:
+                    issues.append("Peringatan Pacing: VO memiliki tanda [jeda] namun belum ada entry tempo 'pause' di pacing_map.")
+
+        # 5f. Two-way VO speaker & voice_cast consistency
+        vo_segments = script_data.get("vo_segments") or []
+        voice_cast = script_data.get("voice_cast") or {}
+        if isinstance(vo_segments, list) and vo_segments:
+            valid_cast_keys = {str(k).strip().lower() for k in voice_cast.keys()} | {"narator"}
+            used_speakers = set()
+            total_seg_words = 0
+            dial_seg_words = 0
+            for seg in vo_segments:
+                if not isinstance(seg, dict):
+                    continue
+                spk = str(seg.get("speaker") or "narator").strip().lower()
+                used_speakers.add(spk)
+                w_cnt = len(strip_speech_markers(str(seg.get("text") or "")).split())
+                total_seg_words += w_cnt
+                if spk != "narator":
+                    dial_seg_words += w_cnt
+                if spk not in valid_cast_keys:
+                    story_gate_issues.append(
+                        f"Gate 5f Pembicara '{spk}' pada vo_segments tidak terdaftar di voice_cast."
+                    )
+                    break
+            non_nar_speakers = [s for s in used_speakers if s != "narator"]
+            if len(used_speakers) > 3:
+                story_gate_issues.append(
+                    f"Gate 5f Terlalu banyak suara berbeda ({len(used_speakers)} > maks 3 pembicara)."
+                )
+            if total_seg_words > 0 and non_nar_speakers and (dial_seg_words / total_seg_words) > 0.40:
+                story_gate_issues.append(
+                    f"Gate 5f Porsi dialog tokoh ({dial_seg_words}/{total_seg_words} kata = {dial_seg_words / total_seg_words:.0%}) melebihi batas 40%."
+                )
+
+        # Optional cross-series character registry check when flagged
+        if script_data.get("check_character_registry"):
+            hm_ref = script_data.get("_history_manager")
+            if isinstance(hm_ref, HistoryManager):
+                char_bible = script_data.get("character_bible") or {}
+                for cname in list(char_bible.keys()):
+                    taken, owner = hm_ref.is_character_name_taken(
+                        cname,
+                        current_series_id=cur_sid or "",
+                        is_series=is_series,
+                    )
+                    if taken:
+                        story_gate_issues.append(
+                            f"Gate 5g Nama tokoh '{cname}' bentrok dengan serial lain ('{owner}')."
+                        )
+                        break
+
+        hard_gate_story = len(story_gate_issues) == 0
+        if story_gate_issues:
+            issues.extend(story_gate_issues[:6])
+
         raw_total = lang_score + story_score + visual_score + director_score
         # Hard Gate #1: Bila ada 1 saja kata gibberish/typo parah/bocor bahasa -> potong paksa < 70!
         if not hard_gate_language:
             final_score = min(68, raw_total)
+        elif not hard_gate_story:
+            final_score = min(69, raw_total)
         elif not hard_gate_visual or not hard_gate_director:
             final_score = min(84, raw_total)
         elif issues:
@@ -580,12 +806,16 @@ class ScriptQAAgent:
         else:
             final_score = min(100, max(0, raw_total))
 
+        if script_data.get("source") == "Fallback":
+            final_score = min(70, final_score)
+
         passed = (
             final_score >= MIN_QA_PASS_SCORE
             and hard_gate_language
             and hard_gate_tts
             and hard_gate_visual
             and hard_gate_director
+            and hard_gate_story
         )
 
         return {
@@ -596,6 +826,7 @@ class ScriptQAAgent:
                 "tts_clean_ok": hard_gate_tts,
                 "visual_cinematic_ok": hard_gate_visual,
                 "director_acting_ok": hard_gate_director,
+                "story_concept_ok": hard_gate_story,
             },
             "breakdown": {
                 "language_pts": lang_score,
@@ -650,7 +881,8 @@ class ScriptQAAgent:
             f"(~{report['est_duration_sec']}s, {report['word_count']} kata, {report['scene_count']} adegan | "
             f"Gates B:{'OK' if report['hard_gates']['language_ok'] else 'FAIL'} "
             f"V:{'OK' if report['hard_gates']['visual_cinematic_ok'] else 'FAIL'} "
-            f"D:{'OK' if report['hard_gates']['director_acting_ok'] else 'FAIL'})",
+            f"D:{'OK' if report['hard_gates']['director_acting_ok'] else 'FAIL'} "
+            f"S:{'OK' if report['hard_gates'].get('story_concept_ok', True) else 'FAIL'})",
             flush=True,
         )
 
@@ -658,7 +890,7 @@ class ScriptQAAgent:
         is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
 
         needs_ai_polish = (not report["passed"]) or (working.get("source") == "AI" and report["score"] < 92)
-        if needs_ai_polish and allow_ai:
+        if needs_ai_polish and allow_ai and working.get("source") != "Fallback":
             for rewrite_idx in range(1, MAX_QA_REWRITES + 1):
                 issues_str = "; ".join(report["issues"][:6])
                 print(
@@ -798,6 +1030,6 @@ class ScriptQAAgent:
                 "rasio 9:16 vertikal dengan pencahayaan sinematik dinamis."
             )
 
-        final_report = self.evaluate(working, run_llm_audit=False)
+        final_report = self.evaluate(working, run_llm_audit=(allow_ai and working.get("source") == "AI"))
         working["qa_report"] = final_report
         return working

@@ -1,0 +1,95 @@
+{
+  "characters": {
+    "raka": {
+      "name": "Raka",
+      "first_name": "Raka",
+      "series_id": "aura_nol_kronik",
+      "series_title": "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
+      "role": "17yo Indonesian boy, messy black hair, oversized white hoodie, dark cargo pants",
+      "is_series": true,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "vina": {
+      "name": "Vina",
+      "first_name": "Vina",
+      "series_id": "aura_nol_kronik",
+      "series_title": "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
+      "role": "sharp-eyed girl in purple bomber jacket, glowing cyan dagger",
+      "is_series": true,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "wardana": {
+      "name": "Principal Wardana",
+      "first_name": "Wardana",
+      "series_id": "aura_nol_kronik",
+      "series_title": "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
+      "role": "ominous tall man in dark suit with golden monocle",
+      "is_series": true,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "arga": {
+      "name": "Arga",
+      "first_name": "Arga",
+      "series_id": "kontrak_jam_tiga",
+      "series_title": "Aturan Terlarang Asrama Jam 03.00 Pagi",
+      "role": "college freshman, dark gray jacket, carrying a flashlight",
+      "is_series": true,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "tari": {
+      "name": "Tari",
+      "first_name": "Tari",
+      "series_id": "kontrak_jam_tiga",
+      "series_title": "Aturan Terlarang Asrama Jam 03.00 Pagi",
+      "role": "smart female neighbor in yellow cardigan",
+      "is_series": true,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "koridor": {
+      "name": "Penjaga Koridor",
+      "first_name": "Koridor",
+      "series_id": "kontrak_jam_tiga",
+      "series_title": "Aturan Terlarang Asrama Jam 03.00 Pagi",
+      "role": "tall faceless figure in tattered raincoat",
+      "is_series": true,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "nadia": {
+      "name": "Nadia",
+      "first_name": "Nadia",
+      "series_id": "aplikasi_pengubah_nasib",
+      "series_title": "Aplikasi Merah yang Bisa Ngedit Kenyataan",
+      "role": "expressive young woman in denim jacket holding glowing red smartphone",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-13"
+    },
+    "bimo": {
+      "name": "Bimo",
+      "first_name": "Bimo",
+      "series_id": "aplikasi_pengubah_nasib",
+      "series_title": "Aplikasi Merah yang Bisa Ngedit Kenyataan",
+      "role": "loyal goofy best friend in orange varsity jacket",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-13"
+    },
+    "mr": {
+      "name": "Mr. Zero",
+      "first_name": "Mr",
+      "series_id": "aplikasi_pengubah_nasib",
+      "series_title": "Aplikasi Merah yang Bisa Ngedit Kenyataan",
+      "role": "mysterious voice behind app notifications",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-13"
+    }
+  },
+  "series_casts": {}
+}

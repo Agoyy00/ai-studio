@@ -1,3 +1,4 @@
+from datetime import datetime, timezone, timedelta
 import json
 import os
 import re
@@ -10,7 +11,26 @@ from config import (
     LLM_TOP_P_CREATIVE,
     LLM_TOP_P_QA,
     MAX_LLM_SANITIZER_RETRIES,
+    VALIDATOR_LOG_FILE,
 )
+
+
+def log_validator_rejection(task: str, title: str, reasons: list, attempt: int = 1, temperature: float = 0.0):
+    """Catat setiap penolakan validator ke log permanen agar audit bisa diverifikasi."""
+    try:
+        os.makedirs(os.path.dirname(VALIDATOR_LOG_FILE), exist_ok=True)
+        rec = {
+            "timestamp_wib": datetime.now(timezone(timedelta(hours=7))).isoformat(timespec="seconds"),
+            "task": task,
+            "attempt": attempt,
+            "temperature": temperature,
+            "title": str(title or "")[:120],
+            "reasons": [str(r) for r in (reasons or [])[:6]],
+        }
+        with open(VALIDATOR_LOG_FILE, "a", encoding="utf-8") as lf:
+            lf.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
 
 
 # Daftar model prioritas tetap (tanpa pemilihan acak)
@@ -342,12 +362,24 @@ class LLMClient:
 
             summary = "; ".join(glitch_issues[:3])
             print(f"   ⚠️ [LLM Sanitizer] Deteksi noise/glitch ({summary}) — retry {attempt}/{MAX_LLM_SANITIZER_RETRIES}...", flush=True)
-            eff_temp = max(0.2, round(eff_temp - 0.15, 2))
+            log_validator_rejection(
+                task=task,
+                title=parsed.get("title") or parsed.get("episode_title") or "",
+                reasons=glitch_issues,
+                attempt=attempt,
+                temperature=eff_temp,
+            )
+            if task == "script_qa":
+                eff_temp = max(0.15, round(eff_temp - 0.05, 2))
+            else:
+                # Retry kreativitas NAIKKAN temperature (+0.10, maks 0.85) agar tidak terjebak klise deterministik yang sama
+                eff_temp = min(0.85, round(eff_temp + 0.10, 2))
             active_prompt = (
                 f"{prompt}\n\n"
                 f"PERINGATAN KETAT RETRY ({attempt}/{MAX_LLM_SANITIZER_RETRIES}): "
                 f"Output sebelumnya ditolak karena: {summary}. "
-                "Gunakan 100% ASCII Bahasa Indonesia natural untuk VO (nol diakritik asing/kata acak) dan 100% Bahasa Inggris bersih untuk visual_prompt!"
+                "Ubah sudut & mekanik cerita agar 100% segar dan menepati premis, "
+                "gunakan 100% ASCII Bahasa Indonesia natural untuk VO (nol diakritik asing/kata acak) dan 100% Bahasa Inggris bersih untuk visual_prompt!"
             )
 
         print("   ❌ [LLM Sanitizer] Respons tetap bermasalah setelah 2 kali retry; beralih ke fallback terkurasi.", flush=True)

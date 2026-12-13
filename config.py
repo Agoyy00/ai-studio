@@ -180,6 +180,8 @@ SCRIPTS_DIR = os.path.join(OUTPUT_DIR, "scripts")
 HISTORY_DIR = os.path.join(BASE_DIR, "history")
 HISTORY_FILE = os.path.join(HISTORY_DIR, "sent_topics.json")
 SERIES_STATE_FILE = os.path.join(HISTORY_DIR, "series_state.json")
+CHARACTERS_FILE = os.path.join(HISTORY_DIR, "characters.json")
+VALIDATOR_LOG_FILE = os.path.join(HISTORY_DIR, "validator_rejections.jsonl")
 
 os.makedirs(AUDIO_DIR, exist_ok=True)
 os.makedirs(SCRIPTS_DIR, exist_ok=True)

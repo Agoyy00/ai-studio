@@ -10,6 +10,8 @@ from config import (
 )
 from agents.history_manager import (
     describe_recent_concept_blocks,
+    extract_story_fingerprint,
+    fingerprint_similarity,
     is_concept_duplicate,
     is_title_duplicate,
 )
@@ -310,7 +312,23 @@ CONCEPT_POOL = [
         "visual_style": "gritty misty roadside thriller 3D cinema, glowing red tail lights in pine forest fog, wet gravel sparks",
         "visual_concept": "Pinggir jalan hutan pinus berkabut dingin dengan sorot lampu merah belakang bus tua beradu percikan api kompresor bengkel kecil.",
     },
+    {
+        "id": "arsitektur_lorong_lipat",
+        "format": STANDALONE_FORMAT_POV,
+        "title": "Kamar Kosan Baru yang Jendelanya Menghadap Tahun Delapan Puluh",
+        "niche": "Arsitektur Mustahil / Misteri",
+        "premise": "Arsitektur aneh kamar baruku membuat jendelanya menghadap taman kota tahun delapan puluhan tempat seorang anak melambai minta suratnya diantar.",
+        "default_voice": "female_expressive",
+        "visual_style": "atmospheric magical realism 3D cinema, warm vintage amber glow outside modern concrete window",
+        "visual_concept": "Kontras tajam kamar kos modern abu-abu dengan cahaya sore keemasan klasik tahun delapan puluhan di luar kusen jendela.",
+    },
 ]
+
+_SCHOOL_KEYWORDS_RE = re.compile(r"\b(sekolah|kampus|ujian|ekskul|kelas|murid|siswa|mahasiswa|asrama)\b", re.IGNORECASE)
+
+
+def _is_school_concept(text: str) -> bool:
+    return bool(_SCHOOL_KEYWORDS_RE.search(str(text or "")))
 
 _PROC_POV_SEEDS = (
     ("Dika", "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima", "Komedi Misteri / Kosan", "Setiap pukul dua belas malam rak paling bawah kulkas bekas itu terisi jajanan dan koran lama yang sudah punah."),
@@ -383,18 +401,33 @@ class IdeatorAgent:
             print(f"🌐 [{self.role}]: Menarik {len(collected)} sinyal tren terkini sebagai pemantik ide segar.", flush=True)
         return collected
 
-    def _pick_fresh_from_pool(self, pool: list, sent_set: set, used_ids: set, seen_titles: list, batch_texts: list = None):
-        strict_fresh = [
-            c for c in pool
-            if c["id"] not in sent_set
-            and c["id"] not in used_ids
-            and not is_title_duplicate(c["title"], seen_titles)
-            and not is_concept_duplicate(
-                f"{c['title']} {c.get('premise', '')}",
-                seen_titles,
-                extra_batch_texts=batch_texts,
-            )[0]
-        ]
+    def _pick_fresh_from_pool(
+        self,
+        pool: list,
+        sent_set: set,
+        used_ids: set,
+        seen_titles: list,
+        batch_texts: list = None,
+        allow_school: bool = True,
+        recent_fingerprints: list = None,
+    ):
+        def _pool_ok(c: dict, check_fp: bool = True) -> bool:
+            if c["id"] in sent_set or c["id"] in used_ids:
+                return False
+            if is_title_duplicate(c["title"], seen_titles):
+                return False
+            blob = f"{c['title']} {c.get('premise', '')}"
+            if (not allow_school) and _is_school_concept(blob):
+                return False
+            if is_concept_duplicate(blob, seen_titles, extra_batch_texts=batch_texts)[0]:
+                return False
+            if check_fp and recent_fingerprints:
+                fp_c = extract_story_fingerprint(blob)
+                if any(fingerprint_similarity(fp_c, (p.get("fingerprint") if isinstance(p, dict) else {})) >= 0.6 for p in recent_fingerprints[-12:]):
+                    return False
+            return True
+
+        strict_fresh = [c for c in pool if _pool_ok(c, check_fp=True)]
         if strict_fresh:
             return random.choice(strict_fresh)
         fresh = [
@@ -402,6 +435,7 @@ class IdeatorAgent:
             if c["id"] not in sent_set
             and c["id"] not in used_ids
             and not is_title_duplicate(c["title"], seen_titles)
+            and (allow_school or not _is_school_concept(f"{c['title']} {c.get('premise', '')}"))
         ]
         if fresh:
             return random.choice(fresh)
@@ -430,6 +464,7 @@ class IdeatorAgent:
         trend_signals: list = None,
         slot_idx: int = 0,
         batch_texts: list = None,
+        allow_school: bool = True,
     ):
         is_narrator = target_fmt == STANDALONE_FORMAT_NARRATOR
         fmt_desc = (
@@ -448,10 +483,12 @@ class IdeatorAgent:
         trend_ctx = "; ".join(trend_slice)
 
         batch_avoid = " | ".join(batch_texts or [])
+        school_rule_txt = "" if allow_school else "BATAS LATAR SEKOLAH: Slot lain sudah berlatar sekolah/kampus; konsep ini WAJIB NON-SEKOLAH/NON-KAMPUS.\n"
         prompt = (
             f"Buat 1 KONSEP IDE CERITA PENDEK FIKSI/SEMI-FIKSI PALING SEGAR, UNIK, & BERBEDA JAUH untuk YouTube Shorts (durasi 1:20-1:50).\n"
             f"Format: {fmt_desc}\n"
             f"Arah & Dunia Cerita Wajib: {angle_hint}\n"
+            + school_rule_txt
             + (
                 f"Referensi Tren Tambahan (hanya pakai sebagai pemantik latar bila cocok dengan dunia cerita di atas, BUKAN berita datar): {trend_ctx}\n"
                 if trend_ctx
@@ -476,6 +513,8 @@ class IdeatorAgent:
             premise = str(data.get("premise", "")).strip()
             if not title or len(title.split()) < 4:
                 errs.append("judul terlalu pendek")
+            elif (not allow_school) and _is_school_concept(f"{title} {premise}"):
+                errs.append("jatah latar sekolah/kampus per batch sudah terpakai di slot lain")
             elif is_title_duplicate(title, seen_titles):
                 errs.append(f"judul terlalu mirip ide sebelumnya: '{title}'")
             else:
@@ -596,6 +635,7 @@ class IdeatorAgent:
         custom_topic: str = None,
         sent_titles: list = None,
         allow_ai: bool = True,
+        recent_fingerprints: list = None,
     ) -> list:
         sent_set = set(sent_ids or [])
         seen_titles = list(sent_titles or [])
@@ -634,11 +674,13 @@ class IdeatorAgent:
         chosen = []
         used_ids = set()
         batch_texts = []
+        school_used = 0
         format_order = [STANDALONE_FORMAT_POV, STANDALONE_FORMAT_NARRATOR]
 
         for idx in range(count):
             target_fmt = format_order[idx % 2] if count > 1 else random.choice(format_order)
             target_pool = pov_pool if target_fmt == STANDALONE_FORMAT_POV else narrator_pool
+            allow_school = school_used < 1
             picked = None
 
             # Saat mode AI aktif, utamakan racikan konsep BARU berbasis tren terkini dulu agar selalu segar
@@ -650,17 +692,29 @@ class IdeatorAgent:
                     trend_signals=trend_signals,
                     slot_idx=idx,
                     batch_texts=batch_texts,
+                    allow_school=allow_school,
                 )
 
             if not picked:
-                picked = self._pick_fresh_from_pool(target_pool, sent_set, used_ids, seen_titles, batch_texts=batch_texts)
+                picked = self._pick_fresh_from_pool(
+                    target_pool,
+                    sent_set,
+                    used_ids,
+                    seen_titles,
+                    batch_texts=batch_texts,
+                    allow_school=allow_school,
+                    recent_fingerprints=recent_fingerprints,
+                )
             if not picked:
                 print(f"💡 [{self.role}]: Stok bank konsep '{target_fmt}' habis / butuh variasi baru -> meracik cadangan anti-duplikat...", flush=True)
                 picked = self._generate_procedural_idea(target_fmt, seen_titles, sent_set, used_ids, batch_texts=batch_texts)
 
             used_ids.add(picked["id"])
             seen_titles.append(picked["title"])
-            batch_texts.append(f"{picked['title']} {picked.get('premise', '')}")
+            blob_p = f"{picked['title']} {picked.get('premise', '')}"
+            if _is_school_concept(blob_p):
+                school_used += 1
+            batch_texts.append(blob_p)
             chosen.append(picked)
 
         print(f"🎬 [{self.role}]: Memilih {len(chosen)} konsep Standalone segar (Dual-Scope Anti-Ulang):", flush=True)

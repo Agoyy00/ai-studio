@@ -73,6 +73,7 @@ def main():
     total_count = max(1, min(10, args.count))
     include_series = (not args.no_series) and (total_count >= 2)
     standalone_count = total_count - 1 if include_series else total_count
+    recent_fps = history_data.get("fingerprints", [])
 
     standalone_ideas = ideator.pick_standalone_ideas(
         count=standalone_count,
@@ -80,6 +81,7 @@ def main():
         custom_topic=args.topic,
         sent_titles=history_data.get("sent_titles", []),
         allow_ai=allow_ai,
+        recent_fingerprints=recent_fps,
     )
 
     series_state = history_mgr.load_series_state() if include_series else None
@@ -115,7 +117,9 @@ def main():
             idea,
             sent_titles=history_data.get("sent_titles", []),
             allow_ai=allow_ai,
+            recent_fingerprints=recent_fps,
         )
+        raw_script["recent_fingerprints"] = recent_fps
         qa_script = qa_agent.review_and_polish(raw_script, allow_ai=allow_ai)
         if not qa_script["qa_report"]["passed"] and raw_script.get("source") == "AI":
             print(
@@ -127,7 +131,9 @@ def main():
                 idea,
                 sent_titles=history_data.get("sent_titles", []),
                 allow_ai=False,
+                recent_fingerprints=recent_fps,
             )
+            fallback_raw["recent_fingerprints"] = recent_fps
             qa_script = qa_agent.review_and_polish(fallback_raw, allow_ai=False)
 
         voiced_script = voice_agent.generate_script_voiceover(
@@ -147,7 +153,15 @@ def main():
             series_state,
             series_format=args.series_format,
             allow_ai=allow_ai,
+            recent_fingerprints=recent_fps,
+            sent_titles=history_data.get("sent_titles", []),
         )
+        raw_series["recent_fingerprints"] = recent_fps
+        locked_cast = history_mgr.get_series_voice_cast(series_state.get("series_id", ""))
+        if locked_cast and isinstance(raw_series.get("voice_cast"), dict):
+            for spk, prof in locked_cast.items():
+                if spk in raw_series["voice_cast"]:
+                    raw_series["voice_cast"][spk] = prof
         qa_series = qa_agent.review_and_polish(raw_series, allow_ai=allow_ai)
         if not qa_series["qa_report"]["passed"] and raw_series.get("source") == "AI":
             print(
@@ -159,7 +173,14 @@ def main():
                 series_state,
                 series_format=args.series_format,
                 allow_ai=False,
+                recent_fingerprints=recent_fps,
+                sent_titles=history_data.get("sent_titles", []),
             )
+            fallback_series["recent_fingerprints"] = recent_fps
+            if locked_cast and isinstance(fallback_series.get("voice_cast"), dict):
+                for spk, prof in locked_cast.items():
+                    if spk in fallback_series["voice_cast"]:
+                        fallback_series["voice_cast"][spk] = prof
             qa_series = qa_agent.review_and_polish(fallback_series, allow_ai=False)
 
         voiced_series = voice_agent.generate_script_voiceover(
@@ -175,8 +196,9 @@ def main():
         print("❌ Tidak ada paket naskah + voice yang berhasil dikirim.", flush=True)
         sys.exit(1)
 
-    # Simpan histori standalone & majukan episode series bila sukses terkirim
-    history_mgr.record_batch(history_data, produced_standalone, now_wib.date().isoformat())
+    # Simpan histori standalone + series (fingerprints & karakter) & majukan episode series bila sukses terkirim
+    all_produced = list(produced_standalone) + ([produced_series] if produced_series else [])
+    history_mgr.record_batch(history_data, all_produced, now_wib.date().isoformat())
     if produced_series and series_state:
         history_mgr.advance_series_state(
             series_state,

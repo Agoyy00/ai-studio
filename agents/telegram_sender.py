@@ -98,25 +98,44 @@ class TelegramSenderAgent:
         total_dur = script_data.get("total_duration", 0)
         scenes = script_data.get("scenes", [])
         qa = script_data.get("qa_report") or {}
-        qa_score = qa.get("score", 90)
+        raw_qa_score = qa.get("score")
+        qa_score_label = f"{raw_qa_score}/100" if raw_qa_score is not None else "belum dinilai"
         bd = qa.get("breakdown") or {}
         word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
+        is_series = bool(script_data.get("is_series"))
+        is_fallback = script_data.get("source") == "Fallback"
 
         mood_key = script_data.get("mood_preset") or "misteri_malam"
         mood_meta = MOOD_PRESETS.get(mood_key, MOOD_PRESETS["misteri_malam"])
         sub_safe = script_data.get("subtitle_safe_zone", CINEMATOGRAPHY_STANDARDS["subtitle_safe_zone"])
         pacing_std = script_data.get("pacing_standard", CINEMATOGRAPHY_STANDARDS["transition_pacing"])
 
-        md_lines = [
-            f"# {badge} — Naskah {idx}/{total}",
-            f"## {title}",
+        md_lines = []
+        if is_fallback:
+            md_lines.extend([
+                "> ⚠️ **NASKAH FALLBACK (template darurat — AI gagal, perlu regenerasi)**",
+                "",
+            ])
+
+        if is_series:
+            md_lines.extend([
+                f"# {badge} — {title}",
+                f"> Paket kiriman #{idx} dari {total} hari ini — bukan Part {idx}.",
+            ])
+        else:
+            md_lines.extend([
+                f"# {badge} — Naskah {idx}/{total}",
+                f"## {title}",
+            ])
+
+        md_lines.extend([
             "",
             f"- **Genre:** {niche}",
             f"- **Suara:** {voice_label}",
             f"- **Durasi Audio:** `{self._fmt_mmss(total_dur)}` ({int(round(total_dur))} detik / {word_count} kata / {len(scenes)} adegan)",
             (
-                f"- **Skor Script QA:** **{qa_score}/100** "
+                f"- **Skor Script QA:** **{qa_score_label}** "
                 f"(Bahasa `{bd.get('language_pts', '-')}/30`, Alur `{bd.get('story_pts', '-')}/30`, "
                 f"Visual `{bd.get('visual_pts', '-')}/25`, Director Acting `{bd.get('director_pts', '-')}/15`)"
             ),
@@ -133,7 +152,7 @@ class TelegramSenderAgent:
             f"- **Konsep Visual:** {visual_concept}",
             f"- **Character Sheet:** `{char_sheet}`",
             f"- **Premis:** {premise}",
-        ]
+        ])
 
         if script_data.get("is_series"):
             psych = script_data.get("psychology_note", "")
@@ -166,6 +185,74 @@ class TelegramSenderAgent:
                 md_lines.append(f"- **👁️ Kejanggalan Pembekas Kesan:** {anomaly_txt}")
             for step in blueprint.get("plot_progression", []):
                 md_lines.append(f"- {step}")
+
+        pacing_map = script_data.get("pacing_map") or []
+        highlight_map = script_data.get("highlight_map") or {}
+        if pacing_map or highlight_map:
+            md_lines.extend([
+                "",
+                "### Peta Tempo, Highlight & Kurva Emosi",
+            ])
+            sh = highlight_map.get("story_highlight") if isinstance(highlight_map, dict) else None
+            if isinstance(sh, dict) and sh.get("scene"):
+                md_lines.append(
+                    f"- **🔥 Story Highlight (Klimaks):** Adegan {sh.get('scene')} — {sh.get('reason', '-')}"
+                )
+            elif isinstance(sh, str) and sh.strip():
+                md_lines.append(f"- **🔥 Story Highlight (Klimaks):** {sh.strip()}")
+            if isinstance(highlight_map, dict) and highlight_map.get("emotion_curve"):
+                md_lines.append(f"- **📈 Kurva Emosi:** {highlight_map['emotion_curve']}")
+            for sp in (highlight_map.get("spotlights") or []) if isinstance(highlight_map, dict) else []:
+                if isinstance(sp, dict):
+                    md_lines.append(
+                        f"- **✨ Spotlight (Adegan {sp.get('scene', '?')}):** {sp.get('hook_or_clue', '-')} *(Payoff: {sp.get('payoff', '-')})*"
+                    )
+                elif isinstance(sp, str) and sp.strip():
+                    md_lines.append(f"- **✨ Spotlight:** {sp.strip()}")
+            if isinstance(pacing_map, list) and pacing_map:
+                md_lines.extend([
+                    "",
+                    "| Adegan | Tempo | Emosi | Durasi (s) | Fokus Adegan |",
+                    "| :---: | :--- | :--- | :---: | :--- |",
+                ])
+                for pm in pacing_map:
+                    if isinstance(pm, dict):
+                        pm_sid = pm.get("scene_id") or pm.get("scene") or "-"
+                        pm_focus = pm.get("focus") or pm.get("role") or "-"
+                        md_lines.append(
+                            f"| {pm_sid} | `{pm.get('tempo', '-')}` | {pm.get('emotion', '-')} | {pm.get('est_sec', '-')} | {pm_focus} |"
+                        )
+
+        voice_cast = script_data.get("voice_cast") or {}
+        vo_segments = script_data.get("vo_segments") or []
+        if voice_cast or vo_segments:
+            md_lines.extend([
+                "",
+                "### Peta Suara (Casting & Segmen Pembicara)",
+            ])
+            if isinstance(voice_cast, dict):
+                for spk_name, spec in voice_cast.items():
+                    if isinstance(spec, dict):
+                        md_lines.append(
+                            f"- **{spk_name}:** preset `{spec.get('preset', '-')}` "
+                            f"(rate `{spec.get('rate_offset', '0%')}`, pitch `{spec.get('pitch_offset', '0Hz')}`)"
+                        )
+                    else:
+                        md_lines.append(f"- **{spk_name}:** `{spec}`")
+            if isinstance(vo_segments, list) and vo_segments:
+                md_lines.extend([
+                    "",
+                    "| Adegan | Pembicara | Emosi | Segmen Teks |",
+                    "| :---: | :--- | :--- | :--- |",
+                ])
+                for seg in vo_segments:
+                    if isinstance(seg, dict):
+                        seg_txt = str(seg.get("text", "")).replace("|", "/")
+                        seg_sid = seg.get("scene_id") or seg.get("scene") or "-"
+                        seg_emo = seg.get("emotion", "-")
+                        md_lines.append(
+                            f"| {seg_sid} | `{seg.get('speaker', 'narator')}` | {seg_emo} | {seg_txt} |"
+                        )
 
         sync_full_lines = []
         for sc in scenes:
@@ -345,10 +432,17 @@ class TelegramSenderAgent:
         total_dur = script_data.get("total_duration", 0)
         scenes = script_data.get("scenes", [])
         qa = script_data.get("qa_report") or {}
-        qa_score = qa.get("score", 90)
+        qa_score = qa.get("score")
+        if not qa or qa_score is None:
+            print(
+                f"   ⛔ [{self.role}]: Naskah '{title}' belum memiliki skor QA (belum dinilai) — pengiriman ke Telegram dibatalkan.",
+                flush=True,
+            )
+            return False
         word_count = qa.get("word_count", sum(len(sc.get("voiceover", "").split()) for sc in scenes))
 
         is_series = bool(script_data.get("is_series"))
+        is_fallback = script_data.get("source") == "Fallback"
         badge = self._get_badge(script_data)
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
 
@@ -361,15 +455,19 @@ class TelegramSenderAgent:
             f.write(md_content)
         script_data["markdown_path"] = md_path
 
-        header = [
-            f"{badge} — <b>NASKAH {idx}/{total}</b>",
+        top_title_line = f"{badge} — Paket #{idx}/{total}" if is_series else f"{badge} — <b>NASKAH {idx}/{total}</b>"
+        header = []
+        if is_fallback:
+            header.append("⚠️ <b>NASKAH FALLBACK (template darurat — AI gagal, perlu regenerasi)</b>")
+        header.extend([
+            top_title_line,
             f"<b>{html.escape(title)}</b>",
             f"🏷️ <b>Genre:</b> {html.escape(niche)} | 🎙️ <b>Suara:</b> {html.escape(voice_label)}",
             f"⏱️ <b>Durasi:</b> {self._fmt_mmss(total_dur)} ({int(round(total_dur))}s / {word_count} kata / {len(scenes)} Adegan) | ✅ <b>QA Naskah:</b> {qa_score}/100\n",
             f"🪝 <b>HOOK 3 DETIK PERTAMA:</b>\n<i>\"{html.escape(hook_3s)}\"</i>\n",
             f"🎨 <b>KONSEP VISUAL VIDEO:</b>\n{html.escape(visual_concept)}\n",
             f"💡 <b>Premis:</b> {html.escape(premise)}",
-        ]
+        ])
 
         blueprint = script_data.get("story_blueprint") or {}
         if blueprint.get("main_objective"):
