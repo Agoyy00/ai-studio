@@ -7,10 +7,13 @@
   "visual_style": "Stylized 2D animation with sharp perspective shifts, luminous map lines, deep indigo shadows, and warm amber streetlights; fast visual reveals designed for vertical framing.",
   "character_bible": "Hero: Jalu, 19, lean with wind-tossed black hair and a small scar on his chin; wears a teal courier jacket, fingerless gloves, and a patched messenger bag. Ally: Sefra, 20, compact and quick-witted, with copper curls shaved on one side; wears a yellow raincoat, dark cargo trousers, and a pocket compass she built herself. Villain: Odrin, appears 40, tall and immaculate, with silver eyes and a calm, unsettling smile; wears a charcoal street-surveyor uniform and carries a brass measuring wheel that can redraw the shifting lanes.",
   "total_planned_parts": 6,
-  "current_part": 1,
-  "story_summary": "",
-  "open_loops": [],
-  "last_cliffhanger": "",
+  "current_part": 2,
+  "story_summary": "[Part 1 - Awal Kejanggalan & Rahasia Dunia Baru]: Hari pertama gue bertugas malam ini terasa biasa saja... Seketika pintu akses di belakang gue mengunci rapat otomatis—meninggalkan udara dingin menusuk sampai ke tulang! | Kejanggalan berkesan: Pada catatan pengawasan lokasi Peta yang Menolak Jalan Pulang, nama Jalu justru sudah tercatat masuk tiga tahun sebelum hari pertamanya bekerja.",
+  "open_loops": [
+    "Pada catatan pengawasan lokasi Peta yang Menolak Jalan Pulang, nama Jalu justru sudah tercatat masuk tiga tahun sebelum hari pertamanya bekerja.",
+    "Mengapa anomali Peta yang Menolak Jalan Pulang (peta, menolak, jalan) muncul tepat ketika Jalu bertugas sendirian?"
+  ],
+  "last_cliffhanger": "Gila... di daftar penghuni Peta yang Menolak Jalan Pulang tertulis jelas nama lengkap gue sejak tiga tahun silam—padahal ini hari pertamaku?! Lanjut Part dua?",
   "completed_series_ids": [
     "aura_nol_kronik",
     "kontrak_jam_tiga",

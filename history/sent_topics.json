@@ -51,7 +51,10 @@
     "season_4_lift_ke_lantai_yang_belum_di_part_5",
     "ai_pov_first_resep_yang_mengunyah_rahas",
     "proc_narrator_third_10",
-    "season_4_lift_ke_lantai_yang_belum_di_part_6"
+    "season_4_lift_ke_lantai_yang_belum_di_part_6",
+    "baca_pikiran_hewan",
+    "proc_narrator_third_4",
+    "season_5_peta_yang_menolak_jalan_pula_part_1"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -101,7 +104,9 @@
     "Gue Jadi Notaris untuk Permintaan Maaf Kota",
     "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi",
     "Resep yang Mengunyah Rahasia Keluarga",
-    "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua"
+    "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua",
+    "Setelah Kesetrum, Gue Bisa Denger Pikiran Kucing & Anjing",
+    "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik"
   ],
   "fingerprints": [
     {
@@ -282,6 +287,51 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "ruang_server",
         "beat_signature": "96659c7cd1"
+      }
+    },
+    {
+      "title": "Setelah Kesetrum, Gue Bisa Denger Pikiran Kucing & Anjing",
+      "idea_id": "baca_pikiran_hewan",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "hewan",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "komedi_balik",
+        "climax_location": "dapur_warung",
+        "beat_signature": "0583c7acc8"
+      }
+    },
+    {
+      "title": "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik",
+      "idea_id": "proc_narrator_third_4",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "3ac1e6e7c7"
+      }
+    },
+    {
+      "title": "[SERIES Part 1/6] Peta yang Menolak Jalan Pulang: Awal Kejanggalan & Rahasia Dunia Baru",
+      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_1",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "segel_kakek",
+        "key_figure": "mandiri",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "80b6db2dd7"
       }
     }
   ],
@@ -472,6 +522,54 @@
         "name": "nara",
         "age_group": "remaja",
         "hair": "wavy_tied",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "Setelah Kesetrum, Gue Bisa Denger Pikiran Kucing & Anjing",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Tari, 18yo Indonesian teenage girl, wavy shoulder hair, pastel yellow cardigan, tote bag",
+      "visual_fingerprint": {
+        "name": "tari",
+        "age_group": "remaja",
+        "hair": "wavy_tied",
+        "outfit": "umum",
+        "accessory": "crossbody_bag",
+        "physique": "umum",
+        "personality_voice": "female"
+      }
+    },
+    {
+      "title": "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "bu ratna",
+        "age_group": "paruh_baya",
+        "hair": "sanggul kecil rapi beruban sebagian",
+        "outfit": "kebaya santai hijau lumut, kain batik",
+        "accessory": "kacamata berantai di leher",
+        "physique": "tegas berwibawa, gerak mantap",
+        "personality_voice": "female|tegas, hafal semua gosip kampung|cewek paruh baya, berwibawa"
+      }
+    },
+    {
+      "title": "[SERIES Part 1/6] Peta yang Menolak Jalan Pulang: Awal Kejanggalan & Rahasia Dunia Baru",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-14",
+      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
+      "visual_fingerprint": {
+        "name": "jalu",
+        "age_group": "remaja",
+        "hair": "umum",
         "outfit": "umum",
         "accessory": "umum",
         "physique": "umum",
