@@ -89,7 +89,75 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-13"
+    },
+    "mira": {
+      "name": "Mira",
+      "first_name": "Mira",
+      "series_id": "",
+      "series_title": "Kamar Kosan Baru yang Jendelanya Menghadap Tahun Delapan Puluh",
+      "role": "24yo quiet Indonesian illustrator, cream knit sweater, carrying leather sketchbook",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "alya": {
+      "name": "Alya",
+      "first_name": "Alya",
+      "series_id": "",
+      "series_title": "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
+      "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-13"
+    },
+    "nara": {
+      "name": "Nara",
+      "first_name": "Nara",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "role": "19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-13"
+    },
+    "observant": {
+      "name": "observant",
+      "first_name": "observant",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "role": "stubborn, and quietly funny. Ally: Bimo, 20, a lanky night receptionist with round glasses, a mint-green cardigan, and a pocket notebook",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-13"
+    },
+    "nervous": {
+      "name": "nervous but resourceful",
+      "first_name": "nervous",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "role": "he remembers details others forget. Villain: The Architect, an ageless presence visible only in polished metal and elevator-camera glitches, wearing a pristine ivory suit with a blank mirrored face",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-13"
+    },
+    "patient": {
+      "name": "patient",
+      "first_name": "patient",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "role": "persuasive, and able to revise the building’s layout—and its residents’ memories.",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-13"
     }
   },
-  "series_casts": {}
+  "series_casts": {
+    "season_4_lift_ke_lantai_yang_belum_di": {
+      "narator": {
+        "gender": "female",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    }
+  }
 }

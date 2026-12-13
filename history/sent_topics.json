@@ -39,7 +39,10 @@
     "dunia_bohong",
     "penyetem_piano_gedung_tua",
     "ai_pov_first_kosan_lantai_yang_tumbuh_k",
-    "proc_narrator_third_7"
+    "proc_narrator_third_7",
+    "arsitektur_lorong_lipat",
+    "proc_narrator_third_2",
+    "season_4_lift_ke_lantai_yang_belum_di_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -81,7 +84,106 @@
     "Setiap Gue Bohong, Langsung Jadi Kenyataan",
     "Penyetem Piano Buta yang Mendengar Nada Hilang di Gedung Konser",
     "Kosan Lantai yang Tumbuh ke Samping",
-    "Teknisi Menara Pemancar Gunung yang Menerima Siaran Suara Masa Lalu"
+    "Teknisi Menara Pemancar Gunung yang Menerima Siaran Suara Masa Lalu",
+    "Kamar Kosan Baru yang Jendelanya Menghadap Tahun Delapan Puluh",
+    "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A"
   ],
-  "last_sent_wib": "2026-12-12"
+  "fingerprints": [
+    {
+      "title": "Kamar Kosan Baru yang Jendelanya Menghadap Tahun Delapan Puluh",
+      "idea_id": "arsitektur_lorong_lipat",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-13",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "umum",
+        "key_figure": "keluarga_intim",
+        "climax_mechanism": "resolusi",
+        "climax_location": "ruang_arsip",
+        "beat_signature": "751ac94eca"
+      }
+    },
+    {
+      "title": "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
+      "idea_id": "proc_narrator_third_2",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-13",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "umum",
+        "beat_signature": "ff61f74e40"
+      }
+    },
+    {
+      "title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "idea_id": "season_4_lift_ke_lantai_yang_belum_di_part_3",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-13",
+      "fingerprint": {
+        "setting": "lift",
+        "trigger": "umum",
+        "key_figure": "penjaga",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "ruang_server",
+        "beat_signature": "d2dfe20996"
+      }
+    }
+  ],
+  "visual_fingerprints": [
+    {
+      "title": "Kamar Kosan Baru yang Jendelanya Menghadap Tahun Delapan Puluh",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-13",
+      "character_sheet": "Mira, 24yo quiet Indonesian illustrator, cream knit sweater, carrying leather sketchbook",
+      "visual_fingerprint": {
+        "name": "mira",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "cream_sweater",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-13",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "sari",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-13",
+      "character_sheet": "Nara, 19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap",
+      "visual_fingerprint": {
+        "name": "nara",
+        "age_group": "remaja",
+        "hair": "wavy_tied",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    }
+  ],
+  "last_sent_wib": "2026-12-13"
 }
