@@ -1773,11 +1773,13 @@ def _validate_ai_script_payload(
         return ["jumlah adegan kurang dari 10"]
 
     vo_list = [
-        strip_speech_markers(str(sc.get("vo_cues") or sc.get("voiceover") or "")).strip()
+        strip_speech_markers(str(sc.get("vo_cues") or sc.get("voiceover") or sc.get("vo") or "")).strip()
         for sc in scenes_raw
         if isinstance(sc, dict)
     ]
     vo_all = " ".join(vo_list).lower()
+    if len(vo_all.split()) < 170:
+        errs.append(f"total kata VO terlalu pendek ({len(vo_all.split())} kata < 170 kata untuk target 1:20-1:50)")
 
     # 1. Blokir pengulangan >=2 klaster motif dari 8 kiriman terakhir (ganti daftar 3 frasa literal lama)
     cand_motifs = extract_concept_motifs(vo_all)
@@ -2577,6 +2579,130 @@ class ScriptwriterAgent:
             return "siang_komedi"
         return "misteri_malam"
 
+    def _hydrate_ai_payload(
+        self,
+        ai_res: dict,
+        char_sheet: str,
+        env_key: str,
+        style_desc: str,
+        mood_key: str,
+    ) -> tuple:
+        """Lengkapi payload AI (ringkas <1500 tok atau penuh Gemini) jadi 5-lapis sinematografi + blueprint + pacing."""
+        raw_scenes = (ai_res.get("scenes") or [])[:15]
+        # Normalisasi story_blueprint dari key 'story_blueprint' atau 'blueprint' ringkas
+        raw_bp = ai_res.get("story_blueprint") if isinstance(ai_res.get("story_blueprint"), dict) else {}
+        mini_bp = ai_res.get("blueprint") if isinstance(ai_res.get("blueprint"), dict) else {}
+        if not raw_bp and mini_bp:
+            raw_bp = {
+                "main_objective": mini_bp.get("objective", ""),
+                "central_mystery": mini_bp.get("mystery", ""),
+                "protagonist_profile": {
+                    "want": mini_bp.get("want", ""),
+                    "fear": mini_bp.get("fear", ""),
+                    "stakes": mini_bp.get("stakes", ""),
+                },
+                "ending_secret": {
+                    "secret": mini_bp.get("secret", ""),
+                    "planted_clues": mini_bp.get("clues") or [],
+                },
+                "lingering_anomaly": mini_bp.get("anomaly", ""),
+                "plot_progression": mini_bp.get("plot_progression") or [],
+                "scene_causal_chain": mini_bp.get("causal_chain") or [],
+            }
+
+        is_already_full = all(
+            isinstance(sc, dict) and sc.get("acting_beats") and sc.get("env_specs") and sc.get("lighting_specs") and sc.get("visual_prompt")
+            for sc in raw_scenes
+        )
+        if is_already_full:
+            formatted = self._format_ai_scenes(raw_scenes, char_sheet, style_desc, mood_key=mood_key)
+            return formatted, raw_bp, ai_res
+
+        base_lighting, base_tex = _CINEMATIC_ENVIRONMENTS.get(
+            env_key,
+            (
+                "strong side key light splitting half of face in shadow, crisp rim light outlining shoulders",
+                "textured clothing fabric, damp reflective ground floor, subtle atmospheric depth fog, shallow depth of field",
+            ),
+        )
+        hydrated_scenes = []
+        synth_pacing = []
+        synth_segments = []
+        total_n = len(raw_scenes)
+
+        for idx, item in enumerate(raw_scenes, start=1):
+            if not isinstance(item, dict):
+                continue
+            sid = int(item.get("scene_id") or item.get("id") or idx)
+            vo_raw = str(item.get("vo_cues") or item.get("voiceover") or item.get("vo") or "").strip()
+            pose_en = str(item.get("pose_en") or "holding tense three-quarter expressive stance responding to cue").strip()
+            # Bersihkan karakter non-ASCII / kata Indonesia agar visual_prompt tetap 100% English
+            pose_en = re.sub(r"[^\x20-\x7E]", " ", pose_en).strip()
+            shot = str(item.get("shot") or item.get("camera_shot") or _CAMERA_SHOT_CYCLE[(idx - 1) % len(_CAMERA_SHOT_CYCLE)]).strip()
+            if len(hydrated_scenes) >= 2:
+                prev1_fam = _shot_family_key(hydrated_scenes[-1].get("camera_shot", ""))
+                prev2_fam = _shot_family_key(hydrated_scenes[-2].get("camera_shot", ""))
+                if _shot_family_key(shot) == prev1_fam == prev2_fam:
+                    for alt_shot in _CAMERA_SHOT_CYCLE:
+                        if _shot_family_key(alt_shot) != prev1_fam:
+                            shot = alt_shot
+                            break
+            loc_en = re.sub(r"[^\x20-\x7E]", " ", str(item.get("loc_en") or "")).strip()
+            scene_tex = f"{loc_en}, {base_tex}" if loc_en else base_tex
+
+            director = _build_director_layers(
+                vo_raw, pose_en, shot, base_lighting, scene_tex, char_sheet, idx, total_n, env_key=env_key
+            )
+            measured_en = director.pop("_measured_en", "")
+            lens_angle_en = director.pop("_lens_angle_en", "")
+            vp = _compose_4part_prompt(
+                char_sheet,
+                pose_en,
+                shot,
+                base_lighting,
+                scene_tex,
+                style_desc,
+                measured_en=measured_en,
+                lens_angle_en=lens_angle_en,
+            )
+            vo_clean = strip_speech_markers(vo_raw)
+            sc_obj = {
+                "scene_id": sid,
+                "voiceover": vo_clean,
+                "visual_prompt": vp,
+            }
+            sc_obj.update(director)
+            emo_raw = str(item.get("emo") or item.get("emotion") or "").strip().lower()
+            tempo_raw = str(item.get("tempo") or "").strip().lower()
+            spk_raw = str(item.get("spk") or item.get("speaker") or "narator").strip() or "narator"
+            emp_raw = item.get("emp") or item.get("emphasis")
+
+            if emo_raw:
+                emo_std = _normalize_std_emotion(emo_raw, fallback="netral")
+                sc_obj["tone"] = VO_EMOTION_RECIPES.get(emo_std, {}).get("tone", sc_obj.get("tone", "narration"))
+                if tempo_raw in ("fast", "moderate", "slow", "pause"):
+                    synth_pacing.append({
+                        "scene_id": sid,
+                        "tempo": tempo_raw,
+                        "emotion": emo_std,
+                        "focus": " ".join(vo_clean.split()[:4]),
+                    })
+                synth_segments.append({
+                    "scene_id": sid,
+                    "speaker": spk_raw,
+                    "text": vo_clean,
+                    "emotion": emo_std,
+                    "emphasis": emp_raw if isinstance(emp_raw, list) and emp_raw else None,
+                })
+            hydrated_scenes.append(sc_obj)
+
+        patched_ai = dict(ai_res)
+        if not patched_ai.get("pacing_map") and len(synth_pacing) == len(hydrated_scenes):
+            patched_ai["pacing_map"] = synth_pacing
+        if not patched_ai.get("vo_segments") and synth_segments:
+            patched_ai["vo_segments"] = synth_segments
+        return hydrated_scenes, raw_bp, patched_ai
+
     def _format_ai_scenes(self, raw_scenes: list, char_sheet: str, style_desc: str, mood_key: str = "misteri_malam") -> list:
         """Memformat output scenes dari LLM dan mengunci blok Character Sheet identik di semua adegan."""
         formatted = []
@@ -2916,72 +3042,96 @@ class ScriptwriterAgent:
         archetype_pick, fb_env_pick = self._select_fallback_archetype(title, niche, premise)
 
         if allow_ai:
+            is_compact = self.llm.uses_compact_json()
             pov_rule = (
-                "1. Sudut Pandang NARATOR ORANG KETIGA ('nyeritain seseorang'): sebut nama tokoh + kata ganti 'ia'/'dia'/'mereka' (DILARANG pakai 'gue'/'lu'/'aku'). Lugas, menegangkan, 100% Bahasa Indonesia lisan natural tanpa kata asing acak atau metafora puitis aneh.\n"
+                "Sudut pandang NARATOR ORANG KETIGA (nama tokoh + 'ia'/'dia', DILARANG pakai 'gue'/'lu'/'aku')."
                 if is_narrator
-                else "1. Sudut Pandang POV ORANG PERTAMA ('gue', 'lu'): santai-cepat ala cerita pendek lisan, 100% Bahasa Indonesia natural tanpa kata asing acak atau metafora puitis aneh.\n"
+                else "Sudut pandang POV ORANG PERTAMA ('gue', 'lu'), santai namun tajam."
             )
             recent_char_names = ", ".join(
                 str((it.get("visual_fingerprint") or {}).get("name") or "").title()
                 for it in recent_visual_fingerprints[-4:]
                 if isinstance(it, dict)
             )
-            char_directive = (
-                f"ATURAN ROTASI & IDENTITAS TOKOH WAJIB (§5 & §6):\n"
-                f"- Gunakan tokoh baru berbeda minimal 4 dari 7 sumbu dibanding video sebelumnya! "
-                f"Rekomendasi roster terotasi siap pakai: `{rot_char['character_sheet']}` "
-                f"(Ringkasan ID: {rot_char['character_sheet_id']}; Kepribadian: {rot_char['personality']}; Suara: {rot_char['voice_profile']['desc']}).\n"
-                f"- DILARANG KERAS memakai nama Nadia, Raka, Bimo, atau tokoh terbaru ({recent_char_names or 'tidak ada'}) serta nama serial aktif ({', '.join(sorted(taken_series_names)) or 'kosong'}).\n"
-                "- KUNCI satu blok `character_sheet` berbahasa Inggris persis format `[Nama], [umur], [rambut], [outfit+warna], [aksesoris], [ciri fisik]` dan tempelkan IDENTIK tanpa parafrase di setiap `visual_prompt` adegan.\n"
-            )
-            prompt = (
-                f"Buat 1 NASKAH SHORT MOVIE berdurasi tepat 1:20 sampai 1:50 (11 sampai 13 adegan, masing-masing 12-18 kata) untuk YouTube Shorts / TikTok.\n"
-                f"Tema: {title} ({niche}) — {premise}\n"
-                f"{char_directive}"
-                f"Arketipe & Latar Spesifik: {archetype_pick} (pastikan konflik, bukti, rintangan, dan twist 100% lahir langsung dari mekanik '{premise}', JANGAN dibelokkan ke formula cerita lama!).\n"
-                + (f"Arah kreativitas segar: {idea.get('creative_angle')}\n" if idea.get("creative_angle") else "")
-                + (f"Konteks tren/topik terkini (jadikan nyawa cerita fiksi sinematik): {idea.get('trend_inspiration')}\n" if idea.get('trend_inspiration') else "")
-                + (f"BLOKIR KONSEP SERUMPUN TERBARU (DILARANG mengulang gimmick/tema ini dalam bentuk apa pun): {blocked_motifs}\n" if blocked_motifs else "")
-                + (f"Hindari meniru judul/cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
-                + "ANTI-FORMULA CERITA PASARAN: DILARANG menggunakan klise 'gedung arsip tua', 'brankas kakek', 'pusaran ungu di lapangan', 'rekan kerja pengkhianat membakar berkas', 'papan skor stadion/klasemen', atau 'angka melayang di atas kepala'. Jika judul menyebut salah satu elemen itu, tulis adegan dengan mekanik, lokasi, dan resolusi yang benar-benar baru — jangan menyalin urutan cerita lama!\n"
-                + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
-                + "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
-                + "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
-                + "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya di adegan awal/tengah).\n"
-                + "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
-                + "- 'main_objective', 'central_mystery', & 4 langkah 'plot_progression' (Setup -> Clue/Hambatan -> Aksi Menuju Objektif -> Klimaks & Jawaban).\n"
-                + "ATURAN CERITA (WAJIB DIPATUHI):\n"
-                + "- Kata kunci judul dan premis WAJIB muncul dan ditepati di dalam VO cerita.\n"
-                + "- Peta Tempo ('pacing_map') & Highlight ('highlight_map') + Peta Suara ('voice_cast' & 'vo_segments' maks 3 suara, dialog <= 40% durasi) WAJIB diisi lengkap.\n"
-                + "- Setiap informasi WAJIB jelas dari mana tokoh mengetahuinya (sumber info terlihat/terdengar, jangan tahu tiba-tiba).\n"
-                + "- Tokoh bernama harus punya fungsi nyata; kalau tidak berfungsi, hapus.\n"
-                + "- Hubungan penting dikenalkan paling lambat Adegan 4 — DILARANG memunculkan fakta/relasi kunci dadakan di akhir!\n"
-                + "- Hook (Adegan 1) pendek, memancing tanya, TANPA membocorkan rahasia akhir.\n"
-                + "- VO tidak mengulang detail yang sudah cukup ditunjukkan visual.\n"
-                + "- Emosi ditunjukkan lewat pilihan atau tindakan spesifik (bukan sekadar menyebut kata emosi).\n"
-                + "- Akhiri dengan bukti nyata, gambar bermakna, atau pertanyaan CTA yang lahir dari cerita.\n"
-                + "ATURAN PRODUKSI & VOICEOVER:\n"
-                + pov_rule
-                + "2. KEDALAMAN VO, KONOTASI & INTONASI (§3-§7): Tulis kalimat lisan berjiwa dengan KATA KERJA SPESIFIK, minimal 1 detail indra/adegan (suara, suhu, bau, tekstur), ritme panjang-pendek bervariasi (JANGAN 3 kalimat berturut-turut sama panjang!), label emosi hanya di dialog (bukan narasi), dan sisipkan `[jeda 0.45s]`/`...` sebelum kejutan. Gunakan 12 EMOSI BAKU (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`): target ~60% `netral`, ~40% beremosi tajam; Hook intensity >= 0.7, Klimaks intensity tertinggi + `pause_before_ms` 650, Penutup `pause_before_ms` 420. Pecah ke 2 segmen jika emosi berubah dalam satu adegan.\n"
-                + "3. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !). Total 180-220 kata.\n"
-                "4. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN — TIDAK wajib bervariasi atau memakai semua jenis.\n"
-                "5. Two-shot HANYA boleh dipakai jika ada DUA subjek dalam adegan itu.\n"
-                "6. SINKRONISASI GERAK <-> VO PER KETUKAN & DELAY: Setiap `[CUE ...]` wajib berisi aksi spesifik dan kalimat utuh (minimal 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Jika ada rangkaian gerakan berurutan dalam satu adegan (misal: bangun -> merapikan jaket -> melambaikan tangan -> berlari), sisipkan penanda jeda eksplisit `[jeda 0.35s]` / `[jeda 0.45s]` atau elipsis `...` di VO tiap pergantian gerakan!\n"
-                "7. Lengkapi 'acting_beats' 1-to-1 MENGIKUTI JUMLAH GERAKAN DI VO (bukan dipukul rata 2 beat; boleh 2, 3, atau 4 gerak!), wajib mencantumkan rentang detik bicara + durasi HOLD/DELAY visual yang sama persis dengan jeda VO (contoh: 'Gerak 1 (0.0s–1.8s): Merapikan jaket [+HOLD/DELAY VO 0.35s]'). Lengkapi juga 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', 'mood_preset', dan lock 'character_sheet'.\n"
-                "8. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu — JANGAN bawa detail cerita atau adegan lain! Sertakan character sheet + pose 15-25 deg 3/4 + shot/lens/angle + roughness (0.85/0.75/0.35) + key/rim light % + 2:1/4:1 shadows + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
-                "Kembalikan HANYA JSON valid (strict ASCII):\n"
-                "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
-                "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Jawaban: ...\"]},"
-                "\"pacing_map\":[{\"scene_id\":1,\"tempo\":\"fast\",\"est_sec\":7.5,\"emotion\":\"penasaran\",\"focus\":\"anomali pembuka\"}],"
-                "\"highlight_map\":{\"emotion_curve\":\"Penasaran -> curiga -> tegang -> kejut -> lega\",\"story_highlight\":\"Adegan 9 — ...\",\"scene_highlights\":[\"Adegan 1 — ...\",\"Adegan 9 — ...\"],\"spotlights\":[\"Adegan 2 — ... (payoff: Adegan 9)\"]},"
-                "\"voice_cast\":{\"narator\":{\"gender\":\"male\",\"age\":\"young\",\"tone\":\"ekspresif\"}},"
-                "\"vo_segments\":[{\"scene_id\":1,\"scene\":1,\"speaker\":\"narator\",\"text\":\"...\",\"emotion\":\"penasaran\",\"intensity\":0.8,\"intonation\":\"naik di akhir\",\"emphasis\":[\"kata_aneh\"],\"pause_before_ms\":0,\"pause_after_ms\":600,\"rate\":\"+5%\",\"pitch\":\"+3Hz\"}],"
-                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
-                "\"voiceover\":\"Kalimat [CUE 1: EXPR: SUSPICIOUS, lirik ke pintu] lanjutan [CUE 2: EXPR: SHOCK, tersentak].\","
-                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
-                "\"camera_shot\":\"...\",\"camera_angle\":\"...\",\"camera_lens\":\"...\",\"camera_motion\":\"...\",\"env_specs\":\"...\",\"lighting_specs\":\"...\",\"shadow_specs\":\"...\",\"lighting_props_env\":\"...\","
-                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.60] ...\"],\"transition_cut\":\"Hard Cut\",\"visual_prompt\":\"...\"}]}"
-            )
+            if is_compact:
+                prompt = (
+                    f"Buat 1 naskah short movie 1:25-1:45 (tepat 12 adegan, total WAJIB 185-215 kata VO bersih, rata-rata 15-18 kata/adegan) untuk YouTube Shorts.\n"
+                    f"Judul & Premis: {title} ({niche}) — {premise}\n"
+                    f"Tokoh Wajib (kunci persis): {rot_char['character_sheet']} (DILARANG pakai Nadia/Raka/Bimo/{recent_char_names or '-'}).\n"
+                    + (f"BLOKIR tema lama ini: {blocked_motifs}\n" if blocked_motifs else "")
+                    + (f"Konteks tren: {idea.get('trend_inspiration')}\n" if idea.get("trend_inspiration") else "")
+                    + f"Aturan Ketat:\n"
+                    f"1. {pov_rule} 100% Bahasa Indonesia alami (nol singkatan chat/kata asing aneh/klise gedung arsip/pusaran ungu/skor kepala).\n"
+                    "2. Kata kunci judul & premis WAJIB muncul di VO; tiap info jelas sumbernya; relasi inti dikenalkan <= Adegan 4; akhir tuntas + pertanyaan memancing komen.\n"
+                    "3. Konotasi & Ekspresi VO: kata kerja spesifik + minimal 1 detail indra/adegan, variasi panjang-pendek kalimat, sisipkan [jeda 0.45s] sebelum fakta kejutan. Gunakan 12 emosi baku (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`) — ~60% netral & ~40% tajam.\n"
+                    "4. `pose_en`, `shot`, `loc_en` wajib 100% BAHASA INGGRIS pendek khusus adegan itu (NO kata Indonesia).\n"
+                    "Kembalikan JSON ringkas (<1250 token output) persis struktur ini:\n"
+                    "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\""
+                    + rot_char["character_sheet"].replace('"', "'")
+                    + "\",\"blueprint\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\",\"objective\":\"...\",\"mystery\":\"...\",\"secret\":\"...\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},"
+                    "\"scenes\":[{\"id\":1,\"vo\":\"14-18 kata\",\"pose_en\":\"8-12 English words\",\"shot\":\"tight close-up\",\"loc_en\":\"5-8 English words\",\"emo\":\"penasaran\",\"tempo\":\"fast\",\"spk\":\"narator\",\"emp\":[\"kata\"]}]}"
+                )
+            else:
+                char_directive = (
+                    f"ATURAN ROTASI & IDENTITAS TOKOH WAJIB (§5 & §6):\n"
+                    f"- Gunakan tokoh baru berbeda minimal 4 dari 7 sumbu dibanding video sebelumnya! "
+                    f"Rekomendasi roster terotasi siap pakai: `{rot_char['character_sheet']}` "
+                    f"(Ringkasan ID: {rot_char['character_sheet_id']}; Kepribadian: {rot_char['personality']}; Suara: {rot_char['voice_profile']['desc']}).\n"
+                    f"- DILARANG KERAS memakai nama Nadia, Raka, Bimo, atau tokoh terbaru ({recent_char_names or 'tidak ada'}) serta nama serial aktif ({', '.join(sorted(taken_series_names)) or 'kosong'}).\n"
+                    "- KUNCI satu blok `character_sheet` berbahasa Inggris persis format `[Nama], [umur], [rambut], [outfit+warna], [aksesoris], [ciri fisik]` dan tempelkan IDENTIK tanpa parafrase di setiap `visual_prompt` adegan.\n"
+                )
+                prompt = (
+                    f"Buat 1 NASKAH SHORT MOVIE berdurasi tepat 1:20 sampai 1:50 (11 sampai 13 adegan, masing-masing 12-18 kata) untuk YouTube Shorts / TikTok.\n"
+                    f"Tema: {title} ({niche}) — {premise}\n"
+                    f"{char_directive}"
+                    f"Arketipe & Latar Spesifik: {archetype_pick} (pastikan konflik, bukti, rintangan, dan twist 100% lahir langsung dari mekanik '{premise}', JANGAN dibelokkan ke formula cerita lama!).\n"
+                    + (f"Arah kreativitas segar: {idea.get('creative_angle')}\n" if idea.get("creative_angle") else "")
+                    + (f"Konteks tren/topik terkini (jadikan nyawa cerita fiksi sinematik): {idea.get('trend_inspiration')}\n" if idea.get('trend_inspiration') else "")
+                    + (f"BLOKIR KONSEP SERUMPUN TERBARU (DILARANG mengulang gimmick/tema ini dalam bentuk apa pun): {blocked_motifs}\n" if blocked_motifs else "")
+                    + (f"Hindari meniru judul/cerita lama ini: {avoid_ctx}\n" if avoid_ctx else "")
+                    + "ANTI-FORMULA CERITA PASARAN: DILARANG menggunakan klise 'gedung arsip tua', 'brankas kakek', 'pusaran ungu di lapangan', 'rekan kerja pengkhianat membakar berkas', 'papan skor stadion/klasemen', atau 'angka melayang di atas kepala'. Jika judul menyebut salah satu elemen itu, tulis adegan dengan mekanik, lokasi, dan resolusi yang benar-benar baru — jangan menyalin urutan cerita lama!\n"
+                    + (f"Topik custom user: {idea.get('custom_topic')}\n" if idea.get("is_custom") else "")
+                    + "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
+                    + "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
+                    + "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya di adegan awal/tengah).\n"
+                    + "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
+                    + "- 'main_objective', 'central_mystery', & 4 langkah 'plot_progression' (Setup -> Clue/Hambatan -> Aksi Menuju Objektif -> Klimaks & Jawaban).\n"
+                    + "ATURAN CERITA (WAJIB DIPATUHI):\n"
+                    + "- Kata kunci judul dan premis WAJIB muncul dan ditepati di dalam VO cerita.\n"
+                    + "- Peta Tempo ('pacing_map') & Highlight ('highlight_map') + Peta Suara ('voice_cast' & 'vo_segments' maks 3 suara, dialog <= 40% durasi) WAJIB diisi lengkap.\n"
+                    + "- Setiap informasi WAJIB jelas dari mana tokoh mengetahuinya (sumber info terlihat/terdengar, jangan tahu tiba-tiba).\n"
+                    + "- Tokoh bernama harus punya fungsi nyata; kalau tidak berfungsi, hapus.\n"
+                    + "- Hubungan penting dikenalkan paling lambat Adegan 4 — DILARANG memunculkan fakta/relasi kunci dadakan di akhir!\n"
+                    + "- Hook (Adegan 1) pendek, memancing tanya, TANPA membocorkan rahasia akhir.\n"
+                    + "- VO tidak mengulang detail yang sudah cukup ditunjukkan visual.\n"
+                    + "- Emosi ditunjukkan lewat pilihan atau tindakan spesifik (bukan sekadar menyebut kata emosi).\n"
+                    + "- Akhiri dengan bukti nyata, gambar bermakna, atau pertanyaan CTA yang lahir dari cerita.\n"
+                    + "ATURAN PRODUKSI & VOICEOVER:\n"
+                    + (
+                        "1. Sudut Pandang NARATOR ORANG KETIGA ('nyeritain seseorang'): sebut nama tokoh + kata ganti 'ia'/'dia'/'mereka' (DILARANG pakai 'gue'/'lu'/'aku').\n"
+                        if is_narrator
+                        else "1. Sudut Pandang POV ORANG PERTAMA ('gue', 'lu'): santai-cepat ala cerita pendek lisan.\n"
+                    )
+                    + "2. KEDALAMAN VO, KONOTASI & INTONASI (§3-§7): Tulis kalimat lisan berjiwa dengan KATA KERJA SPESIFIK, minimal 1 detail indra/adegan (suara, suhu, bau, tekstur), ritme panjang-pendek bervariasi (JANGAN 3 kalimat berturut-turut sama panjang!), label emosi hanya di dialog (bukan narasi), dan sisipkan `[jeda 0.45s]`/`...` sebelum kejutan. Gunakan 12 EMOSI BAKU (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`): target ~60% `netral`, ~40% beremosi tajam; Hook intensity >= 0.7, Klimaks intensity tertinggi + `pause_before_ms` 650, Penutup `pause_before_ms` 420. Pecah ke 2 segmen jika emosi berubah dalam satu adegan.\n"
+                    + "3. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !). Total 180-220 kata.\n"
+                    "4. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN — TIDAK wajib bervariasi atau memakai semua jenis.\n"
+                    "5. Two-shot HANYA boleh dipakai jika ada DUA subjek dalam adegan itu.\n"
+                    "6. SINKRONISASI GERAK <-> VO PER KETUKAN & DELAY: Setiap `[CUE ...]` wajib berisi aksi spesifik dan kalimat utuh (minimal 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Jika ada rangkaian gerakan berurutan dalam satu adegan (misal: bangun -> merapikan jaket -> melambaikan tangan -> berlari), sisipkan penanda jeda eksplisit `[jeda 0.35s]` / `[jeda 0.45s]` atau elipsis `...` di VO tiap pergantian gerakan!\n"
+                    "7. Lengkapi 'acting_beats' 1-to-1 MENGIKUTI JUMLAH GERAKAN DI VO (bukan dipukul rata 2 beat; boleh 2, 3, atau 4 gerak!), wajib mencantumkan rentang detik bicara + durasi HOLD/DELAY visual yang sama persis dengan jeda VO (contoh: 'Gerak 1 (0.0s–1.8s): Merapikan jaket [+HOLD/DELAY VO 0.35s]'). Lengkapi juga 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', 'mood_preset', dan lock 'character_sheet'.\n"
+                    "8. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu — JANGAN bawa detail cerita atau adegan lain! Sertakan character sheet + pose 15-25 deg 3/4 + shot/lens/angle + roughness (0.85/0.75/0.35) + key/rim light % + 2:1/4:1 shadows + depth fog + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
+                    "Kembalikan HANYA JSON valid (strict ASCII):\n"
+                    "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\"...\","
+                    "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. Klimaks & Jawaban: ...\"]},"
+                    "\"pacing_map\":[{\"scene_id\":1,\"tempo\":\"fast\",\"est_sec\":7.5,\"emotion\":\"penasaran\",\"focus\":\"anomali pembuka\"}],"
+                    "\"highlight_map\":{\"emotion_curve\":\"Penasaran -> curiga -> tegang -> kejut -> lega\",\"story_highlight\":\"Adegan 9 — ...\",\"scene_highlights\":[\"Adegan 1 — ...\",\"Adegan 9 — ...\"],\"spotlights\":[\"Adegan 2 — ... (payoff: Adegan 9)\"]},"
+                    "\"voice_cast\":{\"narator\":{\"gender\":\"male\",\"age\":\"young\",\"tone\":\"ekspresif\"}},"
+                    "\"vo_segments\":[{\"scene_id\":1,\"scene\":1,\"speaker\":\"narator\",\"text\":\"...\",\"emotion\":\"penasaran\",\"intensity\":0.8,\"intonation\":\"naik di akhir\",\"emphasis\":[\"kata_aneh\"],\"pause_before_ms\":0,\"pause_after_ms\":600,\"rate\":\"+5%\",\"pitch\":\"+3Hz\"}],"
+                    "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
+                    "\"voiceover\":\"Kalimat [CUE 1: EXPR: SUSPICIOUS, lirik ke pintu] lanjutan [CUE 2: EXPR: SHOCK, tersentak].\","
+                    "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
+                    "\"camera_shot\":\"...\",\"camera_angle\":\"...\",\"camera_lens\":\"...\",\"camera_motion\":\"...\",\"env_specs\":\"...\",\"lighting_specs\":\"...\",\"shadow_specs\":\"...\",\"lighting_props_env\":\"...\","
+                    "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.60] ...\"],\"transition_cut\":\"Hard Cut\",\"visual_prompt\":\"...\"}]}"
+                )
 
             def _validate_fresh_script(data: dict) -> list:
                 return _validate_ai_script_payload(
@@ -3007,15 +3157,14 @@ class ScriptwriterAgent:
                 validate_fn=_validate_fresh_script,
             )
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
-                mood_key = self._resolve_mood_preset("", niche, str(ai_res.get("mood_preset", "")).strip())
+                mood_key = self._resolve_mood_preset(fb_env_pick, niche, str(ai_res.get("mood_preset", "")).strip())
                 char_sheet = str(ai_res.get("character_sheet") or rot_char["character_sheet"]).strip()
                 if len(char_sheet.split(",")) < 3:
                     char_sheet = rot_char["character_sheet"]
-                scenes = self._format_ai_scenes(ai_res["scenes"][:14], char_sheet, style_desc, mood_key=mood_key)
+                scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, char_sheet, fb_env_pick, style_desc, mood_key=mood_key)
                 final_title = str(ai_res.get("title") or title).strip()
                 # Turunkan Premis dari VO final (Temuan 5), bukan sekadar salin input LLM
                 derived_premise = derive_premise_from_vo(scenes, title=final_title, fallback=premise)
-                ai_bp = ai_res.get("story_blueprint") if isinstance(ai_res.get("story_blueprint"), dict) else {}
                 blueprint = _build_story_blueprint(
                     scenes,
                     final_title,
@@ -3226,6 +3375,7 @@ class ScriptwriterAgent:
         _next_part_word = {2: "dua", 3: "tiga", 4: "empat", 5: "lima", 6: "enam", 7: "tujuh", 8: "delapan"}.get(part_num + 1, str(part_num + 1))
 
         if allow_ai:
+            is_compact = self.llm.uses_compact_json()
             if is_full_arc:
                 arc_instruction = (
                     f"Buat naskah SERIAL PANJANG UTUH berdurasi 1:30 - 1:50 (tepat 12-13 adegan, masing-masing 14-18 kata) untuk '{title}' dengan tujuan & klimaks akhir tuntas!"
@@ -3242,48 +3392,64 @@ class ScriptwriterAgent:
                     "PART KLIMAKS TERAKHIR: Fokus menuntaskan seluruh misteri, objektif utama, dan semua kejanggalan dari Part 1 sampai sekarang secara memuaskan — TIDAK perlu melempar kejanggalan menggantung baru."
                     if is_climax_part
                     else (
-                        "WAJIB KEJANGGALAN PEMBEKAS KESAN DI SEGMEN TERAKHIR VIDEO: Selain hook, objektif, dan inti masalah, "
-                        "setiap Part non-klimaks WAJIB menutup SEGMEN/ADEGAN TERAKHIR VIDEO (VO + visual adegan terakhir) dengan 1 KEJANGGALAN SPESIFIK YANG MEMBEKAS DAN PERTANYAAN MEMANCING RASA PENASARAN "
-                        f"(misalnya kontradiksi tanggal/foto mustahil, benda yang tak seharusnya mengenali tokoh, atau fakta ganjil yang membuat penonton bertanya-tanya 'kok bisa?!'), lalu ditutup dengan ajakan 'Lanjut Part {_next_part_word}?'."
+                        "WAJIB KEJANGGALAN PEMBEKAS KESAN DI SEGMEN TERAKHIR VIDEO: Setiap Part non-klimaks WAJIB menutup adegan terakhir dengan 1 KEJANGGALAN SPESIFIK YANG MEMBEKAS DAN PERTANYAAN MEMANCING RASA PENASARAN, lalu ditutup ajakan 'Lanjut Part "
+                        + _next_part_word + "?'."
                     )
                 )
                 arc_instruction = (
-                    f"Buat NASKAH SERIAL PART {part_num}/{total_parts} berdurasi tepat 1:20 sampai 1:50 (11-13 adegan, 12-18 kata/adegan, total 180-220 kata).\n"
+                    f"Buat NASKAH SERIAL PART {part_num}/{total_parts} berdurasi 1:20-1:50 (tepat 12 adegan, total WAJIB 185-215 kata VO bersih).\n"
                     f"{continuity}\n"
                     f"{ending_rule}"
                 )
 
-            prompt = (
-                f"{arc_instruction}\n"
-                f"Judul Serial: {title} ({niche})\n"
-                f"Story Bible Karakter Tetap (KUNCI PERSIS di setiap prompt adegan; varian outfit boleh hanya jika adegan menuntut & rambut+aksesoris tetap): {char_bible}\n\n"
-                "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
-                "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
-                "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya).\n"
-                + ("" if is_climax_part else "- 'lingering_anomaly': 1 kejanggalan membekas yang menghantui penonton menuju Part berikutnya.\n")
-                + "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
-                "- 'main_objective', 'central_mystery', & 4 langkah 'plot_progression'.\n"
-                "ATURAN CERITA & PRODUKSI:\n"
-                "- Setiap informasi wajib jelas dari mana tokoh mengetahuinya; tokoh bernama harus punya fungsi; hubungan penting dikenalkan paling lambat Adegan 4.\n"
-                "- Hook pendek memancing tanya tanpa membocorkan rahasia akhir; VO tidak mengulang detail visual; emosi ditunjukkan lewat pilihan/tindakan spesifik.\n"
-                "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !). Terapkan aturan KONOTASI & EKSPRESI VO (§3-§7): kata kerja spesifik + minimal 1 detail indra/adegan, ritme panjang-pendek bervariasi, ~60% `netral` / ~40% beremosi dari 12 emosi baku (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`), Hook intensity >=0.7, Klimaks intensity tertinggi + `pause_before_ms` 650, dan lengkapi `vo_segments` lengkap (`emotion`, `intensity`, `intonation`, `emphasis`, `pause_before_ms`, `pause_after_ms`, `rate`, `pitch`).\n"
-                "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Untuk adegan berisi rangkaian gerakan berurutan, sisipkan `[jeda 0.35s]` / elipsis di antara gerak VO dan buat `acting_beats` 1-to-1 per gerakan beserta `+ HOLD/DELAY` menyamai jeda VO.\n"
-                "3. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu (jangan bawa detail cerita/adegan lain), lengkap dengan 5 Lapisan TERUKUR: 'acting_beats', 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
-                + ("4. Adegan TERAKHIR menutup konflik utama dengan bukti nyata & resolusi klimaks yang memuaskan.\n" if is_climax_part else f"4. Adegan TERAKHIR (VO & visual) WAJIB mengungkap kejanggalan pembekas disertai pertanyaan memancing penasaran kelanjutannya lalu ditutup 'Lanjut Part {_next_part_word}?', dengan ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black.\n")
-                + "Kembalikan HANYA JSON object valid:\n"
-                "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
-                "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]}," + ("" if is_climax_part else "\"lingering_anomaly\":\"...\",") + "\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. " + ("Klimaks & Resolusi Tuntas" if is_climax_part else "Klimaks, Kejanggalan & Cliffhanger") + ": ...\"]},"
-                "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
-                "\"pacing_map\":[{\"scene_id\":1,\"tempo\":\"fast\",\"est_sec\":7.5,\"emotion\":\"penasaran\",\"focus\":\"hook pembuka\"}],"
-                "\"highlight_map\":{\"emotion_curve\":\"Penasaran -> netral -> tegang -> kaget -> penasaran\",\"story_highlight\":\"Adegan 10 — ...\",\"scene_highlights\":[\"Adegan 1 — ...\",\"Adegan 10 — ...\"],\"spotlights\":[\"Adegan 2 — ... (payoff: Adegan 10)\"]},"
-                "\"voice_cast\":{\"narator\":{\"gender\":\"male\",\"age\":\"young\",\"tone\":\"ekspresif\"}},"
-                "\"vo_segments\":[{\"scene_id\":1,\"scene\":1,\"speaker\":\"narator\",\"text\":\"...\",\"emotion\":\"penasaran\",\"intensity\":0.8,\"intonation\":\"naik di akhir\",\"emphasis\":[\"kata_kunci\"],\"pause_before_ms\":0,\"pause_after_ms\":600,\"rate\":\"+5%\",\"pitch\":\"+3Hz\"}],"
-                "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
-                "\"voiceover\":\"... [CUE 1: EXPR: SHOCK, ...] ... [CUE 2: EXPR: PANIC, ...].\","
-                "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
-                "\"camera_shot\":\"...\",\"camera_angle\":\"...\",\"camera_lens\":\"...\",\"camera_motion\":\"...\",\"env_specs\":\"...\",\"lighting_specs\":\"...\",\"shadow_specs\":\"...\",\"lighting_props_env\":\"...\","
-                "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.65] ...\"],\"transition_cut\":\"Hard Cut\",\"visual_prompt\":\"...\"}]}"
-            )
+            if is_compact:
+                prompt = (
+                    f"{arc_instruction}\n"
+                    f"Judul Serial: {title} ({niche})\n"
+                    f"Karakter Tetap: {char_bible}\n"
+                    "Aturan Ketat:\n"
+                    "1. POV 'gue', 100% Bahasa Indonesia lisan alami (nol singkatan chat/typo/kata asing aneh). Setiap info wajib jelas sumbernya.\n"
+                    "2. Terapkan konotasi & 12 emosi baku (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`), variasi kalimat panjang-pendek, `[jeda 0.45s]` sebelum kejutan.\n"
+                    + ("3. Adegan terakhir menuntaskan konflik dengan bukti nyata." if is_climax_part else f"3. Adegan terakhir WAJIB kejanggalan pembekas + pertanyaan penasaran + ditutup 'Lanjut Part {_next_part_word}?'.\n")
+                    + "4. `pose_en`, `shot`, `loc_en` wajib 100% BAHASA INGGRIS pendek khusus adegan itu.\n"
+                    "Kembalikan JSON ringkas (<1250 token output) persis struktur ini:\n"
+                    "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
+                    "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
+                    "\"blueprint\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\",\"objective\":\"...\",\"mystery\":\"...\",\"secret\":\"...\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"],\"anomaly\":\"...\"},"
+                    "\"scenes\":[{\"id\":1,\"vo\":\"14-18 kata\",\"pose_en\":\"8-12 English words\",\"shot\":\"tight close-up\",\"loc_en\":\"5-8 English words\",\"emo\":\"penasaran\",\"tempo\":\"fast\",\"spk\":\"narator\",\"emp\":[\"kata\"]}]}"
+                )
+            else:
+                prompt = (
+                    f"{arc_instruction}\n"
+                    f"Judul Serial: {title} ({niche})\n"
+                    f"Story Bible Karakter Tetap (KUNCI PERSIS di setiap prompt adegan; varian outfit boleh hanya jika adegan menuntut & rambut+aksesoris tetap): {char_bible}\n\n"
+                    "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
+                    "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
+                    "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya).\n"
+                    + ("" if is_climax_part else "- 'lingering_anomaly': 1 kejanggalan membekas yang menghantui penonton menuju Part berikutnya.\n")
+                    + "- 'scene_causal_chain': rantai sebab-akibat tiap adegan (Adegan 1 -> 2 -> ...).\n"
+                    "- 'main_objective', 'central_mystery', & 4 langkah 'plot_progression'.\n"
+                    "ATURAN CERITA & PRODUKSI:\n"
+                    "- Setiap informasi wajib jelas dari mana tokoh mengetahuinya; tokoh bernama harus punya fungsi; hubungan penting dikenalkan paling lambat Adegan 4.\n"
+                    "- Hook pendek memancing tanya tanpa membocorkan rahasia akhir; VO tidak mengulang detail visual; emosi ditunjukkan lewat pilihan/tindakan spesifik.\n"
+                    "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !). Terapkan aturan KONOTASI & EKSPRESI VO (§3-§7): kata kerja spesifik + minimal 1 detail indra/adegan, ritme panjang-pendek bervariasi, ~60% `netral` / ~40% beremosi dari 12 emosi baku (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`), Hook intensity >=0.7, Klimaks intensity tertinggi + `pause_before_ms` 650, dan lengkapi `vo_segments` lengkap (`emotion`, `intensity`, `intonation`, `emphasis`, `pause_before_ms`, `pause_after_ms`, `rate`, `pitch`).\n"
+                    "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Untuk adegan berisi rangkaian gerakan berurutan, sisipkan `[jeda 0.35s]` / elipsis di antara gerak VO dan buat `acting_beats` 1-to-1 per gerakan beserta `+ HOLD/DELAY` menyamai jeda VO.\n"
+                    "3. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu (jangan bawa detail cerita/adegan lain), lengkap dengan 5 Lapisan TERUKUR: 'acting_beats', 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
+                    + ("4. Adegan TERAKHIR menutup konflik utama dengan bukti nyata & resolusi klimaks yang memuaskan.\n" if is_climax_part else f"4. Adegan TERAKHIR (VO & visual) WAJIB mengungkap kejanggalan pembekas disertai pertanyaan memancing penasaran kelanjutannya lalu ditutup 'Lanjut Part {_next_part_word}?', dengan ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black.\n")
+                    + "Kembalikan HANYA JSON object valid:\n"
+                    "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
+                    "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]}," + ("" if is_climax_part else "\"lingering_anomaly\":\"...\",") + "\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. " + ("Klimaks & Resolusi Tuntas" if is_climax_part else "Klimaks, Kejanggalan & Cliffhanger") + ": ...\"]},"
+                    "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
+                    "\"pacing_map\":[{\"scene_id\":1,\"tempo\":\"fast\",\"est_sec\":7.5,\"emotion\":\"penasaran\",\"focus\":\"hook pembuka\"}],"
+                    "\"highlight_map\":{\"emotion_curve\":\"Penasaran -> netral -> tegang -> kaget -> penasaran\",\"story_highlight\":\"Adegan 10 — ...\",\"scene_highlights\":[\"Adegan 1 — ...\",\"Adegan 10 — ...\"],\"spotlights\":[\"Adegan 2 — ... (payoff: Adegan 10)\"]},"
+                    "\"voice_cast\":{\"narator\":{\"gender\":\"male\",\"age\":\"young\",\"tone\":\"ekspresif\"}},"
+                    "\"vo_segments\":[{\"scene_id\":1,\"scene\":1,\"speaker\":\"narator\",\"text\":\"...\",\"emotion\":\"penasaran\",\"intensity\":0.8,\"intonation\":\"naik di akhir\",\"emphasis\":[\"kata_kunci\"],\"pause_before_ms\":0,\"pause_after_ms\":600,\"rate\":\"+5%\",\"pitch\":\"+3Hz\"}],"
+                    "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
+                    "\"voiceover\":\"... [CUE 1: EXPR: SHOCK, ...] ... [CUE 2: EXPR: PANIC, ...].\","
+                    "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
+                    "\"camera_shot\":\"...\",\"camera_angle\":\"...\",\"camera_lens\":\"...\",\"camera_motion\":\"...\",\"env_specs\":\"...\",\"lighting_specs\":\"...\",\"shadow_specs\":\"...\",\"lighting_props_env\":\"...\","
+                    "\"sfx_beats\":[\"[rel:0.15] ...\",\"[rel:0.65] ...\"],\"transition_cut\":\"Hard Cut\",\"visual_prompt\":\"...\"}]}"
+                )
             def _validate_series_ai(data: dict) -> list:
                 return _validate_ai_script_payload(
                     data,
@@ -3311,13 +3477,13 @@ class ScriptwriterAgent:
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
                 mood_key = self._resolve_mood_preset("school_aura", niche, str(ai_res.get("mood_preset", "")).strip())
                 ep_title = str(ai_res.get("episode_title") or f"Part {part_num}").strip()
-                lead_char = char_bible.split(";")[0].strip() or "protagonist"
-                scenes = self._format_ai_scenes(ai_res["scenes"][:15], lead_char, style_desc, mood_key=mood_key)
+                raw_lead_ai = char_bible.split(";")[0].strip() or "protagonist"
+                lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_ai, flags=re.IGNORECASE).strip()
+                scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, lead_char, "school_aura", style_desc, mood_key=mood_key)
                 if (not is_climax_part) and scenes and not re.search(r"\blanjut\s+(?:ke\s+)?part\b", scenes[-1].get("voiceover", "").lower()):
                     scenes[-1]["voiceover"] = scenes[-1]["voiceover"].rstrip() + f" Lanjut Part {_next_part_word}?"
                 full_title = f"{title} — {ep_title}" if is_full_arc else f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
                 final_premise = derive_premise_from_vo(scenes, title=title, fallback=str(ai_res.get("premise") or ep_title))
-                ai_bp = ai_res.get("story_blueprint") if isinstance(ai_res.get("story_blueprint"), dict) else {}
                 ai_anomaly = "" if is_climax_part else str(ai_bp.get("lingering_anomaly") or ai_res.get("lingering_anomaly") or ai_res.get("open_loop") or "").strip()
                 blueprint = _build_story_blueprint(
                     scenes,

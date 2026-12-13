@@ -1053,7 +1053,8 @@ class ScriptQAAgent:
     def review_and_polish(self, script_data: dict, allow_ai: bool = True) -> dict:
         """Audit 4 Hard Gate (minimal skor 85/100) + auto-rewrite maks 2 kali + pembersihan TTS sebelum voiceover."""
         working = self._apply_tts_cleaning(script_data)
-        run_llm = allow_ai and (working.get("source") == "AI")
+        is_compact = self.llm.uses_compact_json()
+        run_llm = allow_ai and (working.get("source") == "AI") and (not is_compact)
         report = self.evaluate(working, run_llm_audit=run_llm)
 
         title = working.get("title", "Naskah")
@@ -1072,7 +1073,7 @@ class ScriptQAAgent:
         is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
 
         needs_ai_polish = (not report["passed"]) or (working.get("source") == "AI" and report["score"] < 92)
-        if needs_ai_polish and allow_ai and working.get("source") != "Fallback":
+        if needs_ai_polish and allow_ai and working.get("source") != "Fallback" and (not is_compact):
             for rewrite_idx in range(1, MAX_QA_REWRITES + 1):
                 issues_str = "; ".join(report["issues"][:6])
                 print(
@@ -1212,6 +1213,9 @@ class ScriptQAAgent:
                 "rasio 9:16 vertikal dengan pencahayaan sinematik dinamis."
             )
 
-        final_report = self.evaluate(working, run_llm_audit=(allow_ai and working.get("source") == "AI"))
+        final_report = self.evaluate(
+            working,
+            run_llm_audit=(allow_ai and working.get("source") == "AI" and (not is_compact)),
+        )
         working["qa_report"] = final_report
         return working

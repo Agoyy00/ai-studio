@@ -16,6 +16,10 @@ _TITLE_STOP_WORDS = {
     "full", "story", "versi", "kisah", "cerita", "malah", "cuma", "jadi",
     "hanya", "tidak", "nggak", "bakal", "satu", "dua", "tiga", "kota", "malam",
     "dunia", "hidup", "sendiri", "diri", "rahasia", "misteri", "aneh",
+    "lalu", "kali", "hari", "kata", "suara", "pintu", "kamar", "rumah",
+    "baru", "lama", "pagi", "siang", "sore", "tengah", "awal", "akhir",
+    "balik", "tanpa", "hampir", "sempat", "ketika", "sebelum", "sesudah",
+    "pernah", "ingin", "mau", "butuh", "harus", "seluruh", "banyak", "sedikit",
 }
 
 # Rumpun konsep cerita: mencegah judul berbeda berputar di tema/objek/gimmick yang sama
@@ -64,13 +68,20 @@ def normalize_topic_tokens(text: str) -> set:
     return {w for w in words if len(w) > 2 and w not in _TITLE_STOP_WORDS}
 
 
+_WEAK_CLUSTER_WORDS = {
+    "kota", "malam", "kepala", "jam", "waktu", "ulang", "berhenti", "mundur",
+    "besok", "kemarin", "detik", "menit", "edit", "chat", "hewan", "lantai",
+    "hotel", "orang", "angka", "minus", "status", "bayangan",
+}
+
+
 def extract_concept_motifs(text: str) -> set:
     words = set(re.findall(r"[a-z0-9]+", str(text or "").lower()))
     matched = set()
     for cluster_name, keywords in CONCEPT_CLUSTERS.items():
         hits = words & keywords
-        # Cocok jika mengenai kata kunci spesifik kuat (>=2 kata atau kata inti unik)
-        if len(hits) >= 2 or (len(hits) == 1 and next(iter(hits)) not in {"kota", "malam", "kepala", "jam", "waktu"}):
+        # Cocok hanya bila >=2 kata kunci rumpun atau >=1 kata kunci spesifik (bukan kata umum)
+        if len(hits) >= 2 or (len(hits) == 1 and next(iter(hits)) not in _WEAK_CLUSTER_WORDS):
             matched.add(cluster_name)
     return matched
 
@@ -1177,7 +1188,10 @@ class HistoryManager:
         is_series: bool = False,
         as_of_date: str = None,
     ) -> tuple:
-        tokens = [t for t in re.findall(r"[A-Za-z]+", str(name or "")) if t.lower() not in {"pak", "bu", "mbah", "tuan", "sang"}]
+        tokens = [
+            t for t in re.findall(r"[A-Za-z]+", str(name or ""))
+            if t.lower() not in {"pak", "bu", "mbah", "tuan", "sang", "oma", "haji", "mr", "the"}
+        ]
         if not tokens:
             return False, ""
         key = tokens[0].lower()
@@ -1191,6 +1205,10 @@ class HistoryManager:
             return True, f"nama '{tokens[0]}' sudah dipakai di serial '{meta.get('series_title')}'"
         if is_series and meta.get("is_series"):
             return True, f"nama '{tokens[0]}' sudah terdaftar di serial lain ('{meta.get('series_title')}')"
+        # 12 tokoh roster standalone diatur rotasinya lewat aturan 3 video terakhir & >=4 sumbu beda (bukan blokir 60 hari)
+        roster_keys = {_norm_char_name(c["name"]) for c in CHARACTER_ROSTER}
+        if (not is_series) and (not meta.get("is_series")) and key in roster_keys:
+            return False, ""
         ref_d = date.fromisoformat(as_of_date) if as_of_date else date.today()
         try:
             prev_d = date.fromisoformat(str(meta.get("last_used", "")))

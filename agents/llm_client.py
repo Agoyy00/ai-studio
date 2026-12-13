@@ -231,6 +231,10 @@ class LLMClient:
     def __init__(self):
         self._last_pollinations_ts = 0.0
 
+    def uses_compact_json(self) -> bool:
+        """Saat memakai Pollinations gratis (GEMINI_API_KEY kosong), batasi JSON output <1500 token."""
+        return not bool(os.getenv("GEMINI_API_KEY", "").strip())
+
     def get_sampling_params(self, task: str = "scriptwriter", temperature: float = None, top_p: float = None) -> tuple:
         if task == "script_qa":
             default_t, default_p = LLM_TEMP_QA, LLM_TOP_P_QA
@@ -290,40 +294,54 @@ class LLMClient:
 
     def _call_pollinations_once(self, prompt: str, system_role: str, temperature: float, top_p: float):
         for model_name in POLLINATIONS_PRIORITY_MODELS:
-            if self._last_pollinations_ts > 0:
-                elapsed = time.time() - self._last_pollinations_ts
-                wait_needed = LLM_COOLDOWN_SECONDS - elapsed
-                if wait_needed > 1:
-                    print(f"   ⏳ Menjaga jeda kuota gratis LLM ({int(wait_needed)}s)...", flush=True)
-                    time.sleep(wait_needed)
+            for rate_try in range(2):
+                if self._last_pollinations_ts > 0:
+                    elapsed = time.time() - self._last_pollinations_ts
+                    wait_needed = LLM_COOLDOWN_SECONDS - elapsed
+                    if wait_needed > 1:
+                        print(f"   ⏳ Menjaga jeda kuota gratis LLM ({int(wait_needed)}s)...", flush=True)
+                        time.sleep(wait_needed + 1.0)
 
-            self._last_pollinations_ts = time.time()
-            try:
-                payload = {
-                    "messages": [
-                        {"role": "system", "content": system_role},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "model": model_name,
-                    "temperature": temperature,
-                    "top_p": top_p,
-                    "jsonMode": True,
-                }
-                res = requests.post("https://text.pollinations.ai/", json=payload, timeout=70)
-                if res.status_code == 200 and len(res.text) > 50:
-                    parsed = self.extract_json(res.text)
-                    if parsed:
-                        return parsed
-                elif res.status_code in (402, 429):
-                    wait_sec = LLM_COOLDOWN_SECONDS
-                    match = re.search(r"Retry after (\d+)s", res.text)
-                    if match:
-                        wait_sec = int(match.group(1)) + 3
-                    print(f"   ⏳ Cooldown LLM '{model_name}' {wait_sec}s...", flush=True)
-                    time.sleep(wait_sec)
-            except Exception as e:
-                print(f"   ⚠️ Pollinations '{model_name}' error: {e}", flush=True)
-                time.sleep(3)
+                self._last_pollinations_ts = time.time()
+                try:
+                    payload = {
+                        "messages": [
+                            {"role": "system", "content": system_role},
+                            {"role": "user", "content": prompt},
+                        ],
+                        "model": model_name,
+                        "temperature": temperature,
+                        "top_p": top_p,
+                        "jsonMode": True,
+                    }
+                    res = requests.post("https://text.pollinations.ai/", json=payload, timeout=75)
+                    if res.status_code == 200 and len(res.text) > 50:
+                        parsed = self.extract_json(res.text)
+                        if parsed:
+                            return parsed
+                        print(
+                            f"   ⚠️ Pollinations '{model_name}' JSON tidak valid/terpotong (len={len(res.text)}): {res.text[:140]}",
+                            flush=True,
+                        )
+                        break
+                    elif res.status_code in (402, 429):
+                        wait_sec = LLM_COOLDOWN_SECONDS
+                        match = re.search(r"Retry after (\d+)s", res.text)
+                        if match:
+                            wait_sec = int(match.group(1)) + 3
+                        print(f"   ⏳ Cooldown LLM '{model_name}' {wait_sec}s...", flush=True)
+                        time.sleep(wait_sec)
+                        continue
+                    else:
+                        print(
+                            f"   ⚠️ Pollinations '{model_name}' HTTP {res.status_code}: {res.text[:180]}",
+                            flush=True,
+                        )
+                        break
+                except Exception as e:
+                    print(f"   ⚠️ Pollinations '{model_name}' error: {e}", flush=True)
+                    time.sleep(3)
+                    break
         return None
 
     def call_json(
