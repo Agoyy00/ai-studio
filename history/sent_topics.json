@@ -42,7 +42,10 @@
     "proc_narrator_third_7",
     "arsitektur_lorong_lipat",
     "proc_narrator_third_2",
-    "season_4_lift_ke_lantai_yang_belum_di_part_3"
+    "season_4_lift_ke_lantai_yang_belum_di_part_3",
+    "skor_kejujuran",
+    "proc_narrator_third_8",
+    "season_4_lift_ke_lantai_yang_belum_di_part_4"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -86,7 +89,9 @@
     "Kosan Lantai yang Tumbuh ke Samping",
     "Teknisi Menara Pemancar Gunung yang Menerima Siaran Suara Masa Lalu",
     "Kamar Kosan Baru yang Jendelanya Menghadap Tahun Delapan Puluh",
-    "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A"
+    "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
+    "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
+    "Kurator Lelang Koper Tak Bertuan di Gudang Bandara"
   ],
   "fingerprints": [
     {
@@ -125,6 +130,51 @@
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
       "is_series": true,
       "date": "2026-12-13",
+      "fingerprint": {
+        "setting": "lift",
+        "trigger": "umum",
+        "key_figure": "penjaga",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "ruang_server",
+        "beat_signature": "d2dfe20996"
+      }
+    },
+    {
+      "title": "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
+      "idea_id": "skor_kejujuran",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "angka_kepala",
+        "key_figure": "rekan",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "4ef3ddfb59"
+      }
+    },
+    {
+      "title": "Kurator Lelang Koper Tak Bertuan di Gudang Bandara",
+      "idea_id": "proc_narrator_third_8",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "a6e5fa058b"
+      }
+    },
+    {
+      "title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
+      "idea_id": "season_4_lift_ke_lantai_yang_belum_di_part_4",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-14",
       "fingerprint": {
         "setting": "lift",
         "trigger": "umum",
@@ -183,7 +233,55 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Lina, 20yo Indonesian young woman, sleek brown ponytail, tailored cream jacket",
+      "visual_fingerprint": {
+        "name": "oma lina",
+        "age_group": "tua",
+        "hair": "rambut putih keriting pendek",
+        "outfit": "blus motif bunga pastel, celana bahan abu",
+        "accessory": "tas rajut krem di lengan",
+        "physique": "kecil lincah, mata tajam berbinar",
+        "personality_voice": "female|cerewet, ingatannya tajam soal masa lalu|cewek tua, lincah"
+      }
+    },
+    {
+      "title": "Kurator Lelang Koper Tak Bertuan di Gudang Bandara",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "tari",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-14",
+      "character_sheet": "Nara, 19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap",
+      "visual_fingerprint": {
+        "name": "nara",
+        "age_group": "remaja",
+        "hair": "wavy_tied",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
-  "last_sent_wib": "2026-12-13"
+  "last_sent_wib": "2026-12-14"
 }

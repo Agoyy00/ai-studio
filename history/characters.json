@@ -104,51 +104,61 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
+      "series_title": "Kurator Lelang Koper Tak Bertuan di Gudang Bandara",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-13"
+      "last_used": "2026-12-14"
     },
     "nara": {
       "name": "Nara",
       "first_name": "Nara",
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
-      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "series_title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
       "role": "19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-13"
+      "last_used": "2026-12-14"
     },
     "observant": {
       "name": "observant",
       "first_name": "observant",
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
-      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "series_title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
       "role": "stubborn, and quietly funny. Ally: Bimo, 20, a lanky night receptionist with round glasses, a mint-green cardigan, and a pocket notebook",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-13"
+      "last_used": "2026-12-14"
     },
     "nervous": {
       "name": "nervous but resourceful",
       "first_name": "nervous",
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
-      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "series_title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
       "role": "he remembers details others forget. Villain: The Architect, an ageless presence visible only in polished metal and elevator-camera glitches, wearing a pristine ivory suit with a blank mirrored face",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-13"
+      "last_used": "2026-12-14"
     },
     "patient": {
       "name": "patient",
       "first_name": "patient",
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
-      "series_title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
+      "series_title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
       "role": "persuasive, and able to revise the building’s layout—and its residents’ memories.",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-13"
+      "last_used": "2026-12-14"
+    },
+    "lina": {
+      "name": "Lina",
+      "first_name": "Lina",
+      "series_id": "",
+      "series_title": "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
+      "role": "20yo Indonesian young woman, sleek brown ponytail, tailored cream jacket",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-14"
     }
   },
   "series_casts": {
