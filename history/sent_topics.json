@@ -54,7 +54,10 @@
     "season_4_lift_ke_lantai_yang_belum_di_part_6",
     "baca_pikiran_hewan",
     "proc_narrator_third_4",
-    "season_5_peta_yang_menolak_jalan_pula_part_1"
+    "season_5_peta_yang_menolak_jalan_pula_part_1",
+    "ai_pov_first_dinding_kos_gue_menelan_bu",
+    "proc_narrator_third_3",
+    "season_5_peta_yang_menolak_jalan_pula_part_2"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -106,7 +109,9 @@
     "Resep yang Mengunyah Rahasia Keluarga",
     "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua",
     "Setelah Kesetrum, Gue Bisa Denger Pikiran Kucing & Anjing",
-    "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik"
+    "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik",
+    "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
+    "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit"
   ],
   "fingerprints": [
     {
@@ -332,6 +337,51 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "umum",
         "beat_signature": "80b6db2dd7"
+      }
+    },
+    {
+      "title": "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
+      "idea_id": "ai_pov_first_dinding_kos_gue_menelan_bu",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "paket_usia",
+        "key_figure": "keluarga_intim",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "7e33af4f4e"
+      }
+    },
+    {
+      "title": "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit",
+      "idea_id": "proc_narrator_third_3",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "4557efdc32"
+      }
+    },
+    {
+      "title": "[SERIES Part 2/6] Peta yang Menolak Jalan Pulang: Jejak Terhapus di Balik Lokasi Terlarang",
+      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_2",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "penjaga",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "ruang_server",
+        "beat_signature": "d2dfe20996"
       }
     }
   ],
@@ -562,6 +612,54 @@
     },
     {
       "title": "[SERIES Part 1/6] Peta yang Menolak Jalan Pulang: Awal Kejanggalan & Rahasia Dunia Baru",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-14",
+      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
+      "visual_fingerprint": {
+        "name": "jalu",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Galih, 19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
+      "visual_fingerprint": {
+        "name": "galih",
+        "age_group": "remaja",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
+      }
+    },
+    {
+      "title": "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Fajar, 17-year-old Indonesian high school boy, neat short buzzcut hair, olive army-green hoodie, oversized black digital wristwatch, stiff upright nervous posture",
+      "visual_fingerprint": {
+        "name": "haris",
+        "age_group": "remaja",
+        "hair": "rambut cepak rapi hitam",
+        "outfit": "hoodie hijau army",
+        "accessory": "jam tangan digital besar",
+        "physique": "tegak kaku, wajah serius",
+        "personality_voice": "male|disiplin, kaku, gampang gugup kalau rencana berantakan|cowok remaja, agak tegang"
+      }
+    },
+    {
+      "title": "[SERIES Part 2/6] Peta yang Menolak Jalan Pulang: Jejak Terhapus di Balik Lokasi Terlarang",
       "series_id": "season_5_peta_yang_menolak_jalan_pula",
       "is_series": true,
       "date": "2026-12-14",
