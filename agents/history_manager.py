@@ -20,6 +20,10 @@ _TITLE_STOP_WORDS = {
     "baru", "lama", "pagi", "siang", "sore", "tengah", "awal", "akhir",
     "balik", "tanpa", "hampir", "sempat", "ketika", "sebelum", "sesudah",
     "pernah", "ingin", "mau", "butuh", "harus", "seluruh", "banyak", "sedikit",
+    "akan", "gagal", "membuat", "pertama", "sebagai", "tak", "terakhir",
+    "ada", "berubah", "keluar", "menjadi", "ruang", "mulai", "bunyi",
+    "kecil", "besar", "tempat", "bagian", "benda", "tahu", "melihat",
+    "mendengar", "menemukan", "memberi", "mengambil",
 }
 
 # Rumpun konsep cerita: mencegah judul berbeda berputar di tema/objek/gimmick yang sama

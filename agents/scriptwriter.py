@@ -2591,21 +2591,22 @@ class ScriptwriterAgent:
         raw_scenes = (ai_res.get("scenes") or [])[:15]
         # Normalisasi story_blueprint dari key 'story_blueprint' atau 'blueprint' ringkas
         raw_bp = ai_res.get("story_blueprint") if isinstance(ai_res.get("story_blueprint"), dict) else {}
-        mini_bp = ai_res.get("blueprint") if isinstance(ai_res.get("blueprint"), dict) else {}
+        mini_bp = ai_res.get("blueprint") or ai_res.get("bp")
+        mini_bp = mini_bp if isinstance(mini_bp, dict) else {}
         if not raw_bp and mini_bp:
             raw_bp = {
-                "main_objective": mini_bp.get("objective", ""),
-                "central_mystery": mini_bp.get("mystery", ""),
+                "main_objective": mini_bp.get("objective") or mini_bp.get("obj") or "",
+                "central_mystery": mini_bp.get("mystery") or mini_bp.get("mys") or "",
                 "protagonist_profile": {
                     "want": mini_bp.get("want", ""),
                     "fear": mini_bp.get("fear", ""),
                     "stakes": mini_bp.get("stakes", ""),
                 },
                 "ending_secret": {
-                    "secret": mini_bp.get("secret", ""),
+                    "secret": mini_bp.get("secret") or mini_bp.get("sec") or "",
                     "planted_clues": mini_bp.get("clues") or [],
                 },
-                "lingering_anomaly": mini_bp.get("anomaly", ""),
+                "lingering_anomaly": mini_bp.get("anomaly") or mini_bp.get("anom") or "",
                 "plot_progression": mini_bp.get("plot_progression") or [],
                 "scene_causal_chain": mini_bp.get("causal_chain") or [],
             }
@@ -2635,7 +2636,7 @@ class ScriptwriterAgent:
                 continue
             sid = int(item.get("scene_id") or item.get("id") or idx)
             vo_raw = str(item.get("vo_cues") or item.get("voiceover") or item.get("vo") or "").strip()
-            pose_en = str(item.get("pose_en") or "holding tense three-quarter expressive stance responding to cue").strip()
+            pose_en = str(item.get("pose_en") or item.get("pose") or "holding tense three-quarter expressive stance responding to cue").strip()
             # Bersihkan karakter non-ASCII / kata Indonesia agar visual_prompt tetap 100% English
             pose_en = re.sub(r"[^\x20-\x7E]", " ", pose_en).strip()
             shot = str(item.get("shot") or item.get("camera_shot") or _CAMERA_SHOT_CYCLE[(idx - 1) % len(_CAMERA_SHOT_CYCLE)]).strip()
@@ -2647,7 +2648,7 @@ class ScriptwriterAgent:
                         if _shot_family_key(alt_shot) != prev1_fam:
                             shot = alt_shot
                             break
-            loc_en = re.sub(r"[^\x20-\x7E]", " ", str(item.get("loc_en") or "")).strip()
+            loc_en = re.sub(r"[^\x20-\x7E]", " ", str(item.get("loc_en") or item.get("loc") or "")).strip()
             scene_tex = f"{loc_en}, {base_tex}" if loc_en else base_tex
 
             director = _build_director_layers(
@@ -3055,21 +3056,18 @@ class ScriptwriterAgent:
             )
             if is_compact:
                 prompt = (
-                    f"Buat 1 naskah short movie 1:25-1:45 (tepat 12 adegan, total WAJIB 185-215 kata VO bersih, rata-rata 15-18 kata/adegan) untuk YouTube Shorts.\n"
+                    f"Buat 1 naskah short movie 1:25-1:45 (tepat 12 adegan, total WAJIB 180-210 kata VO bersih, rata-rata 15-17 kata/adegan).\n"
                     f"Judul & Premis: {title} ({niche}) — {premise}\n"
-                    f"Tokoh Wajib (kunci persis): {rot_char['character_sheet']} (DILARANG pakai Nadia/Raka/Bimo/{recent_char_names or '-'}).\n"
-                    + (f"BLOKIR tema lama ini: {blocked_motifs}\n" if blocked_motifs else "")
-                    + (f"Konteks tren: {idea.get('trend_inspiration')}\n" if idea.get("trend_inspiration") else "")
-                    + f"Aturan Ketat:\n"
-                    f"1. {pov_rule} 100% Bahasa Indonesia alami (nol singkatan chat/kata asing aneh/klise gedung arsip/pusaran ungu/skor kepala).\n"
-                    "2. Kata kunci judul & premis WAJIB muncul di VO; tiap info jelas sumbernya; relasi inti dikenalkan <= Adegan 4; akhir tuntas + pertanyaan memancing komen.\n"
-                    "3. Konotasi & Ekspresi VO: kata kerja spesifik + minimal 1 detail indra/adegan, variasi panjang-pendek kalimat, sisipkan [jeda 0.45s] sebelum fakta kejutan. Gunakan 12 emosi baku (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`) — ~60% netral & ~40% tajam.\n"
-                    "4. `pose_en`, `shot`, `loc_en` wajib 100% BAHASA INGGRIS pendek khusus adegan itu (NO kata Indonesia).\n"
-                    "Kembalikan JSON ringkas (<1250 token output) persis struktur ini:\n"
-                    "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\",\"character_sheet\":\""
-                    + rot_char["character_sheet"].replace('"', "'")
-                    + "\",\"blueprint\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\",\"objective\":\"...\",\"mystery\":\"...\",\"secret\":\"...\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},"
-                    "\"scenes\":[{\"id\":1,\"vo\":\"14-18 kata\",\"pose_en\":\"8-12 English words\",\"shot\":\"tight close-up\",\"loc_en\":\"5-8 English words\",\"emo\":\"penasaran\",\"tempo\":\"fast\",\"spk\":\"narator\",\"emp\":[\"kata\"]}]}"
+                    f"Tokoh: {rot_char['name']} (DILARANG Nadia/Raka/Bimo/{recent_char_names or '-'}).\n"
+                    + (f"BLOKIR tema lama: {blocked_motifs}\n" if blocked_motifs else "")
+                    + f"Aturan:\n"
+                    f"1. {pov_rule} 100% Bahasa Indonesia alami (nol singkatan/typo/kata asing/klise gedung arsip/pusaran ungu).\n"
+                    "2. Kata kunci judul & premis wajib muncul di VO; tiap info jelas sumbernya; akhir tuntas + pertanyaan komen.\n"
+                    "3. Konotasi & Ekspresi VO: kata kerja spesifik + detail indra, variasi kalimat panjang-pendek, ~60% netral / ~40% emosi (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`).\n"
+                    "4. `pose` (4-7 kata) & `loc` (3-5 kata) WAJIB BAHASA INGGRIS murni khusus adegan itu.\n"
+                    "Kembalikan JSON super-padat (<1000 output tokens):\n"
+                    "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"bp\":{\"want\":\"<=6 kata\",\"fear\":\"<=6 kata\",\"stakes\":\"<=6 kata\",\"obj\":\"<=8 kata\",\"mys\":\"<=8 kata\",\"sec\":\"<=8 kata\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},"
+                    "\"scenes\":[{\"id\":1,\"vo\":\"15-17 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\"}]}"
                 )
             else:
                 char_directive = (
@@ -3405,18 +3403,15 @@ class ScriptwriterAgent:
             if is_compact:
                 prompt = (
                     f"{arc_instruction}\n"
-                    f"Judul Serial: {title} ({niche})\n"
-                    f"Karakter Tetap: {char_bible}\n"
-                    "Aturan Ketat:\n"
-                    "1. POV 'gue', 100% Bahasa Indonesia lisan alami (nol singkatan chat/typo/kata asing aneh). Setiap info wajib jelas sumbernya.\n"
-                    "2. Terapkan konotasi & 12 emosi baku (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`), variasi kalimat panjang-pendek, `[jeda 0.45s]` sebelum kejutan.\n"
-                    + ("3. Adegan terakhir menuntaskan konflik dengan bukti nyata." if is_climax_part else f"3. Adegan terakhir WAJIB kejanggalan pembekas + pertanyaan penasaran + ditutup 'Lanjut Part {_next_part_word}?'.\n")
-                    + "4. `pose_en`, `shot`, `loc_en` wajib 100% BAHASA INGGRIS pendek khusus adegan itu.\n"
-                    "Kembalikan JSON ringkas (<1250 token output) persis struktur ini:\n"
-                    "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
-                    "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
-                    "\"blueprint\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\",\"objective\":\"...\",\"mystery\":\"...\",\"secret\":\"...\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"],\"anomaly\":\"...\"},"
-                    "\"scenes\":[{\"id\":1,\"vo\":\"14-18 kata\",\"pose_en\":\"8-12 English words\",\"shot\":\"tight close-up\",\"loc_en\":\"5-8 English words\",\"emo\":\"penasaran\",\"tempo\":\"fast\",\"spk\":\"narator\",\"emp\":[\"kata\"]}]}"
+                    f"Judul Serial: {title} ({niche}) | Tokoh: {char_bible[:140]}\n"
+                    "Aturan:\n"
+                    "1. POV 'gue', 100% Bahasa Indonesia alami (nol singkatan/typo/kata asing). Kata kunci judul Serial wajib muncul di VO & tiap info jelas sumbernya.\n"
+                    "2. Variasi kalimat panjang-pendek & 12 emosi baku (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`), `[jeda 0.45s]` sebelum kejutan.\n"
+                    + ("3. Adegan terakhir menuntaskan konflik dengan bukti nyata." if is_climax_part else f"3. Adegan terakhir WAJIB kejanggalan pembekas + pertanyaan + ditutup 'Lanjut Part {_next_part_word}?'.\n")
+                    + "4. `pose` (4-7 kata) & `loc` (3-5 kata) WAJIB BAHASA INGGRIS murni.\n"
+                    "Kembalikan JSON super-padat (<1000 output tokens):\n"
+                    "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=6 kata\",\"fear\":\"<=6 kata\",\"stakes\":\"<=6 kata\",\"obj\":\"<=8 kata\",\"mys\":\"<=8 kata\",\"sec\":\"<=8 kata\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"],\"anomaly\":\"<=10 kata\"},"
+                    "\"scenes\":[{\"id\":1,\"vo\":\"15-17 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\"}]}"
                 )
             else:
                 prompt = (
@@ -3477,6 +3472,8 @@ class ScriptwriterAgent:
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
                 mood_key = self._resolve_mood_preset("school_aura", niche, str(ai_res.get("mood_preset", "")).strip())
                 ep_title = str(ai_res.get("episode_title") or f"Part {part_num}").strip()
+                if ep_title.lower().startswith(title.lower() + ":"):
+                    ep_title = ep_title[len(title) + 1 :].strip() or f"Part {part_num}"
                 raw_lead_ai = char_bible.split(";")[0].strip() or "protagonist"
                 lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_ai, flags=re.IGNORECASE).strip()
                 scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, lead_char, "school_aura", style_desc, mood_key=mood_key)

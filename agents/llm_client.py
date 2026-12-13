@@ -186,24 +186,37 @@ def sanitize_script_payload(payload: dict) -> list:
                 issues.extend(f"story_blueprint.step{s_i}: {x}" for x in find_text_glitches(sv, expected_lang="id"))
             bp["plot_progression"] = cleaned_steps
 
+    if isinstance(payload, dict) and payload.get("episode_title"):
+        ep_val = normalize_clean_text(str(payload["episode_title"]))
+        payload["episode_title"] = ep_val
+        issues.extend(f"episode_title: {x}" for x in find_text_glitches(ep_val, expected_lang="id"))
+
     if isinstance(payload.get("scenes"), list):
         for idx, sc in enumerate(payload["scenes"], start=1):
             if not isinstance(sc, dict):
                 issues.append(f"scene {idx} bukan dict")
                 continue
-            raw_vo = normalize_clean_text(str(sc.get("vo_cues") or sc.get("voiceover", "")))
+            raw_vo = normalize_clean_text(str(sc.get("vo_cues") or sc.get("voiceover") or sc.get("vo") or ""))
             vp = normalize_clean_text(str(sc.get("visual_prompt", "")))
             clean_vo = normalize_clean_text(re.sub(r"\s+([.,!?;:])", r"\1", re.sub(r"\[.*?\]", " ", raw_vo)))
-            sc["voiceover"] = clean_vo
+            if clean_vo:
+                sc["voiceover"] = clean_vo
             if sc.get("vo_cues") or "[" in raw_vo:
                 sc["vo_cues"] = raw_vo
-            sc["visual_prompt"] = vp
+            if vp:
+                sc["visual_prompt"] = vp
 
             # Cek non-ASCII di raw_vo beserta tagnya, namun cek kebocoran kata asing hanya pada dialog bersih
             raw_ascii_errs = [x for x in find_text_glitches(raw_vo, expected_lang="none") if "non-ASCII" in x]
             issues.extend(f"scene {idx} VO cue: {x}" for x in raw_ascii_errs)
             issues.extend(f"scene {idx} VO: {x}" for x in find_text_glitches(clean_vo, expected_lang="id"))
-            issues.extend(f"scene {idx} prompt: {x}" for x in find_text_glitches(vp, expected_lang="en"))
+            if vp:
+                issues.extend(f"scene {idx} prompt: {x}" for x in find_text_glitches(vp, expected_lang="en"))
+            for compact_en_k in ("pose", "pose_en", "loc", "loc_en"):
+                if sc.get(compact_en_k):
+                    c_val = normalize_clean_text(str(sc[compact_en_k]))
+                    sc[compact_en_k] = c_val
+                    issues.extend(f"scene {idx} {compact_en_k}: {x}" for x in find_text_glitches(c_val, expected_lang="en"))
 
             for extra_k in (
                 "camera_shot",
@@ -293,6 +306,7 @@ class LLMClient:
         return None
 
     def _call_pollinations_once(self, prompt: str, system_role: str, temperature: float, top_p: float):
+        active_prompt = prompt
         for model_name in POLLINATIONS_PRIORITY_MODELS:
             for rate_try in range(2):
                 if self._last_pollinations_ts > 0:
@@ -307,7 +321,7 @@ class LLMClient:
                     payload = {
                         "messages": [
                             {"role": "system", "content": system_role},
-                            {"role": "user", "content": prompt},
+                            {"role": "user", "content": active_prompt},
                         ],
                         "model": model_name,
                         "temperature": temperature,
@@ -323,6 +337,9 @@ class LLMClient:
                             f"   ⚠️ Pollinations '{model_name}' JSON tidak valid/terpotong (len={len(res.text)}): {res.text[:140]}",
                             flush=True,
                         )
+                        if rate_try == 0:
+                            active_prompt += "\nRINGKASKAN: JSON terlalu panjang/terpotong. Tulis field sepadat mungkin agar <900 output token!"
+                            continue
                         break
                     elif res.status_code in (402, 429):
                         wait_sec = LLM_COOLDOWN_SECONDS
@@ -332,6 +349,15 @@ class LLMClient:
                         print(f"   ⏳ Cooldown LLM '{model_name}' {wait_sec}s...", flush=True)
                         time.sleep(wait_sec)
                         continue
+                    elif res.status_code == 422 and "OUTPUT_TOO_LONG" in res.text:
+                        print(
+                            f"   ⚠️ Pollinations '{model_name}' HTTP 422 OUTPUT_TOO_LONG — retry mode super-ringkas...",
+                            flush=True,
+                        )
+                        if rate_try == 0:
+                            active_prompt += "\nCRITICAL: Previous output exceeded 1500 tokens! Keep every field ultra-short (<900 total JSON tokens): 1-phrase blueprint values, 4-5 word pose/loc, no extra commentary."
+                            continue
+                        break
                     else:
                         print(
                             f"   ⚠️ Pollinations '{model_name}' HTTP {res.status_code}: {res.text[:180]}",
