@@ -48,7 +48,10 @@
     "season_4_lift_ke_lantai_yang_belum_di_part_4",
     "ai_pov_first_gue_jadi_notaris_untuk_per",
     "proc_narrator_third_9",
-    "season_4_lift_ke_lantai_yang_belum_di_part_5"
+    "season_4_lift_ke_lantai_yang_belum_di_part_5",
+    "ai_pov_first_resep_yang_mengunyah_rahas",
+    "proc_narrator_third_10",
+    "season_4_lift_ke_lantai_yang_belum_di_part_6"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -96,7 +99,9 @@
     "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
     "Kurator Lelang Koper Tak Bertuan di Gudang Bandara",
     "Gue Jadi Notaris untuk Permintaan Maaf Kota",
-    "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi"
+    "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi",
+    "Resep yang Mengunyah Rahasia Keluarga",
+    "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua"
   ],
   "fingerprints": [
     {
@@ -233,6 +238,51 @@
         "climax_location": "ruang_server",
         "beat_signature": "d2dfe20996"
       }
+    },
+    {
+      "title": "Resep yang Mengunyah Rahasia Keluarga",
+      "idea_id": "ai_pov_first_resep_yang_mengunyah_rahas",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "4557efdc32"
+      }
+    },
+    {
+      "title": "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua",
+      "idea_id": "proc_narrator_third_10",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "resolusi",
+        "climax_location": "hutan_tanjakan",
+        "beat_signature": "d65635ab4d"
+      }
+    },
+    {
+      "title": "[SERIES Part 6/6] Lift ke Lantai yang Belum Dibangun: Klimaks Terakhir & Pembebasan Tuntas",
+      "idea_id": "season_4_lift_ke_lantai_yang_belum_di_part_6",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "lift",
+        "trigger": "umum",
+        "key_figure": "penjaga",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "ruang_server",
+        "beat_signature": "96659c7cd1"
+      }
     }
   ],
   "visual_fingerprints": [
@@ -366,6 +416,54 @@
     },
     {
       "title": "[SERIES Part 5/6] Lift ke Lantai yang Belum Dibangun: Kode Terkutuk & Retakan Kunci Utama",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-14",
+      "character_sheet": "Nara, 19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap",
+      "visual_fingerprint": {
+        "name": "nara",
+        "age_group": "remaja",
+        "hair": "wavy_tied",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "Resep yang Mengunyah Rahasia Keluarga",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Maya, 24-year-old Indonesian young woman, dyed blonde shoulder-length hair with bangs, cheerful casual pastel dress and white sneakers, small gold hoop earrings, lively bright expression",
+      "visual_fingerprint": {
+        "name": "maya",
+        "age_group": "pekerja_muda",
+        "hair": "rambut pirang cat sebahu dengan poni",
+        "outfit": "dress santai motif polos, sneakers putih",
+        "accessory": "anting hoop kecil emas",
+        "physique": "lincah ceria, senyum ekspresif",
+        "personality_voice": "female|ceria, impulsif|cewek muda, ceria cepat"
+      }
+    },
+    {
+      "title": "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Pak Haji Usman, 63-year-old dignified Indonesian elder man, crisp black velvet peci cap, neatly trimmed short white beard, clean white koko tunic and dark checkered sarong, carved wooden walking cane",
+      "visual_fingerprint": {
+        "name": "citra",
+        "age_group": "tua",
+        "hair": "peci hitam dan jenggot putih pendek",
+        "outfit": "baju koko putih bersih, sarung kotak gelap",
+        "accessory": "tongkat kayu berukir",
+        "physique": "kurus teguh, tatapan dalam",
+        "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
+      }
+    },
+    {
+      "title": "[SERIES Part 6/6] Lift ke Lantai yang Belum Dibangun: Klimaks Terakhir & Pembebasan Tuntas",
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
       "is_series": true,
       "date": "2026-12-14",

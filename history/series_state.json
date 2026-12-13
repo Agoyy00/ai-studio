@@ -1,29 +1,26 @@
 {
-  "catalog_index": 3,
-  "series_id": "season_4_lift_ke_lantai_yang_belum_di",
-  "title": "Lift ke Lantai yang Belum Dibangun",
-  "niche": "Serial misteri sci-fi thriller tentang teknisi lift magang yang menemukan tombol menuju lantai tersembunyi—dan penghuni gedung yang perlahan menghilang dari ingatan semua orang.",
-  "default_voice": "female_expressive",
-  "visual_style": "Stylized 2D animation with sharp geometric shapes, moody midnight-blue interiors, vivid amber elevator lights, expressive close-ups, and vertical compositions designed for mobile viewing. Use restrained motion and eerie silence during suspense, then fast cuts and bold color shifts at reveals.",
-  "character_bible": "Hero: Nara, 19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap; observant, stubborn, and quietly funny. Ally: Bimo, 20, a lanky night receptionist with round glasses, a mint-green cardigan, and a pocket notebook; nervous but resourceful, he remembers details others forget. Villain: The Architect, an ageless presence visible only in polished metal and elevator-camera glitches, wearing a pristine ivory suit with a blank mirrored face; patient, persuasive, and able to revise the building’s layout—and its residents’ memories.",
+  "catalog_index": 4,
+  "series_id": "season_5_peta_yang_menolak_jalan_pula",
+  "title": "Peta yang Menolak Jalan Pulang",
+  "niche": "Serial misteri sci-fi thriller tentang gang sempit yang berpindah setiap tengah malam.",
+  "default_voice": "male_energetic",
+  "visual_style": "Stylized 2D animation with sharp perspective shifts, luminous map lines, deep indigo shadows, and warm amber streetlights; fast visual reveals designed for vertical framing.",
+  "character_bible": "Hero: Jalu, 19, lean with wind-tossed black hair and a small scar on his chin; wears a teal courier jacket, fingerless gloves, and a patched messenger bag. Ally: Sefra, 20, compact and quick-witted, with copper curls shaved on one side; wears a yellow raincoat, dark cargo trousers, and a pocket compass she built herself. Villain: Odrin, appears 40, tall and immaculate, with silver eyes and a calm, unsettling smile; wears a charcoal street-surveyor uniform and carries a brass measuring wheel that can redraw the shifting lanes.",
   "total_planned_parts": 6,
-  "current_part": 6,
-  "story_summary": "[Part 1 - Sinyal Pertama di Jalur Terlarang]: Tokoh utama membongkar konspirasi orang terdekat setelah pesan peringatan darurat muncul di jalur sunyi di ruang kendali. | Kejanggalan berkesan: Pada layar arsip pengirim perintah rahasia, tercatat tanda tangan tokoh utama sendiri bertanggal sepuluh tahun sebelum hari ini.\n[Part 2 - Jejak Terhapus di Balik Arsip Kota]: Tokoh utama membongkar konspirasi orang terdekat setelah Di pojok layar log rahasia itu justru tercatat tanda ta di ruang kendali. | Kejanggalan berkesan: Pada layar arsip pengirim perintah rahasia, tercatat tanda tangan tokoh utama sendiri bertanggal sepuluh tahun sebelum hari ini.\n[Part 3 - Jebakan Ruang Gelap & Pilihan Berbahaya]: Melanjutkan detik tadi saat Di pojok layar log rahasia itu justru tercatat tanda ta... Begitu masuk pos pantau gelap, gue memindai rekaman kasus lift dan lantai dan melihat sendiri siapa penggeraknya! | Kejanggalan berkesan: Pada catatan pengirim misteri Lift ke Lantai yang Belum Dibangun, tercantum nama tokoh utama bertanggal sepuluh tahun sebelum hari ini.\n[Part 4 - Pengkhianatan di Balik Wajah Terdekat]: Melanjutkan detik tadi saat Di pojok layar catatan Lift ke Lantai yang Belum Dibang... Begitu masuk pos pantau gelap, gue memindai rekaman kasus lift dan lantai dan melihat sendiri siapa penggeraknya! | Kejanggalan berkesan: Pada catatan pengirim misteri Lift ke Lantai yang Belum Dibangun, tercantum nama tokoh utama bertanggal sepuluh tahun sebelum hari ini.\n[Part 5 - Kode Terkutuk & Retakan Kunci Utama]: Melanjutkan detik tadi saat Di pojok layar catatan Lift ke Lantai yang Belum Dibang... Begitu masuk pos pantau gelap, gue memindai rekaman kasus lift dan lantai dan melihat sendiri siapa penggeraknya! | Kejanggalan berkesan: Pada catatan pengirim misteri Lift ke Lantai yang Belum Dibangun, tercantum nama tokoh utama bertanggal sepuluh tahun sebelum hari ini.",
-  "open_loops": [
-    "Pada layar arsip pengirim perintah rahasia, tercatat tanda tangan tokoh utama sendiri bertanggal sepuluh tahun sebelum hari ini.",
-    "Mengapa tanda tangan tokoh utama sendiri tercantum sepuluh tahun silam?",
-    "Pada catatan pengirim misteri Lift ke Lantai yang Belum Dibangun, tercantum nama tokoh utama bertanggal sepuluh tahun sebelum hari ini.",
-    "Apa hubungan langsung tokoh utama dengan misteri lift dan lantai di balik Lift ke Lantai yang Belum Dibangun?"
-  ],
-  "last_cliffhanger": "Di pojok layar catatan Lift ke Lantai yang Belum Dibangun itu justru tertulis namaku bertanggal sepuluh tahun lalu—siapa sebenarnya yang merancang semua ini?! Lanjut Part enam?",
+  "current_part": 1,
+  "story_summary": "",
+  "open_loops": [],
+  "last_cliffhanger": "",
   "completed_series_ids": [
     "aura_nol_kronik",
     "kontrak_jam_tiga",
-    "aplikasi_pengubah_nasib"
+    "aplikasi_pengubah_nasib",
+    "season_4_lift_ke_lantai_yang_belum_di"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
     "Aturan Terlarang Asrama Jam 03.00 Pagi",
-    "Aplikasi Merah yang Bisa Ngedit Kenyataan"
+    "Aplikasi Merah yang Bisa Ngedit Kenyataan",
+    "Lift ke Lantai yang Belum Dibangun"
   ]
 }
