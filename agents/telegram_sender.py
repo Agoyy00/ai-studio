@@ -269,16 +269,24 @@ class TelegramSenderAgent:
             if isinstance(vo_segments, list) and vo_segments:
                 md_lines.extend([
                     "",
-                    "| Adegan | Pembicara | Emosi | Segmen Teks |",
-                    "| :---: | :--- | :--- | :--- |",
+                    "### Peta Ekspresi VO (Emosi, Intonasi & Penekanan)",
+                    "| Adegan | Pembicara | Emosi | Intensity | Intonasi | Kata Ditekan | Jeda & Prosodi | Segmen Teks |",
+                    "| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |",
                 ])
                 for seg in vo_segments:
                     if isinstance(seg, dict):
                         seg_txt = str(seg.get("text", "")).replace("|", "/")
                         seg_sid = seg.get("scene_id") or seg.get("scene") or "-"
                         seg_emo = seg.get("emotion", "-")
+                        seg_int = seg.get("intensity", "-")
+                        seg_inton = seg.get("intonation", "-")
+                        emp_list = seg.get("emphasis") or []
+                        emp_str = ", ".join(str(x) for x in emp_list) if isinstance(emp_list, list) else str(emp_list)
+                        pb_ms = seg.get("pause_before_ms", 0)
+                        pa_ms = seg.get("pause_after_ms", 0)
+                        pros_str = f"`{seg.get('rate', '+0%')}` / `{seg.get('pitch', '+0Hz')}` (jeda `{pb_ms}->{pa_ms}ms`)"
                         md_lines.append(
-                            f"| {seg_sid} | `{seg.get('speaker', 'narator')}` | {seg_emo} | {seg_txt} |"
+                            f"| {seg_sid} | `{seg.get('speaker', 'narator')}` | `{seg_emo}` | `{seg_int}` | {seg_inton} | {emp_str or '-'} | {pros_str} | {seg_txt} |"
                         )
 
         sync_full_lines = []

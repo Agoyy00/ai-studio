@@ -22,7 +22,14 @@ from agents.history_manager import (
     validate_character_rotation,
 )
 from agents.llm_client import LLMClient
-from agents.voiceover import _segment_scene_text, apply_planned_sync_timeline, strip_speech_markers
+from agents.voiceover import (
+    VO_EMOTION_RECIPES,
+    _segment_scene_text,
+    apply_planned_sync_timeline,
+    compute_segment_prosody,
+    normalize_vo_intonation,
+    strip_speech_markers,
+)
 
 
 _ENV_MEASURED_PROFILES = {
@@ -1843,6 +1850,32 @@ def _validate_ai_script_payload(
                 unknown = [sp for sp in speakers if sp not in cast_keys]
                 if unknown:
                     errs.append(f"speaker di luar voice_cast: {unknown}")
+            # Cek emosi & emphasis segmen VO (§8 ekspresi-intonasi-vo)
+            for seg in vsegs:
+                if not isinstance(seg, dict):
+                    continue
+                em = str(seg.get("emotion", "")).strip().lower()
+                if em and em not in VO_EMOTION_RECIPES and em not in {"narration", "dialogue", "curiga", "panik", "terkejut", "reflektif"}:
+                    errs.append(f"emosi VO '{em}' tidak ada di 12 emosi baku (§3)")
+                    break
+                emp = seg.get("emphasis")
+                if emp is not None and (not isinstance(emp, list) or len(emp) == 0):
+                    errs.append("segmen VO wajib menyertakan 'emphasis' 1-3 kata penting")
+                    break
+
+        # Cek ritme panjang kalimat (§6.4): larang 3+ kalimat berurutan dengan panjang kata nyaris identik di AI
+        sent_lens = [
+            len(s.strip().split())
+            for s in re.split(r"[.!?]+", " ".join(vo_list))
+            if s.strip()
+        ]
+        if len(sent_lens) >= 6:
+            flat_runs = sum(
+                1 for idx_l in range(len(sent_lens) - 2)
+                if max(sent_lens[idx_l:idx_l + 3]) - min(sent_lens[idx_l:idx_l + 3]) <= 1
+            )
+            if flat_runs >= 3:
+                errs.append("ritme panjang kalimat terlalu seragam (buat kontras kalimat panjang dan pendek sesuai §6.4)")
 
         # 6. Validasi rotasi tokoh & karakter terlarang (§5 & §7 perluasan-character-video)
         cs_val = str(data.get("character_sheet") or "").strip()
@@ -1857,6 +1890,151 @@ def _validate_ai_script_payload(
                 errs.extend(rot_issues[:2])
 
     return errs
+
+
+_EMOTION_SYNONYM_MAP = {
+    "curiga": "waspada",
+    "hati-hati": "waspada",
+    "panik": "tegang",
+    "genting": "tegang",
+    "terkejut": "kaget",
+    "kejut": "kaget",
+    "shock": "kaget",
+    "reflektif": "lega",
+    "narration": "netral",
+    "dialogue": "netral",
+    "hangat": "haru",
+    "lucu": "ceria",
+    "kocak": "ceria",
+}
+
+_EMPHASIS_STOPWORDS = {
+    "yang", "dan", "di", "ke", "dari", "pada", "untuk", "dengan", "atau", "juga",
+    "ini", "itu", "nya", "gue", "aku", "kamu", "lu", "dia", "ia", "mereka", "kita",
+    "kami", "saat", "ketika", "pas", "waktu", "karena", "sebab", "lalu", "terus",
+    "tapi", "namun", "padahal", "agar", "biar", "supaya", "kalau", "bila", "sudah",
+    "udah", "telah", "masih", "lagi", "bisa", "harus", "wajib", "adalah", "saja",
+    "cuma", "hanya", "jadi", "akan", "bakal", "tak", "tidak", "nggak",
+}
+
+
+def _normalize_std_emotion(raw_emo: str, fallback: str = "netral") -> str:
+    low = str(raw_emo or "").strip().lower()
+    if low in VO_EMOTION_RECIPES:
+        return low
+    if low in _EMOTION_SYNONYM_MAP:
+        return _EMOTION_SYNONYM_MAP[low]
+    return fallback if fallback in VO_EMOTION_RECIPES else "netral"
+
+
+def _classify_vo_emotion(
+    vo_text: str,
+    scene_idx: int,
+    total_scenes: int,
+    tone: str = "",
+    mood_key: str = "misteri_malam",
+    is_peak: bool = False,
+) -> str:
+    """Pilih 1 emosi baku (§3) sesuai kurva emosi & proporsi 60% netral-hangat / 40% beremosi tajam."""
+    low = str(vo_text or "").lower()
+    is_last = scene_idx >= total_scenes - 1
+
+    if scene_idx == 0:
+        if any(k in low for k in ("tiba-tiba", "mendadak", "minus", "mati", "terkejut", "melotot", "bom", "meledak")):
+            return "kaget"
+        return "penasaran"
+
+    if is_peak:
+        if any(k in low for k in ("menangis", "peluk", "ayah", "ibu", "adik", "rindu", "maaf", "terima kasih", "pulang", "haru", "senyum")):
+            return "haru"
+        if any(k in low for k in ("sirna", "selamat", "tuntas", "tenang", "lega", "terkabul", "berhasil")):
+            return "lega"
+        return "kaget"
+
+    if is_last:
+        if "?" in low:
+            return "penasaran"
+        if any(k in low for k in ("menangis", "haru", "kenangan", "rindu", "maaf", "ayah", "ibu")):
+            return "haru"
+        return "lega"
+
+    if tone in _EMOTION_SYNONYM_MAP and tone != "narration":
+        mapped = _EMOTION_SYNONYM_MAP[tone]
+        if mapped != "netral":
+            return mapped
+
+    if any(k in low for k in ("ejek", "tertawa sinis", "remeh", "bodoh", "picik", "sombong")):
+        return "sinis"
+    if any(k in low for k in ("ternyata", "gila", "terungkap", "tak percaya", "anehnya", "barusan", "mustahil")) and ("!" in low or scene_idx >= 3):
+        return "kaget"
+    if any(k in low for k in ("menangis", "rindu", "air mata", "gemetar haru", "tersenyum lega", "hati")):
+        return "haru"
+    if any(k in low for k in ("meninggal", "hilang", "tiada", "duka", "kesepian", "sedih")):
+        return "sedih"
+    if any(k in low for k in ("lari", "pacu", "kunci", "darurat", "berpacu", "detik", "menit terakhir", "serang", "hajar", "panik")):
+        return "tegang"
+    if any(k in low for k in ("membeku", "merinding", "mengancam", "mencekam", "gelap", "mengintip", "wajah pucat", "darah")):
+        return "takut" if scene_idx >= 4 else "waspada"
+    if any(k in low for k in ("marah", "bentak", "geram", "menggertak", "balas")):
+        return "marah"
+    if mood_key == "siang_komedi" and any(k in low for k in ("kocak", "kocheng", "lucu", "ketawa", "senyum", "sosis", "hore", "ajaib")):
+        return "ceria"
+    if tone == "suspense" and scene_idx in (2, 4, 6):
+        return "waspada"
+    if any(k in low for k in ("curiga", "menguji", "aneh", "ganjil", "berbunyi klik")):
+        return "waspada" if scene_idx % 2 == 0 else "penasaran"
+    # Mayoritas segmen jembatan tetap netral-hangat agar kontras klimaks menonjol (§1.5)
+    return "netral"
+
+
+def _extract_vo_emphasis(text: str, max_items: int = 3) -> list:
+    """Pilih 1-3 kata/frasa informasi hidup (bukan kata sambung) untuk ditekan."""
+    clean = strip_speech_markers(text)
+    words = re.findall(r"[A-Za-z0-9'-]+", clean)
+    candidates = []
+    for i, w in enumerate(words):
+        wl = w.lower().strip("'-")
+        if len(wl) <= 3 or wl in _EMPHASIS_STOPWORDS:
+            continue
+        score = len(wl)
+        if w[0].isupper() and i > 0:
+            score += 4
+        if any(k in wl for k in ("nol", "minus", "delapan", "sepuluh", "kaget", "kilat", "amplop", "jendela", "darurat", "rahasia", "nyawa", "waktu", "surat", "kunci")):
+            score += 5
+        if i == len(words) - 1:
+            score += 3
+        candidates.append((score, i, w.strip("'-")))
+    candidates.sort(key=lambda x: (-x[0], x[1]))
+    chosen = []
+    seen_l = set()
+    for _, _, tok in candidates:
+        if tok.lower() not in seen_l:
+            seen_l.add(tok.lower())
+            chosen.append(tok)
+        if len(chosen) >= max_items:
+            break
+    if not chosen:
+        fallback_toks = [w for w in words if len(w) > 2][:2]
+        chosen = fallback_toks or ["momen ini"]
+    return chosen[:max_items]
+
+
+def _pick_segment_intonation(text: str, emotion: str, is_hook: bool, is_closing: bool, break_count: list) -> str:
+    txt = str(text or "").strip()
+    if ("—" in txt or "--" in txt) and emotion in ("kaget", "takut") and break_count[0] < 2:
+        break_count[0] += 1
+        return "patah di tengah"
+    if "?" in txt or is_hook or (is_closing and "?" in txt):
+        return "naik di akhir"
+    if emotion in ("sinis", "marah", "waspada"):
+        return "datar menekan"
+    if emotion in ("sedih", "haru", "lega"):
+        return "jatuh di akhir"
+    if emotion == "tegang":
+        return "naik di akhir"
+    if emotion == "kaget":
+        return "naik di akhir" if txt.endswith("!") else "jatuh di akhir"
+    return "naik-turun gelombang"
 
 
 def _build_pacing_and_highlights(
@@ -1943,15 +2121,20 @@ def _build_pacing_and_highlights(
                     tempo = alt
                     break
 
-        if not emotion:
-            emotion = {
-                "hook": "penasaran",
-                "suspense": "curiga",
-                "action": "panik",
-                "twist": "terkejut",
-                "emotional": "haru",
-                "closing": "reflektif",
-            }.get(tone, "waspada" if i > 1 else "penasaran")
+        if use_ai_p and str(emotion or "").strip():
+            emotion = _normalize_std_emotion(emotion, fallback="netral")
+        else:
+            emotion = _classify_vo_emotion(
+                vo_clean,
+                scene_idx=i,
+                total_scenes=n,
+                tone=tone,
+                mood_key=mood_key,
+                is_peak=(i == best_hl_idx),
+            )
+        # Jaga agar tidak ada >3 adegan berurutan ber-emosi identik (kecuali dengan perubahan intensity di vo_segments)
+        if i >= 2 and pacing_map[i - 1]["emotion"] == emotion and pacing_map[i - 2]["emotion"] == emotion and i != best_hl_idx:
+            emotion = "netral" if emotion != "netral" else "penasaran"
         if not focus:
             words_f = [w for w in vo_clean.split() if len(w) > 3]
             focus = " ".join(words_f[:4]) or f"adegan {sid}"
@@ -2018,6 +2201,194 @@ def _guess_speaker_profile(name: str, role_desc: str = "", default_voice: str = 
     }
 
 
+def _enrich_vo_segments(
+    raw_segs: list,
+    total_scenes: int,
+    pacing_map: list = None,
+    highlight_map: dict = None,
+    is_fallback: bool = False,
+) -> list:
+    """Lengkapi setiap segmen VO dengan 12 emosi baku (§3), intensity, intonasi (§4), emphasis, pause & prosodi aman (§5)."""
+    pm_by_sid = {int(p.get("scene_id", 0)): p for p in (pacing_map or []) if isinstance(p, dict)}
+    peak_sid = max(1, total_scenes - 2)
+    sh_val = (highlight_map or {}).get("story_highlight", "")
+    if isinstance(sh_val, dict) and sh_val.get("scene"):
+        peak_sid = int(sh_val["scene"])
+    elif isinstance(sh_val, str):
+        m_pk = re.search(r"adegan\s+(\d+)", sh_val, flags=re.IGNORECASE)
+        if m_pk:
+            peak_sid = int(m_pk.group(1))
+
+    # Pecah adegan non-fallback bila dalam 1 adegan ada emosi kontras (kalimat 1 tenang + kalimat 2 twist/kaget)
+    split_segs = []
+    if not is_fallback:
+        for seg in raw_segs:
+            txt = str(seg.get("text", "")).strip()
+            parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", txt) if p.strip()]
+            if len(parts) >= 2 and seg.get("emotion") is None:
+                second_low = parts[-1].lower()
+                if any(k in second_low for k in ("tiba-tiba", "ternyata", "mendadak", "gila")) or "?" in parts[-1]:
+                    first_txt = " ".join(parts[:-1])
+                    s1 = dict(seg, text=first_txt)
+                    s2 = dict(seg, text=parts[-1], _split_second=True)
+                    split_segs.extend([s1, s2])
+                    continue
+            split_segs.append(dict(seg))
+    else:
+        split_segs = [dict(s) for s in raw_segs]
+
+    n_segs = len(split_segs)
+    break_count = [0]
+    last_spk_prosody = {}
+    enriched = []
+    # Terakhir kali emosi berulang (untuk jaga perubahan intensity >= 0.2 per §3)
+    same_emo_streak = 0
+    prev_emo = None
+    peak_seen = False
+
+    for idx_s, seg in enumerate(split_segs):
+        sid = int(seg.get("scene_id") or seg.get("scene") or 1)
+        spk = str(seg.get("speaker") or "narator").strip() or "narator"
+        txt = strip_speech_markers(str(seg.get("text") or "").strip())
+        is_hook = sid == 1 and idx_s == 0
+        is_peak = sid == peak_sid
+        is_closing = sid >= total_scenes and idx_s == n_segs - 1
+
+        if is_fallback:
+            emo = "netral"
+            if is_hook:
+                base_inten = 0.72
+            elif is_peak:
+                base_inten = 0.90
+            elif is_closing:
+                base_inten = 0.62
+            else:
+                base_inten = 0.55 if idx_s % 2 == 1 else 0.30
+        else:
+            pm_emo = str((pm_by_sid.get(sid) or {}).get("emotion") or "")
+            raw_emo = seg.get("emotion")
+            if seg.get("_split_second"):
+                emo = _classify_vo_emotion(txt, sid - 1, total_scenes, is_peak=is_peak)
+            elif raw_emo and str(raw_emo).strip().lower() in VO_EMOTION_RECIPES:
+                emo = str(raw_emo).strip().lower()
+            elif raw_emo and str(raw_emo).strip().lower() not in ("narration", "dialogue"):
+                emo = _normalize_std_emotion(str(raw_emo), fallback=pm_emo or "netral")
+            else:
+                emo = _normalize_std_emotion(pm_emo, fallback=_classify_vo_emotion(txt, sid - 1, total_scenes, is_peak=is_peak))
+
+            # Jangan >3 segmen berturut-turut dengan emosi identik tanpa perbedaan intensity
+            if emo == prev_emo:
+                same_emo_streak += 1
+            else:
+                same_emo_streak = 1
+            if same_emo_streak >= 4 and not is_peak:
+                emo = "netral" if emo != "netral" else "penasaran"
+                same_emo_streak = 1
+
+            raw_inten = seg.get("intensity")
+            if raw_inten is not None:
+                base_inten = max(0.1, min(1.0, float(raw_inten)))
+            elif is_peak:
+                base_inten = 0.95
+            elif is_hook:
+                base_inten = 0.80
+            elif is_closing:
+                base_inten = 0.62
+            elif emo == "netral":
+                base_inten = 0.48 if (idx_s % 2 == 1 and same_emo_streak >= 2) else 0.28
+            elif emo in ("kaget", "tegang", "takut", "marah"):
+                base_inten = 0.76
+            elif emo in ("haru", "sedih"):
+                base_inten = 0.70
+            else:
+                base_inten = 0.58
+
+        # Jaga agar intensity klimaks selalu tertinggi di video (kecuali dipastikan >=0.95 & non-peak <=0.85)
+        if is_peak:
+            base_inten = max(0.92, base_inten)
+            peak_seen = True
+        else:
+            base_inten = min(0.86, base_inten)
+
+        # Pastikan jika emosi sama >= 3 berturut-turut tetap beda intensity >= 0.22
+        if enriched and emo == prev_emo and abs(base_inten - float(enriched[-1]["intensity"])) < 0.2 and same_emo_streak >= 3:
+            alt_i = round(base_inten - 0.25, 2) if base_inten >= 0.55 else round(base_inten + 0.25, 2)
+            base_inten = max(0.2, min(0.86 if not is_peak else 0.96, alt_i))
+
+        prev_emo = emo
+        inton = seg.get("intonation")
+        if inton:
+            inton = normalize_vo_intonation(str(inton))
+            if inton == "patah di tengah":
+                if break_count[0] >= 2:
+                    inton = "jatuh di akhir"
+                else:
+                    break_count[0] += 1
+        else:
+            inton = _pick_segment_intonation(txt, emo, is_hook, is_closing, break_count)
+
+        emp_raw = seg.get("emphasis")
+        if isinstance(emp_raw, list) and emp_raw:
+            emphasis = [str(w).strip() for w in emp_raw if str(w).strip()][:3]
+        else:
+            emphasis = _extract_vo_emphasis(txt, max_items=3)
+
+        p_before = int(seg.get("pause_before_ms") or 0)
+        p_after = int(seg.get("pause_after_ms") or 0)
+        if p_before <= 0:
+            if is_peak and not peak_seen:
+                p_before = 650
+            elif is_peak:
+                p_before = 650
+            elif is_closing and "?" in txt:
+                p_before = 420
+            elif idx_s > 0 and inton == "patah di tengah":
+                p_before = 350
+        if p_after <= 0:
+            if inton == "patah di tengah":
+                p_after = 600
+            elif is_hook:
+                p_after = 600
+            elif is_closing:
+                p_after = 450
+            else:
+                p_after = 380
+
+        # Pada klimaks, rate sedikit melambat -5..-8% bila emosi kaget/haru sesuai §7
+        exp_rate = seg.get("rate")
+        if exp_rate is None and is_peak and emo == "kaget":
+            exp_rate = "-6%"
+
+        spk_l = spk.lower()
+        prev_r, prev_p = last_spk_prosody.get(spk_l, (None, None))
+        rel_r, rel_p, _ = compute_segment_prosody(
+            emotion=emo,
+            intensity=base_inten,
+            intonation=inton,
+            explicit_rate=exp_rate,
+            explicit_pitch=seg.get("pitch"),
+            prev_rate=prev_r,
+            prev_pitch=prev_p,
+        )
+        last_spk_prosody[spk_l] = (rel_r, rel_p)
+
+        enriched.append({
+            "scene": sid,
+            "scene_id": sid,
+            "speaker": spk,
+            "text": txt,
+            "emotion": emo,
+            "intensity": round(float(base_inten), 2),
+            "intonation": inton,
+            "emphasis": emphasis,
+            "pause_before_ms": p_before,
+            "pause_after_ms": p_after,
+            "rate": f"{rel_r:+d}%",
+            "pitch": f"{rel_p:+d}Hz",
+        })
+    return enriched
+
+
 def _extract_voice_cast_and_segments(
     scenes: list,
     char_bible: str = "",
@@ -2027,8 +2398,10 @@ def _extract_voice_cast_and_segments(
     ai_segments: list = None,
     is_fallback: bool = False,
     locked_cast: dict = None,
+    pacing_map: list = None,
+    highlight_map: dict = None,
 ) -> tuple:
-    """Bangun Peta Suara (voice_cast <= 3 suara & vo_segments <= 40% dialog tokoh) — Storycraft 10B."""
+    """Bangun Peta Suara + Peta Ekspresi VO (voice_cast <= 3 suara, <= 40% dialog, 12 emosi §3)."""
     nar_gender = "female" if "female" in str(voice_preset).lower() else "male"
     base_cast = {"narator": {"gender": nar_gender, "age": "young", "tone": "narator utama sinematik"}}
     if isinstance(locked_cast, dict):
@@ -2042,11 +2415,13 @@ def _extract_voice_cast_and_segments(
                 "scene_id": int(sc.get("scene_id", i + 1)),
                 "speaker": "narator",
                 "text": strip_speech_markers(sc.get("voiceover", "")),
-                "emotion": str(sc.get("tone") or "narration"),
+                "emotion": "netral",
             }
             for i, sc in enumerate(scenes)
         ]
-        return base_cast, segs
+        return base_cast, _enrich_vo_segments(
+            segs, len(scenes), pacing_map=pacing_map, highlight_map=highlight_map, is_fallback=True
+        )
 
     bible_entries = extract_character_names_from_bible(char_bible or lead_char)
     bible_map = {}
@@ -2086,13 +2461,22 @@ def _extract_voice_cast_and_segments(
             if sp_key != "narator":
                 dlg_w += wc
             valid_segs.append({
-                "scene_id": int(s.get("scene_id", 1)),
+                "scene_id": int(s.get("scene_id") or s.get("scene") or 1),
                 "speaker": sp_key,
                 "text": txt,
-                "emotion": str(s.get("emotion") or "narration"),
+                "emotion": str(s.get("emotion") or "netral"),
+                "intensity": s.get("intensity"),
+                "intonation": s.get("intonation"),
+                "emphasis": s.get("emphasis"),
+                "pause_before_ms": s.get("pause_before_ms"),
+                "pause_after_ms": s.get("pause_after_ms"),
+                "rate": s.get("rate"),
+                "pitch": s.get("pitch"),
             })
         if valid_segs and len(cast_out) <= 3 and (tot_w == 0 or dlg_w / float(tot_w) <= 0.42):
-            return cast_out, valid_segs
+            return cast_out, _enrich_vo_segments(
+                valid_segs, len(scenes), pacing_map=pacing_map, highlight_map=highlight_map, is_fallback=False
+            )
 
     # Ekstraksi dialog petik kunci untuk Vault (khusus bila ada tokoh pendukung/antagonis di Character Bible)
     cast_out = dict(base_cast)
@@ -2105,7 +2489,6 @@ def _extract_voice_cast_and_segments(
     for i, sc in enumerate(scenes):
         sid = int(sc.get("scene_id", i + 1))
         vo = strip_speech_markers(sc.get("voiceover", ""))
-        tone = str(sc.get("tone") or "narration")
         # Deteksi kutipan ucapan karakter: ...: '...' atau '...'
         m = re.match(r"^(.*?)(?::\s*|\s+)'([^']{6,})'(.*)$", vo)
         assigned_speaker = None
@@ -2127,14 +2510,17 @@ def _extract_voice_cast_and_segments(
                 if assigned_speaker not in cast_out:
                     cast_out[assigned_speaker] = _guess_speaker_profile(assigned_speaker, role_for_sp)
                 if pre_txt:
-                    segs_out.append({"scene_id": sid, "speaker": "narator", "text": pre_txt.rstrip(":") + ".", "emotion": tone})
-                segs_out.append({"scene_id": sid, "speaker": assigned_speaker, "text": quote_txt, "emotion": "dialogue"})
+                    segs_out.append({"scene_id": sid, "speaker": "narator", "text": pre_txt.rstrip(":") + ".", "emotion": None})
+                dlg_emo = "sinis" if any(k in pre_low for k in ("ejek", "tertawa", "ancam", "dingin")) else ("haru" if "terima kasih" in quote_txt.lower() else "tegang")
+                segs_out.append({"scene_id": sid, "speaker": assigned_speaker, "text": quote_txt, "emotion": dlg_emo})
                 dlg_used += len(quote_txt.split())
                 if post_txt:
-                    segs_out.append({"scene_id": sid, "speaker": "narator", "text": post_txt.lstrip("!?. "), "emotion": tone})
+                    segs_out.append({"scene_id": sid, "speaker": "narator", "text": post_txt.lstrip("!?. "), "emotion": None})
                 continue
-        segs_out.append({"scene_id": sid, "speaker": "narator", "text": vo, "emotion": tone})
-    return cast_out, segs_out
+        segs_out.append({"scene_id": sid, "speaker": "narator", "text": vo, "emotion": None})
+    return cast_out, _enrich_vo_segments(
+        segs_out, len(scenes), pacing_map=pacing_map, highlight_map=highlight_map, is_fallback=False
+    )
 
 
 def _build_series_part1_setup_beats(
@@ -2464,6 +2850,8 @@ class ScriptwriterAgent:
             ai_segments=ai_d.get("vo_segments"),
             is_fallback=is_fallback,
             locked_cast=locked_cast,
+            pacing_map=pacing_map,
+            highlight_map=highlight_map,
         )
         synced["pacing_map"] = pacing_map
         synced["highlight_map"] = highlight_map
@@ -2471,6 +2859,14 @@ class ScriptwriterAgent:
         synced["vo_segments"] = vo_segments
         synced["recent_fingerprints"] = synced.get("recent_fingerprints") or []
         synced["recent_visual_fingerprints"] = synced.get("recent_visual_fingerprints") or []
+        # Resinkronisasi timeline & estimasi pacing_map setelah vo_segments lengkap agar 100% presisi
+        synced = apply_planned_sync_timeline(synced, voice_override=voice_preset)
+        n_sync_sc = len(synced.get("scenes") or [])
+        for pm_idx, pm_item in enumerate(synced.get("pacing_map") or []):
+            if pm_idx < n_sync_sc and isinstance(pm_item, dict):
+                sc_sync = synced["scenes"][pm_idx]
+                ip_val = float(sc_sync.get("inter_pause_after", 0.0) or 0.0) if pm_idx < n_sync_sc - 1 else 0.0
+                pm_item["est_sec"] = round(float(sc_sync.get("duration_seconds", 0.0) or 0.0) + ip_val, 1)
         return synced
 
     def write_standalone_script(
@@ -2566,7 +2962,7 @@ class ScriptwriterAgent:
                 + "- Akhiri dengan bukti nyata, gambar bermakna, atau pertanyaan CTA yang lahir dari cerita.\n"
                 + "ATURAN PRODUKSI & VOICEOVER:\n"
                 + pov_rule
-                + "2. KEDALAMAN VO & GAYA BICARA: Tulis kalimat berjiwa dengan subteks, detail sensorik konkret (bau besi/garam, dingin ubin, derit pintu, napas tertahan), dan beban batin tokoh yang nyata — JANGAN terasa seperti laporan datar atau ringkasan kaku! Sisipkan `[jeda 0.45s]` / `...` tepat sebelum fakta mengejutkan atau pengakuan emosional agar VO terdengar berat & dramatis.\n"
+                + "2. KEDALAMAN VO, KONOTASI & INTONASI (§3-§7): Tulis kalimat lisan berjiwa dengan KATA KERJA SPESIFIK, minimal 1 detail indra/adegan (suara, suhu, bau, tekstur), ritme panjang-pendek bervariasi (JANGAN 3 kalimat berturut-turut sama panjang!), label emosi hanya di dialog (bukan narasi), dan sisipkan `[jeda 0.45s]`/`...` sebelum kejutan. Gunakan 12 EMOSI BAKU (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`): target ~60% `netral`, ~40% beremosi tajam; Hook intensity >= 0.7, Klimaks intensity tertinggi + `pause_before_ms` 650, Penutup `pause_before_ms` 420. Pecah ke 2 segmen jika emosi berubah dalam satu adegan.\n"
                 + "3. DILARANG singkatan chat ('yang' bukan 'yg', 'nggak'/'tidak' bukan 'gak'/'tdk', 'banget' bukan 'bgt'). Wajib tanda baca jelas (., ,, —, ?, !). Total 180-220 kata.\n"
                 "4. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN — TIDAK wajib bervariasi atau memakai semua jenis.\n"
                 "5. Two-shot HANYA boleh dipakai jika ada DUA subjek dalam adegan itu.\n"
@@ -2579,7 +2975,7 @@ class ScriptwriterAgent:
                 "\"pacing_map\":[{\"scene_id\":1,\"tempo\":\"fast\",\"est_sec\":7.5,\"emotion\":\"penasaran\",\"focus\":\"anomali pembuka\"}],"
                 "\"highlight_map\":{\"emotion_curve\":\"Penasaran -> curiga -> tegang -> kejut -> lega\",\"story_highlight\":\"Adegan 9 — ...\",\"scene_highlights\":[\"Adegan 1 — ...\",\"Adegan 9 — ...\"],\"spotlights\":[\"Adegan 2 — ... (payoff: Adegan 9)\"]},"
                 "\"voice_cast\":{\"narator\":{\"gender\":\"male\",\"age\":\"young\",\"tone\":\"ekspresif\"}},"
-                "\"vo_segments\":[{\"scene_id\":1,\"speaker\":\"narator\",\"text\":\"...\",\"emotion\":\"hook\"}],"
+                "\"vo_segments\":[{\"scene_id\":1,\"scene\":1,\"speaker\":\"narator\",\"text\":\"...\",\"emotion\":\"penasaran\",\"intensity\":0.8,\"intonation\":\"naik di akhir\",\"emphasis\":[\"kata_aneh\"],\"pause_before_ms\":0,\"pause_after_ms\":600,\"rate\":\"+5%\",\"pitch\":\"+3Hz\"}],"
                 "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
                 "\"voiceover\":\"Kalimat [CUE 1: EXPR: SUSPICIOUS, lirik ke pintu] lanjutan [CUE 2: EXPR: SHOCK, tersentak].\","
                 "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"
@@ -2870,7 +3266,7 @@ class ScriptwriterAgent:
                 "ATURAN CERITA & PRODUKSI:\n"
                 "- Setiap informasi wajib jelas dari mana tokoh mengetahuinya; tokoh bernama harus punya fungsi; hubungan penting dikenalkan paling lambat Adegan 4.\n"
                 "- Hook pendek memancing tanya tanpa membocorkan rahasia akhir; VO tidak mengulang detail visual; emosi ditunjukkan lewat pilihan/tindakan spesifik.\n"
-                "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !). Perdalam VO dengan detail sensorik, subteks, ketegangan psikologis batin, dan `[jeda 0.45s]` sebelum pengungkapan agar pengiriman suara berat dan menghanyutkan.\n"
+                "1. Bahasa Indonesia lisan natural POV ('gue', 'lu'), nol singkatan chat ('yang', 'nggak'/'tidak', 'banget'), nol kata asing/glitch, tanda baca jelas (., ,, —, ?, !). Terapkan aturan KONOTASI & EKSPRESI VO (§3-§7): kata kerja spesifik + minimal 1 detail indra/adegan, ritme panjang-pendek bervariasi, ~60% `netral` / ~40% beremosi dari 12 emosi baku (`penasaran`, `waspada`, `tegang`, `kaget`, `takut`, `sedih`, `haru`, `lega`, `marah`, `sinis`, `ceria`, `netral`), Hook intensity >=0.7, Klimaks intensity tertinggi + `pause_before_ms` 650, dan lengkapi `vo_segments` lengkap (`emotion`, `intensity`, `intonation`, `emphasis`, `pause_before_ms`, `pause_after_ms`, `rate`, `pitch`).\n"
                 "2. Pilih shot, ekspresi, dan SFX SESUAI KEJADIAN (tidak wajib bervariasi); two-shot HANYA jika ada dua subjek; setiap `[CUE ...]` berisi aksi spesifik dan kalimat utuh (min 2 cue per adegan memakai Kamus: SHOCK, SMIRK, SUSPICIOUS, PANIC, FOCUS, REALIZATION). Untuk adegan berisi rangkaian gerakan berurutan, sisipkan `[jeda 0.35s]` / elipsis di antara gerak VO dan buat `acting_beats` 1-to-1 per gerakan beserta `+ HOLD/DELAY` menyamai jeda VO.\n"
                 "3. Prompt tiap adegan ('visual_prompt', 100% BAHASA INGGRIS, NO hex #RRGGBB) disusun HANYA dari lokasi, waktu, cuaca, tokoh, dan properti adegan itu (jangan bawa detail cerita/adegan lain), lengkap dengan 5 Lapisan TERUKUR: 'acting_beats', 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', 'transition_cut', + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
                 + ("4. Adegan TERAKHIR menutup konflik utama dengan bukti nyata & resolusi klimaks yang memuaskan.\n" if is_climax_part else f"4. Adegan TERAKHIR (VO & visual) WAJIB mengungkap kejanggalan pembekas disertai pertanyaan memancing penasaran kelanjutannya lalu ditutup 'Lanjut Part {_next_part_word}?', dengan ultra close-up on widening eyes, dark shadowed face illuminated only by intense glowing reflection in the iris, sudden flash before cut to black.\n")
@@ -2878,6 +3274,10 @@ class ScriptwriterAgent:
                 "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"premise\":\"...\",\"hook_3s\":\"...\",\"visual_concept\":\"...\","
                 "\"story_blueprint\":{\"protagonist_profile\":{\"want\":\"...\",\"fear\":\"...\",\"stakes\":\"...\"},\"ending_secret\":{\"secret\":\"...\",\"planted_clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]}," + ("" if is_climax_part else "\"lingering_anomaly\":\"...\",") + "\"scene_causal_chain\":[\"Adegan 1: ...\",\"Adegan 2: ...\"],\"main_objective\":\"...\",\"central_mystery\":\"...\",\"plot_progression\":[\"1. Setup & Objektif: ...\",\"2. Clue & Hambatan: ...\",\"3. Aksi Menuju Objektif: ...\",\"4. " + ("Klimaks & Resolusi Tuntas" if is_climax_part else "Klimaks, Kejanggalan & Cliffhanger") + ": ...\"]},"
                 "\"psychology_note\":\"...\",\"part_summary\":\"...\",\"open_loop\":\"...\",\"cliffhanger\":\"...\","
+                "\"pacing_map\":[{\"scene_id\":1,\"tempo\":\"fast\",\"est_sec\":7.5,\"emotion\":\"penasaran\",\"focus\":\"hook pembuka\"}],"
+                "\"highlight_map\":{\"emotion_curve\":\"Penasaran -> netral -> tegang -> kaget -> penasaran\",\"story_highlight\":\"Adegan 10 — ...\",\"scene_highlights\":[\"Adegan 1 — ...\",\"Adegan 10 — ...\"],\"spotlights\":[\"Adegan 2 — ... (payoff: Adegan 10)\"]},"
+                "\"voice_cast\":{\"narator\":{\"gender\":\"male\",\"age\":\"young\",\"tone\":\"ekspresif\"}},"
+                "\"vo_segments\":[{\"scene_id\":1,\"scene\":1,\"speaker\":\"narator\",\"text\":\"...\",\"emotion\":\"penasaran\",\"intensity\":0.8,\"intonation\":\"naik di akhir\",\"emphasis\":[\"kata_kunci\"],\"pause_before_ms\":0,\"pause_after_ms\":600,\"rate\":\"+5%\",\"pitch\":\"+3Hz\"}],"
                 "\"scenes\":[{\"scene_id\":1,\"tone\":\"hook\",\"context_shift\":false,"
                 "\"voiceover\":\"... [CUE 1: EXPR: SHOCK, ...] ... [CUE 2: EXPR: PANIC, ...].\","
                 "\"acting_beats\":[\"Beat 1 (0.0s-2.5s): Bahu 3/4 20 derajat...\",\"Beat 2 (2.5s-5.5s): Hold 0.3s...\"],"

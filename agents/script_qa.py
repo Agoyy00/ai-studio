@@ -21,7 +21,21 @@ from agents.history_manager import (
     keyword_in_text,
     validate_character_rotation,
 )
-from agents.voiceover import apply_planned_sync_timeline, plan_script_speech, strip_speech_markers
+from agents.voiceover import (
+    VO_EMOTION_RECIPES,
+    VO_INTONATION_ALIASES,
+    VO_MAX_DELTA_PITCH,
+    VO_MAX_DELTA_RATE,
+    VO_PITCH_MAX,
+    VO_PITCH_MIN,
+    VO_RATE_MAX,
+    VO_RATE_MIN,
+    _parse_signed_int,
+    apply_planned_sync_timeline,
+    normalize_vo_intonation,
+    plan_script_speech,
+    strip_speech_markers,
+)
 
 _ACTING_ANATOMY_KEYWORDS = (
     "mata", "alis", "bibir", "rahang", "dagu", "kepala", "bahu", "tangan", "jari",
@@ -815,6 +829,143 @@ class ScriptQAAgent:
         if char_gate_issues:
             story_gate_issues.extend(char_gate_issues[:4])
 
+        # === HARD GATE #5h: EKSPRESI, INTONASI, KONOTASI & BATAS AMAN PROSODI VO (§3-§8) ===
+        vo_expr_issues = []
+        if not isinstance(vo_segments, list) or not vo_segments:
+            vo_expr_issues.append("Gate 5h 'vo_segments' kosong — wajib memuat emosi, intensity, intonasi & emphasis.")
+        else:
+            emos_seq = []
+            intens_seq = []
+            break_count = 0
+            last_spk_rp = {}
+            seg_by_sid_i = {}
+
+            for s_idx, seg in enumerate(vo_segments, start=1):
+                if not isinstance(seg, dict):
+                    vo_expr_issues.append(f"Gate 5h Segmen {s_idx} tidak valid.")
+                    break
+                sid_seg = int(seg.get("scene_id") or seg.get("scene") or 1)
+                spk_seg = str(seg.get("speaker") or "narator").strip().lower()
+                emo_seg = str(seg.get("emotion") or "").strip().lower()
+                if emo_seg not in VO_EMOTION_RECIPES:
+                    vo_expr_issues.append(
+                        f"Gate 5h Segmen {s_idx} (Adegan {sid_seg}): emosi '{emo_seg}' bukan dari 12 emosi baku (§3)."
+                    )
+                    break
+                raw_int = seg.get("intensity")
+                if raw_int is None:
+                    vo_expr_issues.append(f"Gate 5h Segmen {s_idx} (Adegan {sid_seg}): wajib memiliki 'intensity' 0.0-1.0.")
+                    break
+                try:
+                    inten_val = float(raw_int)
+                except Exception:
+                    vo_expr_issues.append(f"Gate 5h Segmen {s_idx}: nilai intensity tidak valid.")
+                    break
+                if not (0.0 <= inten_val <= 1.0):
+                    vo_expr_issues.append(f"Gate 5h Segmen {s_idx}: intensity {inten_val} di luar rentang 0.0-1.0.")
+                    break
+
+                inton_raw = str(seg.get("intonation") or "").strip().lower()
+                if inton_raw not in VO_INTONATION_ALIASES:
+                    vo_expr_issues.append(
+                        f"Gate 5h Segmen {s_idx} (Adegan {sid_seg}): intonasi '{inton_raw}' belum diisi/baku (§4)."
+                    )
+                    break
+                if normalize_vo_intonation(inton_raw) == "patah di tengah":
+                    break_count += 1
+
+                emp = seg.get("emphasis")
+                if not isinstance(emp, list) or not [x for x in emp if str(x).strip()]:
+                    vo_expr_issues.append(
+                        f"Gate 5h Segmen {s_idx} (Adegan {sid_seg}): 'emphasis' 1-3 kata penting wajib diisi."
+                    )
+                    break
+
+                if seg.get("rate") is not None and str(seg.get("rate")).strip():
+                    r_val = _parse_signed_int(str(seg.get("rate")))
+                    if not (VO_RATE_MIN <= r_val <= VO_RATE_MAX):
+                        vo_expr_issues.append(
+                            f"Gate 5h Segmen {s_idx}: rate {r_val:+d}% melewati batas aman {VO_RATE_MIN}%..+{VO_RATE_MAX}% (§5)."
+                        )
+                        break
+                else:
+                    r_val = VO_EMOTION_RECIPES[emo_seg]["rate"]
+
+                if seg.get("pitch") is not None and str(seg.get("pitch")).strip():
+                    p_val = _parse_signed_int(str(seg.get("pitch")))
+                    if not (VO_PITCH_MIN <= p_val <= VO_PITCH_MAX):
+                        vo_expr_issues.append(
+                            f"Gate 5h Segmen {s_idx}: pitch {p_val:+d}Hz melewati batas aman {VO_PITCH_MIN}Hz..+{VO_PITCH_MAX}Hz (§5)."
+                        )
+                        break
+                else:
+                    p_val = VO_EMOTION_RECIPES[emo_seg]["pitch"]
+
+                if spk_seg in last_spk_rp:
+                    pr, pp = last_spk_rp[spk_seg]
+                    if abs(r_val - pr) > VO_MAX_DELTA_RATE or abs(p_val - pp) > VO_MAX_DELTA_PITCH:
+                        vo_expr_issues.append(
+                            f"Gate 5h Segmen {s_idx}: lonjakan prosodi berurutan ({abs(r_val - pr)}% / {abs(p_val - pp)}Hz) melebihi batas ±{VO_MAX_DELTA_RATE}% / ±{VO_MAX_DELTA_PITCH}Hz (§5)."
+                        )
+                        break
+                last_spk_rp[spk_seg] = (r_val, p_val)
+
+                emos_seq.append(emo_seg)
+                intens_seq.append(inten_val)
+                seg_by_sid_i.setdefault(sid_seg, []).append(inten_val)
+
+            if not vo_expr_issues and len(emos_seq) >= 4:
+                if break_count > 2:
+                    vo_expr_issues.append(f"Gate 5h Intonasi 'patah di tengah' dipakai {break_count}x (maks 2x per video).")
+                for w_i in range(len(emos_seq) - 3):
+                    win_e = emos_seq[w_i : w_i + 4]
+                    win_in = intens_seq[w_i : w_i + 4]
+                    if len(set(win_e)) == 1 and (max(win_in) - min(win_in)) < 0.199:
+                        vo_expr_issues.append(
+                            f"Gate 5h Kesan datar: emosi '{win_e[0]}' dipakai >3 segmen berturut-turut tanpa variasi intensity >= 0.2."
+                        )
+                        break
+                if intens_seq[0] < 0.7:
+                    vo_expr_issues.append(f"Gate 5h Hook Adegan 1 wajib intensity >= 0.7 (saat ini {intens_seq[0]}).")
+
+                # Cek klimaks sebagai intensity tertinggi
+                hl_peak_sid = len(scenes) - 1
+                sh_obj = highlight_map.get("story_highlight") if isinstance(highlight_map, dict) else None
+                if isinstance(sh_obj, dict) and sh_obj.get("scene"):
+                    hl_peak_sid = int(sh_obj["scene"])
+                elif isinstance(sh_obj, str):
+                    m_pk = re.search(r"adegan\s+(\d+)", sh_obj, flags=re.IGNORECASE)
+                    if m_pk:
+                        hl_peak_sid = int(m_pk.group(1))
+                peak_vals = seg_by_sid_i.get(hl_peak_sid) or [max(intens_seq)]
+                other_vals = [v for k_sid, vals in seg_by_sid_i.items() if k_sid != hl_peak_sid for v in vals]
+                if other_vals and max(peak_vals) < max(other_vals):
+                    vo_expr_issues.append(
+                        f"Gate 5h Adegan klimaks (Adegan {hl_peak_sid}) harus ber-intensity tertinggi (klimaks={max(peak_vals)}, non-klimaks={max(other_vals)})."
+                    )
+
+            # Cek variasi ritme panjang kalimat (§6.4)
+            if not vo_expr_issues and (script_data.get("source") == "AI" or script_data.get("check_vo_rhythm")):
+                sent_lens = [
+                    len(st.strip().split())
+                    for sc_v in scenes
+                    for st in re.split(r"[.!?]+", strip_speech_markers(sc_v.get("voiceover", "")))
+                    if st.strip()
+                ]
+                if len(sent_lens) >= 5:
+                    flat_3 = sum(
+                        1 for r_i in range(len(sent_lens) - 2)
+                        if max(sent_lens[r_i : r_i + 3]) - min(sent_lens[r_i : r_i + 3]) <= 1
+                    )
+                    if flat_3 >= 3:
+                        vo_expr_issues.append(
+                            "Gate 5h Ritme kalimat terlalu monoton (terlalu banyak urutan 3 kalimat dengan panjang mirip; variasikan panjang-pendek)."
+                        )
+
+        hard_gate_vo_expression = len(vo_expr_issues) == 0
+        if vo_expr_issues:
+            story_gate_issues.extend(vo_expr_issues[:4])
+
         hard_gate_story = len(story_gate_issues) == 0
         if story_gate_issues:
             issues.extend(story_gate_issues[:6])
@@ -844,6 +995,7 @@ class ScriptQAAgent:
             and hard_gate_director
             and hard_gate_story
             and hard_gate_character
+            and hard_gate_vo_expression
         )
 
         return {
@@ -856,6 +1008,7 @@ class ScriptQAAgent:
                 "director_acting_ok": hard_gate_director,
                 "story_concept_ok": hard_gate_story,
                 "character_ok": hard_gate_character,
+                "vo_expression_ok": hard_gate_vo_expression,
             },
             "breakdown": {
                 "language_pts": lang_score,

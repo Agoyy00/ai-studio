@@ -413,6 +413,101 @@ def resync_director_timestamps(
     return scene_dict
 
 
+VO_EMOTION_RECIPES = {
+    "penasaran": {"rate": 5, "pitch": 3, "volume_db": 0.0, "tone": "hook", "intonation": "naik di akhir"},
+    "waspada": {"rate": 0, "pitch": 0, "volume_db": -1.5, "tone": "suspense", "intonation": "datar menekan"},
+    "tegang": {"rate": 12, "pitch": 5, "volume_db": 1.5, "tone": "action", "intonation": "naik di akhir"},
+    "kaget": {"rate": 10, "pitch": 8, "volume_db": 2.0, "tone": "twist", "intonation": "patah di tengah"},
+    "takut": {"rate": 5, "pitch": 6, "volume_db": -2.0, "tone": "suspense", "intonation": "patah di tengah"},
+    "sedih": {"rate": -12, "pitch": -4, "volume_db": -2.5, "tone": "emotional", "intonation": "jatuh di akhir"},
+    "haru": {"rate": -8, "pitch": -2, "volume_db": -1.0, "tone": "emotional", "intonation": "jatuh di akhir"},
+    "lega": {"rate": -5, "pitch": 0, "volume_db": 0.0, "tone": "closing", "intonation": "jatuh di akhir"},
+    "marah": {"rate": 8, "pitch": -3, "volume_db": 1.5, "tone": "action", "intonation": "datar menekan"},
+    "sinis": {"rate": -5, "pitch": -2, "volume_db": 0.0, "tone": "dialogue", "intonation": "datar menekan"},
+    "ceria": {"rate": 10, "pitch": 6, "volume_db": 1.2, "tone": "narration", "intonation": "naik-turun gelombang"},
+    "netral": {"rate": 0, "pitch": 0, "volume_db": 0.0, "tone": "narration", "intonation": "naik-turun gelombang"},
+}
+
+VO_INTONATION_ALIASES = {
+    "rising": "naik di akhir",
+    "naik": "naik di akhir",
+    "naik di akhir": "naik di akhir",
+    "falling": "jatuh di akhir",
+    "jatuh": "jatuh di akhir",
+    "jatuh di akhir": "jatuh di akhir",
+    "level": "datar menekan",
+    "datar": "datar menekan",
+    "datar menekan": "datar menekan",
+    "wave": "naik-turun gelombang",
+    "gelombang": "naik-turun gelombang",
+    "naik-turun gelombang": "naik-turun gelombang",
+    "break": "patah di tengah",
+    "patah": "patah di tengah",
+    "patah di tengah": "patah di tengah",
+}
+
+VO_RATE_MIN, VO_RATE_MAX = -20, 25
+VO_PITCH_MIN, VO_PITCH_MAX = -10, 12
+VO_MAX_DELTA_RATE, VO_MAX_DELTA_PITCH = 15, 8
+
+
+def normalize_vo_intonation(raw: str, default: str = "naik-turun gelombang") -> str:
+    low = str(raw or "").strip().lower()
+    return VO_INTONATION_ALIASES.get(low, default)
+
+
+def compute_segment_prosody(
+    emotion: str,
+    intensity: float = 0.5,
+    intonation: str = "",
+    explicit_rate: str = None,
+    explicit_pitch: str = None,
+    prev_rate: int = None,
+    prev_pitch: int = None,
+) -> tuple:
+    """Hitung delta rate/pitch relatif preset dalam batas aman §5 (-20..+25% rate, -10..+12Hz pitch, smooth jump)."""
+    emo_key = str(emotion or "netral").strip().lower()
+    recipe = VO_EMOTION_RECIPES.get(emo_key, VO_EMOTION_RECIPES["netral"])
+    inten = max(0.0, min(1.0, float(intensity if intensity is not None else 0.5)))
+
+    if explicit_rate is not None and str(explicit_rate).strip():
+        r_val = _parse_signed_int(str(explicit_rate))
+    else:
+        scale = 0.6 + 0.6 * inten
+        r_val = int(round(recipe["rate"] * scale))
+
+    if explicit_pitch is not None and str(explicit_pitch).strip():
+        p_val = _parse_signed_int(str(explicit_pitch))
+    else:
+        scale = 0.6 + 0.6 * inten
+        p_val = int(round(recipe["pitch"] * scale))
+        norm_int = normalize_vo_intonation(intonation, recipe["intonation"])
+        if norm_int == "naik di akhir" and emo_key != "sedih":
+            p_val += 1
+        elif norm_int == "jatuh di akhir":
+            p_val -= 1
+
+    r_val = max(VO_RATE_MIN, min(VO_RATE_MAX, r_val))
+    p_val = max(VO_PITCH_MIN, min(VO_PITCH_MAX, p_val))
+
+    if prev_rate is not None:
+        if r_val - prev_rate > VO_MAX_DELTA_RATE:
+            r_val = prev_rate + VO_MAX_DELTA_RATE
+        elif prev_rate - r_val > VO_MAX_DELTA_RATE:
+            r_val = prev_rate - VO_MAX_DELTA_RATE
+        r_val = max(VO_RATE_MIN, min(VO_RATE_MAX, r_val))
+
+    if prev_pitch is not None:
+        if p_val - prev_pitch > VO_MAX_DELTA_PITCH:
+            p_val = prev_pitch + VO_MAX_DELTA_PITCH
+        elif prev_pitch - p_val > VO_MAX_DELTA_PITCH:
+            p_val = prev_pitch - VO_MAX_DELTA_PITCH
+        p_val = max(VO_PITCH_MIN, min(VO_PITCH_MAX, p_val))
+
+    vol_db = round(recipe["volume_db"] * max(0.5, min(1.1, inten + 0.2)), 1)
+    return r_val, p_val, vol_db
+
+
 def _parse_signed_int(val: str) -> int:
     m = re.search(r"([+-]?\d+)", str(val or "0"))
     return int(m.group(1)) if m else 0
@@ -770,6 +865,7 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
     total_words = 0
     total_segments = 0
     resolved_cast_profiles = {"narator": _resolve_speaker_voice("narator", voice_cast, preset)}
+    last_spk_prosody = {}
 
     for i, sc in enumerate(scenes):
         sid = int(sc.get("scene_id", i + 1))
@@ -780,25 +876,61 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
         tempo_mod = _TEMPO_PROFILE_DELTAS.get(tempo_key, {"rate_delta": 0, "pitch_delta": 0})
 
         multi_turns = segs_by_sid.get(sid) or []
-        has_non_narrator = any(str(t.get("speaker", "narator")).lower() != "narator" for t in multi_turns)
+        has_rich_segments = any(
+            isinstance(t, dict)
+            and (
+                str(t.get("speaker", "narator")).lower() != "narator"
+                or str(t.get("emotion", "")).lower() in VO_EMOTION_RECIPES
+                or t.get("intensity") is not None
+            )
+            for t in multi_turns
+        )
 
-        if has_non_narrator and len(multi_turns) >= 1:
+        if has_rich_segments and len(multi_turns) >= 1:
             clauses = []
             for t_idx, turn in enumerate(multi_turns):
                 t_text = strip_speech_markers(str(turn.get("text", "")).strip())
                 if not t_text:
                     continue
                 t_spk = str(turn.get("speaker") or "narator").strip() or "narator"
-                t_emo = str(turn.get("emotion") or ("dialogue" if t_spk.lower() != "narator" else base_tone)).lower()
+                t_emo_raw = str(turn.get("emotion") or "netral").strip().lower()
+                t_emo_std = t_emo_raw if t_emo_raw in VO_EMOTION_RECIPES else ""
+                if t_emo_std:
+                    tone_mapped = VO_EMOTION_RECIPES[t_emo_std]["tone"]
+                    if t_spk.lower() != "narator" and tone_mapped == "narration":
+                        tone_mapped = "dialogue"
+                else:
+                    tone_mapped = t_emo_raw if t_emo_raw in TONE_PROFILES else ("dialogue" if t_spk.lower() != "narator" else base_tone)
                 next_spk = str(multi_turns[t_idx + 1].get("speaker") or "narator").strip() if t_idx + 1 < len(multi_turns) else t_spk
-                pause_val = PAUSE_DIALOGUE_CUE if (t_idx < len(multi_turns) - 1 and next_spk.lower() != t_spk.lower()) else (PAUSE_SENTENCE_END if t_idx < len(multi_turns) - 1 else 0.0)
-                clauses.append({
-                    "text": t_text,
-                    "tone": t_emo if t_emo in TONE_PROFILES else ("dialogue" if t_spk.lower() != "narator" else base_tone),
-                    "speaker": t_spk,
-                    "pause_after": pause_val,
-                    "explicit_end_pause": False,
-                })
+                default_p = PAUSE_DIALOGUE_CUE if (t_idx < len(multi_turns) - 1 and next_spk.lower() != t_spk.lower()) else (PAUSE_SENTENCE_END if t_idx < len(multi_turns) - 1 else 0.0)
+                p_before_ms = int(turn.get("pause_before_ms") or 0)
+                p_after_ms = int(turn.get("pause_after_ms") or 0)
+                if p_after_ms > 0 and t_idx < len(multi_turns) - 1:
+                    default_p = max(default_p, p_after_ms / 1000.0)
+                if p_before_ms > 0 and clauses:
+                    clauses[-1]["pause_after"] = round(max(clauses[-1]["pause_after"], p_before_ms / 1000.0), 3)
+
+                # Pecah sub-jeda tanda baca internal (elipsis, koma, pisah) agar Edge-TTS bernapas alami
+                sub_parts = _segment_scene_text(t_text, i, total_scenes, tone_mapped)
+                if not sub_parts:
+                    sub_parts = [{"text": t_text, "tone": tone_mapped, "pause_after": 0.0, "explicit_end_pause": False}]
+                for sp_idx, sub in enumerate(sub_parts):
+                    is_last_sub = sp_idx == len(sub_parts) - 1
+                    clauses.append({
+                        "text": sub["text"],
+                        "tone": tone_mapped,
+                        "vo_emotion": t_emo_std or "netral",
+                        "intensity": turn.get("intensity"),
+                        "intonation": turn.get("intonation", ""),
+                        "emphasis": turn.get("emphasis") or [],
+                        "rel_rate": turn.get("rate"),
+                        "rel_pitch": turn.get("pitch"),
+                        "pause_before_ms": p_before_ms if sp_idx == 0 else 0,
+                        "pause_after_ms": p_after_ms if is_last_sub else 0,
+                        "speaker": t_spk,
+                        "pause_after": round(default_p, 3) if is_last_sub else float(sub.get("pause_after", PAUSE_CLAUSE_BREATH)),
+                        "explicit_end_pause": bool(is_last_sub and p_after_ms > 0 and t_idx == len(multi_turns) - 1),
+                    })
             if not clauses:
                 clauses = _segment_scene_text(raw_vo, i, total_scenes, base_tone)
         else:
@@ -806,23 +938,32 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
             if tempo_key == "pause" and len(clauses) >= 2:
                 clauses[0]["pause_after"] = max(float(clauses[0].get("pause_after", 0.0)), PAUSE_BEFORE_TWIST)
 
+        # Terapkan pause_before_ms segmen awal adegan ke jeda antar-adegan sebelumnya
+        if i > 0 and planned_scenes and clauses and int(clauses[0].get("pause_before_ms") or 0) > 0:
+            pb_sec = round(int(clauses[0]["pause_before_ms"]) / 1000.0, 3)
+            prev_scene = planned_scenes[-1]
+            if prev_scene["segments"] and pb_sec > prev_scene["segments"][-1]["pause_after"]:
+                delta_p = pb_sec - prev_scene["segments"][-1]["pause_after"]
+                prev_scene["segments"][-1]["pause_after"] = pb_sec
+                prev_scene["inter_pause_after"] = max(prev_scene["inter_pause_after"], pb_sec)
+                total_est_sec += delta_p
+
         inter_pause = 0.0
         if i < total_scenes - 1:
             last_explicit_end = clauses[-1]["pause_after"] if (clauses and clauses[-1].get("explicit_end_pause")) else 0.0
-            if last_explicit_end > 0:
-                inter_pause = last_explicit_end
-            else:
-                next_sc = scenes[i + 1]
-                inter_pause = _compute_inter_scene_pause(
-                    clean_texts[i],
-                    clean_texts[i + 1],
-                    base_tone,
-                    scene_tones[i + 1],
-                    i,
-                    bool(next_sc.get("context_shift")),
-                )
-                if tempo_key == "pause":
-                    inter_pause = max(inter_pause, PAUSE_BEFORE_TWIST)
+            p_after_last_ms = int(clauses[-1].get("pause_after_ms") or 0) / 1000.0 if clauses else 0.0
+            next_sc = scenes[i + 1]
+            ctx_pause = _compute_inter_scene_pause(
+                clean_texts[i],
+                clean_texts[i + 1],
+                base_tone,
+                scene_tones[i + 1],
+                i,
+                bool(next_sc.get("context_shift")),
+            )
+            if tempo_key == "pause":
+                ctx_pause = max(ctx_pause, PAUSE_BEFORE_TWIST)
+            inter_pause = max(ctx_pause, last_explicit_end, p_after_last_ms)
 
         seg_items = []
         est_seg_timings = []
@@ -834,12 +975,29 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
             spk_prof = _resolve_speaker_voice(spk_name, voice_cast, preset, speaker_slot_map.get(spk_name, 0))
             resolved_cast_profiles[spk_prof["speaker"]] = spk_prof
 
-            prof = TONE_PROFILES.get(clause["tone"], TONE_PROFILES["narration"])
-            # Tempo pacing_map dipadukan halus tanpa membuat suara tidak natural
-            t_rate_bonus = tempo_mod["rate_delta"] if spk_prof["speaker"] == "narator" else 0
-            t_pitch_bonus = tempo_mod["pitch_delta"] if spk_prof["speaker"] == "narator" else 0
-            eff_rate = _format_rate(spk_prof["rate"], prof["rate_delta"] + (t_rate_bonus // 2))
-            eff_pitch = _format_pitch(spk_prof["pitch"], prof["pitch_delta"] + (t_pitch_bonus // 2))
+            spk_key_l = spk_prof["speaker"].lower()
+            prev_r, prev_p = last_spk_prosody.get(spk_key_l, (None, None))
+            if clause.get("vo_emotion") in VO_EMOTION_RECIPES and (clause.get("intensity") is not None or clause.get("rel_rate") is not None):
+                rel_r, rel_p, vol_db = compute_segment_prosody(
+                    emotion=clause.get("vo_emotion", "netral"),
+                    intensity=clause.get("intensity", 0.5),
+                    intonation=clause.get("intonation", ""),
+                    explicit_rate=clause.get("rel_rate"),
+                    explicit_pitch=clause.get("rel_pitch"),
+                    prev_rate=prev_r,
+                    prev_pitch=prev_p,
+                )
+            else:
+                prof = TONE_PROFILES.get(clause["tone"], TONE_PROFILES["narration"])
+                t_rate_bonus = tempo_mod["rate_delta"] if spk_key_l == "narator" else 0
+                t_pitch_bonus = tempo_mod["pitch_delta"] if spk_key_l == "narator" else 0
+                rel_r = max(VO_RATE_MIN, min(VO_RATE_MAX, prof["rate_delta"] + (t_rate_bonus // 2)))
+                rel_p = max(VO_PITCH_MIN, min(VO_PITCH_MAX, prof["pitch_delta"] + (t_pitch_bonus // 2)))
+                vol_db = 0.0
+
+            last_spk_prosody[spk_key_l] = (rel_r, rel_p)
+            eff_rate = _format_rate(spk_prof["rate"], rel_r)
+            eff_pitch = _format_pitch(spk_prof["pitch"], rel_p)
 
             rate_mult = 1.0 + (_parse_signed_int(eff_rate) / 100.0)
             wps = 2.36 * max(0.70, rate_mult)
@@ -870,6 +1028,13 @@ def plan_script_speech(script_data: dict, voice_override: str = "auto") -> dict:
                 "voice": spk_prof["voice"],
                 "base_rate": spk_prof["rate"],
                 "tone": clause["tone"],
+                "emotion": clause.get("vo_emotion") or clause["tone"],
+                "intensity": clause.get("intensity"),
+                "intonation": clause.get("intonation") or "",
+                "emphasis": clause.get("emphasis") or [],
+                "rel_rate": f"{rel_r:+d}%",
+                "rel_pitch": f"{rel_p:+d}Hz",
+                "volume_db": vol_db,
                 "eff_rate": eff_rate,
                 "eff_pitch": eff_pitch,
                 "pause_after": round(pause_after, 3),
@@ -958,8 +1123,9 @@ class VoiceoverAgent:
             wf.setframerate(sample_rate)
             wf.writeframes(b"\x00\x00" * n_frames)
 
-    def _trim_mp3_to_wav(self, mp3_path: str, wav_path: str) -> bool:
-        """Bersihkan hening padding encoder Edge-TTS secara halus sambil menjaga ekor napas & resonansi vokal."""
+    def _trim_mp3_to_wav(self, mp3_path: str, wav_path: str, volume_db: float = 0.0) -> bool:
+        """Trim hening padding Edge-TTS & normalkan loudness tiap segmen agar kontras emosi tetap jernih."""
+        vol_filter = f",volume={float(volume_db):+.1f}dB" if abs(float(volume_db or 0.0)) >= 0.4 else ""
         try:
             res = subprocess.run(
                 [
@@ -972,7 +1138,8 @@ class VoiceoverAgent:
                         "areverse,"
                         "silenceremove=start_periods=1:start_silence=0.045:start_threshold=-55dB,"
                         "afade=t=in:d=0.018,"
-                        "areverse"
+                        "areverse,"
+                        f"loudnorm=I=-16:TP=-1.5:LRA=7{vol_filter}"
                     ),
                     wav_path,
                 ],
@@ -1122,7 +1289,7 @@ class VoiceoverAgent:
 
                 seg_dur = seg["est_speech_sec"]
                 if got_audio and os.path.exists(raw_mp3) and os.path.getsize(raw_mp3) > 400:
-                    if has_ffmpeg and self._trim_mp3_to_wav(raw_mp3, trimmed_wav):
+                    if has_ffmpeg and self._trim_mp3_to_wav(raw_mp3, trimmed_wav, volume_db=seg.get("volume_db", 0.0)):
                         seg_dur = self._get_wav_duration(trimmed_wav)
                         ordered_wavs.append(trimmed_wav)
                     else:
