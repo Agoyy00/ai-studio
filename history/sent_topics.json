@@ -57,7 +57,10 @@
     "season_5_peta_yang_menolak_jalan_pula_part_1",
     "ai_pov_first_dinding_kos_gue_menelan_bu",
     "proc_narrator_third_3",
-    "season_5_peta_yang_menolak_jalan_pula_part_2"
+    "season_5_peta_yang_menolak_jalan_pula_part_2",
+    "ai_pov_first_gue_ngelelang_benda_yang_p",
+    "proc_narrator_third_1",
+    "season_5_peta_yang_menolak_jalan_pula_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -111,7 +114,9 @@
     "Setelah Kesetrum, Gue Bisa Denger Pikiran Kucing & Anjing",
     "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik",
     "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
-    "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit"
+    "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit",
+    "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
+    "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci"
   ],
   "fingerprints": [
     {
@@ -382,6 +387,51 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "ruang_server",
         "beat_signature": "d2dfe20996"
+      }
+    },
+    {
+      "title": "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
+      "idea_id": "ai_pov_first_gue_ngelelang_benda_yang_p",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "7fac0b55dd"
+      }
+    },
+    {
+      "title": "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
+      "idea_id": "proc_narrator_third_1",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "d0b6b1fa78"
+      }
+    },
+    {
+      "title": "[SERIES Part 3/6] Peta yang Menolak Jalan Pulang: Tiga Ketukan dari Gang yang Hilang",
+      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_3",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "jam_waktu",
+        "key_figure": "mandiri",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "cc77d1b65c"
       }
     }
   ],
@@ -660,6 +710,54 @@
     },
     {
       "title": "[SERIES Part 2/6] Peta yang Menolak Jalan Pulang: Jejak Terhapus di Balik Lokasi Terlarang",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-14",
+      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
+      "visual_fingerprint": {
+        "name": "jalu",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Fajar, 17-year-old Indonesian high school boy, neat short buzzcut hair, olive army-green hoodie, oversized black digital wristwatch, stiff upright nervous posture",
+      "visual_fingerprint": {
+        "name": "fajar",
+        "age_group": "remaja",
+        "hair": "rambut cepak rapi hitam",
+        "outfit": "hoodie hijau army",
+        "accessory": "jam tangan digital besar",
+        "physique": "tegak kaku, wajah serius",
+        "personality_voice": "male|disiplin, kaku, gampang gugup kalau rencana berantakan|cowok remaja, agak tegang"
+      }
+    },
+    {
+      "title": "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Rania, 26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
+      "visual_fingerprint": {
+        "name": "rania",
+        "age_group": "pekerja_muda",
+        "hair": "rambut panjang bergelombang cokelat diikat rendah",
+        "outfit": "blazer abu-abu, kemeja putih",
+        "accessory": "id card kantor di leher",
+        "physique": "tegap profesional, sorot tajam",
+        "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
+      }
+    },
+    {
+      "title": "[SERIES Part 3/6] Peta yang Menolak Jalan Pulang: Tiga Ketukan dari Gang yang Hilang",
       "series_id": "season_5_peta_yang_menolak_jalan_pula",
       "is_series": true,
       "date": "2026-12-14",
