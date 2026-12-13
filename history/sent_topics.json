@@ -45,7 +45,10 @@
     "season_4_lift_ke_lantai_yang_belum_di_part_3",
     "skor_kejujuran",
     "proc_narrator_third_8",
-    "season_4_lift_ke_lantai_yang_belum_di_part_4"
+    "season_4_lift_ke_lantai_yang_belum_di_part_4",
+    "ai_pov_first_gue_jadi_notaris_untuk_per",
+    "proc_narrator_third_9",
+    "season_4_lift_ke_lantai_yang_belum_di_part_5"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -91,7 +94,9 @@
     "Kamar Kosan Baru yang Jendelanya Menghadap Tahun Delapan Puluh",
     "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
     "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
-    "Kurator Lelang Koper Tak Bertuan di Gudang Bandara"
+    "Kurator Lelang Koper Tak Bertuan di Gudang Bandara",
+    "Gue Jadi Notaris untuk Permintaan Maaf Kota",
+    "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi"
   ],
   "fingerprints": [
     {
@@ -172,6 +177,51 @@
     {
       "title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
       "idea_id": "season_4_lift_ke_lantai_yang_belum_di_part_4",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "lift",
+        "trigger": "umum",
+        "key_figure": "penjaga",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "ruang_server",
+        "beat_signature": "d2dfe20996"
+      }
+    },
+    {
+      "title": "Gue Jadi Notaris untuk Permintaan Maaf Kota",
+      "idea_id": "ai_pov_first_gue_jadi_notaris_untuk_per",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "4557efdc32"
+      }
+    },
+    {
+      "title": "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi",
+      "idea_id": "proc_narrator_third_9",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "fingerprint": {
+        "setting": "laut",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "waduk_laut",
+        "beat_signature": "ff61f74e40"
+      }
+    },
+    {
+      "title": "[SERIES Part 5/6] Lift ke Lantai yang Belum Dibangun: Kode Terkutuk & Retakan Kunci Utama",
+      "idea_id": "season_4_lift_ke_lantai_yang_belum_di_part_5",
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
       "is_series": true,
       "date": "2026-12-14",
@@ -268,6 +318,54 @@
     },
     {
       "title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
+      "series_id": "season_4_lift_ke_lantai_yang_belum_di",
+      "is_series": true,
+      "date": "2026-12-14",
+      "character_sheet": "Nara, 19, a curious elevator-maintenance apprentice with short wavy black hair, a small cheek mole, and a navy work jumpsuit with a bright orange tool strap",
+      "visual_fingerprint": {
+        "name": "nara",
+        "age_group": "remaja",
+        "hair": "wavy_tied",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "Gue Jadi Notaris untuk Permintaan Maaf Kota",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Galih, 19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
+      "visual_fingerprint": {
+        "name": "galih",
+        "age_group": "remaja",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
+      }
+    },
+    {
+      "title": "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-14",
+      "character_sheet": "Pak Haji Usman, 63-year-old dignified Indonesian elder man, crisp black velvet peci cap, neatly trimmed short white beard, clean white koko tunic and dark checkered sarong, carved wooden walking cane",
+      "visual_fingerprint": {
+        "name": "bagas",
+        "age_group": "tua",
+        "hair": "peci hitam dan jenggot putih pendek",
+        "outfit": "baju koko putih bersih, sarung kotak gelap",
+        "accessory": "tongkat kayu berukir",
+        "physique": "kurus teguh, tatapan dalam",
+        "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
+      }
+    },
+    {
+      "title": "[SERIES Part 5/6] Lift ke Lantai yang Belum Dibangun: Kode Terkutuk & Retakan Kunci Utama",
       "series_id": "season_4_lift_ke_lantai_yang_belum_di",
       "is_series": true,
       "date": "2026-12-14",
