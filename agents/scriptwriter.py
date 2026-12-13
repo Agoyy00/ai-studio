@@ -1284,7 +1284,7 @@ CURATED_STORY_VAULT = {
             ("Di balik etalase berdebu, pemilik sepuh toko menangis gemetar saat mengenali tulisan tangan adiknya yang hilang waktu kecil.", "watching tearful elderly shopkeeper clutch faded letter softly over dusty counter", "over-the-shoulder intense standoff shot"),
             ("Ternyata dulu ibunya pindah mendadak sebelum surat permintaan maaf sempat dikirim, menyisakan rindu puluhan tahun yang tak terjawab.", "listening quietly with softened empathetic eyes leaning near sunlit oak counter", "medium three-quarter reaction shot"),
             ("Malam harinya saat tirai jendela kembali dibuka, anak di taman delapan puluhan itu tersenyum lega lalu melambaikan tangan pamit!", "leaning smoothly over sill watching smiling childhood figure turn peacefully down golden path", "wide dynamic action panorama"),
-            ("Kejam berikutnya kaca jendela bergetar pelan kembali menampakkan tembok bata biasa karena urusan lama telah tuntas!", "blinking softly inside quiet normal dusk apartment touching cool solid windowpane calmly", "wide three-quarter establishing shot"),
+            ("Sejam berikutnya kaca jendela bergetar pelan kembali menampakkan tembok bata biasa karena urusan lama telah tuntas!", "blinking softly inside quiet normal dusk apartment touching cool solid windowpane calmly", "wide three-quarter establishing shot"),
             ("Akhirnya surat tertunda empat puluh tahun sampai tepat waktu lewat arsitektur aneh kamar kosan itu. Pesan apa yang belum sempat kalian sampaikan?", "turning calmly into soft evening room light holding neat clean sketchbook against chest", "low-angle heroic medium shot"),
         ],
     },
