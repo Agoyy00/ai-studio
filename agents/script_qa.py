@@ -16,8 +16,10 @@ from agents.history_manager import (
     HistoryManager,
     extract_content_keywords,
     extract_story_fingerprint,
+    extract_visual_fingerprint,
     fingerprint_similarity,
     keyword_in_text,
+    validate_character_rotation,
 )
 from agents.voiceover import apply_planned_sync_timeline, plan_script_speech, strip_speech_markers
 
@@ -771,22 +773,47 @@ class ScriptQAAgent:
                     f"Gate 5f Porsi dialog tokoh ({dial_seg_words}/{total_seg_words} kata = {dial_seg_words / total_seg_words:.0%}) melebihi batas 40%."
                 )
 
-        # Optional cross-series character registry check when flagged
-        if script_data.get("check_character_registry"):
-            hm_ref = script_data.get("_history_manager")
-            if isinstance(hm_ref, HistoryManager):
-                char_bible = script_data.get("character_bible") or {}
-                for cname in list(char_bible.keys()):
-                    taken, owner = hm_ref.is_character_name_taken(
-                        cname,
-                        current_series_id=cur_sid or "",
-                        is_series=is_series,
+        # === HARD GATE #5g: CHARACTER SHEET LENGKAP, KONSISTEN IDENTIK ANTAR-ADEGAN, BEDA >=4 SUMBU & TANPA TABRAKAN ===
+        char_gate_issues = []
+        cs_raw = str(script_data.get("character_sheet") or "").strip()
+        is_bible_paren = "(" in cs_raw and len(cs_raw.split()) >= 6
+        if not cs_raw or (len(cs_raw.split(",")) < 3 and not is_bible_paren):
+            char_gate_issues.append(
+                "Gate 5g Character Sheet kosong atau kurang lengkap (wajib [Nama], [umur], [rambut], [outfit+warna], [aksesoris/ciri])."
+            )
+        else:
+            cs_low = cs_raw.lower()
+            for idx_sc, sc_item in enumerate(scenes, start=1):
+                vp_low = str(sc_item.get("visual_prompt") or "").lower()
+                if cs_low not in vp_low:
+                    char_gate_issues.append(
+                        f"Gate 5g Adegan {idx_sc}: blok Character Sheet tidak disalin identik pada visual_prompt."
                     )
-                    if taken:
-                        story_gate_issues.append(
-                            f"Gate 5g Nama tokoh '{cname}' bentrok dengan serial lain ('{owner}')."
-                        )
-                        break
+                    break
+
+        hm_ref = script_data.get("_history_manager")
+        if not isinstance(hm_ref, HistoryManager):
+            hm_ref = None
+        is_allow_retired = (
+            script_data.get("source") == "Vault"
+            or (is_series and cur_sid in {"aura_nol_kronik", "aplikasi_pengubah_nasib"})
+        )
+        rot_issues = validate_character_rotation(
+            character_sheet=cs_raw,
+            character_profile=script_data.get("character_profile"),
+            recent_visual_fps=script_data.get("recent_visual_fingerprints") or [],
+            is_series=is_series,
+            series_id=cur_sid,
+            allow_retired_for_own_series=is_allow_retired,
+            history_manager=hm_ref if (script_data.get("check_character_registry") or script_data.get("source") != "Vault") else None,
+            character_bible=str(script_data.get("character_bible") or ""),
+        )
+        for ri in rot_issues:
+            char_gate_issues.append(f"Gate 5g {ri}")
+
+        hard_gate_character = len(char_gate_issues) == 0
+        if char_gate_issues:
+            story_gate_issues.extend(char_gate_issues[:4])
 
         hard_gate_story = len(story_gate_issues) == 0
         if story_gate_issues:
@@ -816,6 +843,7 @@ class ScriptQAAgent:
             and hard_gate_visual
             and hard_gate_director
             and hard_gate_story
+            and hard_gate_character
         )
 
         return {
@@ -827,6 +855,7 @@ class ScriptQAAgent:
                 "visual_cinematic_ok": hard_gate_visual,
                 "director_acting_ok": hard_gate_director,
                 "story_concept_ok": hard_gate_story,
+                "character_ok": hard_gate_character,
             },
             "breakdown": {
                 "language_pts": lang_score,

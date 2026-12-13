@@ -301,18 +301,625 @@ def fingerprint_similarity(a: dict, b: dict) -> float:
     return round(min(1.0, score), 3)
 
 
+RETIRED_CHARACTER_NAMES = {"nadia", "raka", "bimo"}
+NADIA_COOLDOWN_VIDEOS = 5
+
+# Daftar 12 Protagonis Siap Pakai (Roster Resmi §3 perluasan-character-video.md)
+CHARACTER_ROSTER = (
+    {
+        "id": "sinta",
+        "name": "Sinta",
+        "age": 18,
+        "age_group": "remaja",
+        "gender": "female",
+        "hair": "rambut bob sebahu hitam, jepit kuning",
+        "outfit": "sweater krem, celana cokelat",
+        "outfit_variant": "seragam sekolah",
+        "accessory": "tas selempang kecil",
+        "physique": "ramping ekspresif, tinggi sedang",
+        "personality": "penasaran, gampang panik tapi cepat mikir",
+        "voice_preset": "female_expressive",
+        "voice_profile": {"preset": "cewek_santai", "rate_offset": "+2%", "pitch_offset": "+2Hz", "desc": "cewek muda, ekspresif"},
+        "genres": ("sekolah", "misteri", "horor ringan", "fantasi"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Sinta, 18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
+        "character_sheet_id": "Sinta, 18 tahun, rambut bob sebahu hitam dengan jepit kuning, sweater krem celana cokelat, tas selempang kecil, postur ramping ekspresif",
+    },
+    {
+        "id": "galih",
+        "name": "Galih",
+        "age": 19,
+        "age_group": "remaja",
+        "gender": "male",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "outfit_variant": "kaos dan jaket jeans hitam",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality": "santai, sok berani, humoris",
+        "voice_preset": "male_energetic",
+        "voice_profile": {"preset": "cowok_gaul", "rate_offset": "+2%", "pitch_offset": "+0Hz", "desc": "cowok muda, santai"},
+        "genres": ("komedi", "absurd", "petualangan", "aksi"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Galih, 19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
+        "character_sheet_id": "Galih, 19 tahun, rambut keriting pendek kulit sawo matang, kemeja flanel merah-hitam terbuka dan kaos putih, gelang tali, postur santai",
+    },
+    {
+        "id": "alya",
+        "name": "Alya",
+        "age": 20,
+        "age_group": "mahasiswa",
+        "gender": "female",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "outfit_variant": "gamis santai pastel",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality": "tenang, teliti, pengamat tajam",
+        "voice_preset": "female_expressive",
+        "voice_profile": {"preset": "cewek_santai", "rate_offset": "-2%", "pitch_offset": "+0Hz", "desc": "cewek muda, lembut tapi tegas"},
+        "genres": ("misteri", "drama", "psikologis", "thriller"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+        "character_sheet_id": "Alya, 20 tahun, hijab biru muda pastel, tunik biru tua dan kulot krem, kacamata tipis, postur tenang pengamat",
+    },
+    {
+        "id": "fajar",
+        "name": "Fajar",
+        "age": 17,
+        "age_group": "remaja",
+        "gender": "male",
+        "hair": "rambut cepak rapi hitam",
+        "outfit": "hoodie hijau army",
+        "outfit_variant": "seragam pramuka/sekolah",
+        "accessory": "jam tangan digital besar",
+        "physique": "tegak kaku, wajah serius",
+        "personality": "disiplin, kaku, gampang gugup kalau rencana berantakan",
+        "voice_preset": "male_energetic",
+        "voice_profile": {"preset": "cowok_gaul", "rate_offset": "+0%", "pitch_offset": "+2Hz", "desc": "cowok remaja, agak tegang"},
+        "genres": ("komedi situasi", "sci-fi", "sekolah", "misteri"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Fajar, 17-year-old Indonesian high school boy, neat short buzzcut hair, olive army-green hoodie, oversized black digital wristwatch, stiff upright nervous posture",
+        "character_sheet_id": "Fajar, 17 tahun, rambut cepak rapi, hoodie hijau army, jam tangan digital besar, postur tegak gugup",
+    },
+    {
+        "id": "rania",
+        "name": "Rania",
+        "age": 26,
+        "age_group": "pekerja_muda",
+        "gender": "female",
+        "hair": "rambut panjang bergelombang cokelat diikat rendah",
+        "outfit": "blazer abu-abu, kemeja putih",
+        "outfit_variant": "kaos dan cardigan di rumah",
+        "accessory": "ID card kantor di leher",
+        "physique": "tegap profesional, sorot tajam",
+        "personality": "ambisius, skeptis",
+        "voice_preset": "female_energetic",
+        "voice_profile": {"preset": "cewek_dramatis", "rate_offset": "+0%", "pitch_offset": "-2Hz", "desc": "cewek dewasa, tegas"},
+        "genres": ("thriller", "kantor", "misteri kota", "sosial"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Rania, 26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
+        "character_sheet_id": "Rania, 26 tahun, rambut panjang bergelombang cokelat diikat rendah, blazer abu dan kemeja putih, ID card kantor di leher, postur tegas",
+    },
+    {
+        "id": "dimas",
+        "name": "Dimas",
+        "age": 28,
+        "age_group": "pekerja_muda",
+        "gender": "male",
+        "hair": "rambut pendek rapi, janggut tipis",
+        "outfit": "jaket kulit cokelat, jeans gelap",
+        "outfit_variant": "kemeja lengan digulung",
+        "accessory": "kunci motor selalu di tangan",
+        "physique": "bahu bidang tegap, tatapan tenang",
+        "personality": "cuek, setia kawan",
+        "voice_preset": "male_narrator",
+        "voice_profile": {"preset": "cowok_dramatis", "rate_offset": "-2%", "pitch_offset": "-3Hz", "desc": "cowok dewasa, berat santai"},
+        "genres": ("aksi", "jalanan", "misteri kota", "thriller"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Dimas, 28-year-old Indonesian man, neat short dark hair with light trimmed stubble, weathered brown leather jacket and dark jeans, silver motorbike key clutched in hand, broad-shouldered calm build",
+        "character_sheet_id": "Dimas, 28 tahun, rambut pendek rapi janggut tipis, jaket kulit cokelat jeans gelap, kunci motor di tangan, bahu bidang",
+    },
+    {
+        "id": "maya",
+        "name": "Maya",
+        "age": 24,
+        "age_group": "pekerja_muda",
+        "gender": "female",
+        "hair": "rambut pirang cat sebahu dengan poni",
+        "outfit": "dress santai motif polos, sneakers putih",
+        "outfit_variant": "apron kafe cokelat",
+        "accessory": "anting hoop kecil emas",
+        "physique": "lincah ceria, senyum ekspresif",
+        "personality": "ceria, impulsif",
+        "voice_preset": "female_energetic",
+        "voice_profile": {"preset": "cewek_santai", "rate_offset": "+5%", "pitch_offset": "+4Hz", "desc": "cewek muda, ceria cepat"},
+        "genres": ("komedi", "slice of life", "fantasi", "kuliner"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Maya, 24-year-old Indonesian young woman, dyed blonde shoulder-length hair with bangs, cheerful casual pastel dress and white sneakers, small gold hoop earrings, lively bright expression",
+        "character_sheet_id": "Maya, 24 tahun, rambut pirang sebahu berponi, dress santai dan sneakers putih, anting hoop kecil, lincah ceria",
+    },
+    {
+        "id": "bima",
+        "name": "Bima",
+        "age": 30,
+        "age_group": "dewasa",
+        "gender": "male",
+        "hair": "kepala botak bersih mengilap",
+        "outfit": "kemeja batik cokelat lengan pendek",
+        "outfit_variant": "kaos polos dan sarung di rumah",
+        "accessory": "kacamata baca bertengger di kepala",
+        "physique": "badan gempal ramah",
+        "personality": "sabar, humor bapak-bapak",
+        "voice_preset": "male_narrator",
+        "voice_profile": {"preset": "cowok_dramatis", "rate_offset": "-4%", "pitch_offset": "-2Hz", "desc": "cowok dewasa, hangat"},
+        "genres": ("komedi keluarga", "horor kampung", "sosial", "drama"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Bima, 30-year-old stocky cheerful Indonesian man, clean bald head, short-sleeve warm brown batik pattern shirt, reading glasses perched atop forehead, warm friendly stocky build",
+        "character_sheet_id": "Bima, 30 tahun, botak, kemeja batik lengan pendek cokelat, kacamata baca di kepala, badan gempal ramah",
+    },
+    {
+        "id": "bu_ratna",
+        "name": "Bu Ratna",
+        "age": 52,
+        "age_group": "paruh_baya",
+        "gender": "female",
+        "hair": "sanggul kecil rapi beruban sebagian",
+        "outfit": "kebaya santai hijau lumut, kain batik",
+        "outfit_variant": "daster dan celemek warung",
+        "accessory": "kacamata berantai di leher",
+        "physique": "tegas berwibawa, gerak mantap",
+        "personality": "tegas, hafal semua gosip kampung",
+        "voice_preset": "female_expressive",
+        "voice_profile": {"preset": "cewek_dramatis", "rate_offset": "-5%", "pitch_offset": "-4Hz", "desc": "cewek paruh baya, berwibawa"},
+        "genres": ("misteri kampung", "drama", "kuliner", "warteg"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Bu Ratna, 52-year-old Indonesian woman, graying black hair tied in neat traditional small bun, moss-green cotton kebaya blouse and batik wrap skirt, chained reading glasses resting over chest, stern authoritative stance",
+        "character_sheet_id": "Bu Ratna, 52 tahun, sanggul kecil beruban sebagian, kebaya santai hijau kain batik, kacamata rantai, postur berwibawa",
+    },
+    {
+        "id": "pak_haji_usman",
+        "name": "Pak Haji Usman",
+        "age": 63,
+        "age_group": "tua",
+        "gender": "male",
+        "hair": "peci hitam dan jenggot putih pendek",
+        "outfit": "baju koko putih bersih, sarung kotak gelap",
+        "outfit_variant": "jaket tebal malam hari",
+        "accessory": "tongkat kayu berukir",
+        "physique": "kurus teguh, tatapan dalam",
+        "personality": "tenang, misterius, sedikit bicara",
+        "voice_preset": "male_narrator",
+        "voice_profile": {"preset": "cowok_dramatis", "rate_offset": "-8%", "pitch_offset": "-6Hz", "desc": "cowok tua, pelan dalam"},
+        "genres": ("horor religi", "misteri", "survival", "kampung"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Pak Haji Usman, 63-year-old dignified Indonesian elder man, crisp black velvet peci cap, neatly trimmed short white beard, clean white koko tunic and dark checkered sarong, carved wooden walking cane",
+        "character_sheet_id": "Pak Haji Usman, 63 tahun, peci hitam dan jenggot putih pendek, baju koko putih dan sarung gelap, tongkat kayu",
+    },
+    {
+        "id": "oma_lina",
+        "name": "Oma Lina",
+        "age": 70,
+        "age_group": "tua",
+        "gender": "female",
+        "hair": "rambut putih keriting pendek",
+        "outfit": "blus motif bunga pastel, celana bahan abu",
+        "outfit_variant": "piyama dan syal rajut",
+        "accessory": "tas rajut krem di lengan",
+        "physique": "kecil lincah, mata tajam berbinar",
+        "personality": "cerewet, ingatannya tajam soal masa lalu",
+        "voice_preset": "female_expressive",
+        "voice_profile": {"preset": "cewek_santai", "rate_offset": "-3%", "pitch_offset": "+0Hz", "desc": "cewek tua, lincah"},
+        "genres": ("drama keluarga", "misteri nostalgia", "waktu", "arsitektur"),
+        "avoid_heavy_horror": False,
+        "character_sheet": "Oma Lina, 70-year-old sprightly Indonesian grandmother, short curly snow-white hair, pastel floral cotton blouse and gray tailored trousers, cream knitted handbag hooked over wrist, sharp bright eyes",
+        "character_sheet_id": "Oma Lina, 70 tahun, rambut putih keriting pendek, blus bunga pastel celana abu, tas rajut, kecil lincah",
+    },
+    {
+        "id": "kiki",
+        "name": "Kiki",
+        "age": 10,
+        "age_group": "anak",
+        "gender": "female",
+        "hair": "rambut hitam dikuncir dua",
+        "outfit": "kaos kuning cerah, overall jeans biru",
+        "outfit_variant": "piyama motif bintang",
+        "accessory": "ransel dinosaurus hijau kecil",
+        "physique": "mungil aktif, pipi ekspresif",
+        "personality": "berani, polos, banyak tanya",
+        "voice_preset": "female_energetic",
+        "voice_profile": {"preset": "cewek_santai", "rate_offset": "+4%", "pitch_offset": "+6Hz", "desc": "anak cewek, polos semangat"},
+        "genres": ("petualangan anak", "komedi keluarga", "fantasi ringan", "hewan"),
+        "avoid_heavy_horror": True,
+        "character_sheet": "Kiki, 10-year-old Indonesian child girl, playful black twin pigtails, bright yellow t-shirt under blue denim overalls, small green dinosaur backpack, wide curious innocent eyes",
+        "character_sheet_id": "Kiki, 10 tahun, rambut dikuncir dua, kaos kuning dan overall jeans, ransel dinosaurus, mungil berani polos",
+    },
+)
+
+SUPPORTING_ROSTER = (
+    {
+        "name": "Tio",
+        "age": 18,
+        "desc": "Tio (18yo friend with tied long hair, black band shirt, headphones around neck)",
+        "voice_profile": {"preset": "cowok_gaul", "rate_offset": "+4%", "pitch_offset": "+2Hz", "desc": "sahabat telat tapi sigap"},
+    },
+    {
+        "name": "Wulan",
+        "age": 25,
+        "desc": "Wulan (25yo rational nurse sister with long straight black hair in neat clinic uniform)",
+        "voice_profile": {"preset": "cewek_santai", "rate_offset": "-2%", "pitch_offset": "+0Hz", "desc": "penyeimbang rasional"},
+    },
+    {
+        "name": "Pak RT",
+        "age": 55,
+        "desc": "Pak RT (55yo neighborhood chief with thick mustache, khaki safari shirt, walkie-talkie on belt)",
+        "voice_profile": {"preset": "cowok_dramatis", "rate_offset": "-5%", "pitch_offset": "-4Hz", "desc": "otoritas kampung"},
+    },
+)
+
+ANTAGONIST_ROSTER = (
+    {
+        "name": "Sosok Berjas Abu",
+        "age": 42,
+        "silent": False,
+        "desc": "Sosok Berjas Abu (shadow-veiled face, crisp gray tailored suit, black leather gloves)",
+        "voice_profile": {"preset": "cowok_dramatis", "rate_offset": "-10%", "pitch_offset": "-6Hz", "desc": "cowok dewasa, sangat tenang"},
+    },
+    {
+        "name": "Ibu Kos Misterius",
+        "age": 62,
+        "silent": False,
+        "desc": "Ibu Kos Misterius (60s woman with tight dark hair bun, black kebaya, heavy iron keys at waist)",
+        "voice_profile": {"preset": "cewek_dramatis", "rate_offset": "-8%", "pitch_offset": "-5Hz", "desc": "cewek tua, pelan mengancam"},
+    },
+    {
+        "name": "Anak Kecil Berpayung Merah",
+        "age": 8,
+        "silent": True,
+        "desc": "Anak Kecil Berpayung Merah (small silhouette holding wide-open crimson umbrella hiding face — SFX tawa jauh saja, tanpa dialog VO)",
+        "voice_profile": None,
+    },
+)
+
+
+def _norm_char_name(name_or_sheet: str) -> str:
+    raw = re.sub(
+        r"^(?:hero|ally|villain|protagonist|antagonist|supporting|pendukung|antagonis)\s*:\s*",
+        "",
+        str(name_or_sheet or ""),
+        flags=re.IGNORECASE,
+    ).split(",")[0].strip()
+    toks = [t.lower() for t in re.findall(r"[A-Za-z]+", raw) if t.lower() not in {"pak", "bu", "mbah", "tuan", "oma", "haji", "mr"}]
+    return toks[0] if toks else (raw.split()[0].lower() if raw else "")
+
+
+def find_roster_character(name_or_sheet: str) -> dict:
+    key = _norm_char_name(name_or_sheet)
+    full_low = str(name_or_sheet or "").split(",")[0].strip().lower()
+    for ch in CHARACTER_ROSTER:
+        if ch["name"].lower() == full_low or _norm_char_name(ch["name"]) == key:
+            return dict(ch)
+    return {}
+
+
+def _detect_age_group(blob: str, age_num: int = None) -> str:
+    if age_num is not None:
+        if age_num <= 12:
+            return "anak"
+        if age_num <= 20:
+            return "remaja"
+        if age_num <= 29:
+            return "pekerja_muda"
+        if age_num <= 45:
+            return "dewasa"
+        if age_num <= 60:
+            return "paruh_baya"
+        return "tua"
+    m_age = re.search(r"\b(\d{1,2})\s*(?:-?\s*year|\s*yo|\s*tahun)\b", blob)
+    if m_age:
+        return _detect_age_group(blob, int(m_age.group(1)))
+    if any(k in blob for k in ("grandmother", "elder", "70", "63", "65")):
+        return "tua"
+    if any(k in blob for k in ("52", "58", "middle-aged", "paruh baya")):
+        return "paruh_baya"
+    if any(k in blob for k in ("career woman", "office woman", "driver", "diver", "restorer", "mechanic", "baker")):
+        return "pekerja_muda"
+    if any(k in blob for k in ("child", "kid")):
+        return "anak"
+    return "remaja"
+
+
+def extract_visual_fingerprint(character_sheet: str, character_profile: dict = None) -> dict:
+    """Sidik jari visual 7 sumbu dari character_sheet / profil tokoh (§2 & §5)."""
+    prof = character_profile if isinstance(character_profile, dict) else {}
+    raw_sheet = str(character_sheet or prof.get("character_sheet") or "").strip()
+    if not prof and raw_sheet:
+        prof = find_roster_character(raw_sheet)
+
+    if prof and prof.get("name"):
+        return {
+            "name": str(prof.get("name", "")).strip().lower(),
+            "age_group": str(prof.get("age_group") or _detect_age_group(raw_sheet.lower(), prof.get("age"))),
+            "hair": str(prof.get("hair", "")).strip().lower(),
+            "outfit": str(prof.get("outfit", "")).strip().lower(),
+            "accessory": str(prof.get("accessory", "")).strip().lower(),
+            "physique": str(prof.get("physique", "")).strip().lower(),
+            "personality_voice": f"{prof.get('gender', '')}|{prof.get('personality', '')}|{((prof.get('voice_profile') or {}).get('desc', ''))}".strip().lower(),
+        }
+
+    low = raw_sheet.lower()
+    name_part = raw_sheet.split(",")[0].strip().lower()
+    hair_rules = (
+        ("ponytail", ("ponytail",)),
+        ("bob_hairclip", ("bob", "hairclip")),
+        ("curly_short", ("curly",)),
+        ("hijab", ("hijab",)),
+        ("buzzcut", ("buzzcut", "tidy short hair", "short dark hair", "spiky")),
+        ("wavy_tied", ("tied low", "wavy")),
+        ("blonde_bangs", ("blonde", "bangs")),
+        ("bald", ("bald",)),
+        ("gray_bun", ("bun", "graying")),
+        ("peci_beard", ("peci", "white beard")),
+        ("white_curly", ("snow-white", "curly")),
+        ("twin_pigtails", ("pigtails", "dikuncir")),
+    )
+    outfit_rules = (
+        ("denim_jacket", ("denim jacket", "denim overshirt", "jaket denim")),
+        ("cream_sweater", ("cream", "sweater")),
+        ("red_flannel", ("flanel", "flannel")),
+        ("navy_tunic", ("tunic", "culottes")),
+        ("army_hoodie", ("army-green hoodie", "olive green hoodie", "maroon hoodie", "white hoodie", "hoodie")),
+        ("gray_blazer", ("blazer",)),
+        ("leather_jacket", ("leather jacket",)),
+        ("pastel_dress", ("dress", "sneakers")),
+        ("batik_shirt", ("batik",)),
+        ("kebaya", ("kebaya",)),
+        ("koko_sarong", ("koko", "sarong")),
+        ("floral_blouse", ("floral", "blouse")),
+        ("yellow_overall", ("overall", "pinafore")),
+        ("varsity", ("varsity",)),
+        ("trench_coat", ("trench coat",)),
+        ("apron", ("apron",)),
+    )
+    acc_rules = (
+        ("hairclip", ("hairclip", "jepit")),
+        ("crossbody_bag", ("crossbody bag", "sling", "pouch", "bag")),
+        ("rope_bracelet", ("wristband", "gelang")),
+        ("glasses", ("glasses", "spectacles", "monocle", "kacamata")),
+        ("digital_watch", ("wristwatch", "watch")),
+        ("id_card", ("lanyard", "id badge", "id card")),
+        ("motorbike_key", ("motorbike key", "kunci")),
+        ("hoop_earrings", ("earrings",)),
+        ("wooden_cane", ("cane", "tongkat")),
+        ("dino_backpack", ("backpack", "ransel")),
+        ("flashlight", ("flashlight",)),
+    )
+    phys_rules = (
+        ("stocky", ("stocky", "gempal")),
+        ("broad_athletic", ("broad", "athletic", "bidang")),
+        ("elder_dignified", ("elder", "grandmother", "weathered", "dignified")),
+        ("child_small", ("child", "mungil")),
+        ("slender_tall", ("slender", "tall", "ramping", "upright")),
+    )
+    gender = "female" if any(k in low for k in ("girl", "woman", "grandmother", "female", "she ", "hijab")) else ("male" if any(k in low for k in ("boy", "man", "elder man", "male", "he ")) else "neutral")
+    return {
+        "name": name_part,
+        "age_group": _detect_age_group(low),
+        "hair": _dominant_slot(low, hair_rules, default="umum"),
+        "outfit": _dominant_slot(low, outfit_rules, default="umum"),
+        "accessory": _dominant_slot(low, acc_rules, default="umum"),
+        "physique": _dominant_slot(low, phys_rules, default="umum"),
+        "personality_voice": gender,
+    }
+
+
+def visual_fingerprint_key(fp: dict) -> str:
+    if not isinstance(fp, dict):
+        return ""
+    return f"{fp.get('name', '')}|{fp.get('hair', '')}|{fp.get('outfit', '')}".strip().lower()
+
+
+def count_visual_axis_differences(fp_a: dict, fp_b: dict) -> tuple:
+    """Hitung jumlah sumbu variasi yang berbeda dari 7 sumbu (§2)."""
+    if not isinstance(fp_a, dict) or not isinstance(fp_b, dict):
+        return 7, ["nama", "umur", "rambut", "pakaian", "aksesoris", "fisik", "kepribadian_suara"]
+    axes = (
+        ("name", "nama"),
+        ("age_group", "umur"),
+        ("hair", "rambut"),
+        ("outfit", "pakaian"),
+        ("accessory", "aksesoris"),
+        ("physique", "fisik"),
+        ("personality_voice", "kepribadian_suara"),
+    )
+    diff_labels = []
+    for k, label in axes:
+        va = str(fp_a.get(k) or "").strip().lower()
+        vb = str(fp_b.get(k) or "").strip().lower()
+        if va != vb and (va or vb):
+            if va != "umum" or vb != "umum":
+                diff_labels.append(label)
+    return len(diff_labels), diff_labels
+
+
+def pick_rotated_protagonist(
+    niche: str = "",
+    story_format: str = "pov_first",
+    recent_visual_fps: list = None,
+    exclude_names: set = None,
+    avoid_heavy_horror: bool = None,
+) -> dict:
+    """Pilih protagonis terotasi dari roster §3 yang berbeda >=4 sumbu dan lolos aturan anti-duplikat §5."""
+    niche_low = str(niche or "").lower()
+    if avoid_heavy_horror is None:
+        avoid_heavy_horror = any(k in niche_low for k in ("horor", "kematian", "mayat", "darah", "kutukan", "teror", "arwah"))
+
+    recent_items = list(recent_visual_fps or [])
+    prev_fp = None
+    if recent_items:
+        last_item = recent_items[-1]
+        prev_fp = last_item.get("visual_fingerprint") if isinstance(last_item, dict) and "visual_fingerprint" in last_item else last_item
+
+    recent3_names = set()
+    recent3_keys = set()
+    for item in recent_items[-3:]:
+        fp = item.get("visual_fingerprint") if isinstance(item, dict) and "visual_fingerprint" in item else item
+        if isinstance(fp, dict):
+            n_val = str(fp.get("name") or "").strip().lower()
+            if n_val:
+                recent3_names.add(n_val)
+            recent3_keys.add(visual_fingerprint_key(fp))
+
+    blocked_names = set(RETIRED_CHARACTER_NAMES) | {_norm_char_name(n) for n in (exclude_names or set())} | recent3_names
+
+    candidates = []
+    for ch in CHARACTER_ROSTER:
+        if avoid_heavy_horror and ch.get("avoid_heavy_horror"):
+            continue
+        c_key = _norm_char_name(ch["name"])
+        if c_key in blocked_names or ch["name"].lower() in blocked_names:
+            continue
+        c_fp = extract_visual_fingerprint(ch["character_sheet"], ch)
+        if visual_fingerprint_key(c_fp) in recent3_keys:
+            continue
+        if prev_fp:
+            if c_fp["outfit"] and c_fp["outfit"] == str(prev_fp.get("outfit") or "").lower():
+                continue
+            diff_cnt, _ = count_visual_axis_differences(c_fp, prev_fp)
+            if diff_cnt < 4:
+                continue
+
+        score = 0
+        for g in ch.get("genres", ()):
+            if g in niche_low:
+                score += 4
+        if story_format == "narrator_third" and ch["age"] >= 26:
+            score += 2
+        elif story_format == "pov_first" and 17 <= ch["age"] <= 30:
+            score += 2
+        if prev_fp:
+            diff_cnt, _ = count_visual_axis_differences(c_fp, prev_fp)
+            score += diff_cnt
+        candidates.append((score, ch))
+
+    if candidates:
+        candidates.sort(key=lambda x: x[0], reverse=True)
+        return dict(candidates[0][1])
+
+    # Fallback paling aman jika mayoritas terblokir
+    for ch in CHARACTER_ROSTER:
+        if avoid_heavy_horror and ch.get("avoid_heavy_horror"):
+            continue
+        if _norm_char_name(ch["name"]) not in RETIRED_CHARACTER_NAMES:
+            return dict(ch)
+    return dict(CHARACTER_ROSTER[0])
+
+
+def validate_character_rotation(
+    character_sheet: str,
+    character_profile: dict = None,
+    recent_visual_fps: list = None,
+    is_series: bool = False,
+    series_id: str = "",
+    allow_retired_for_own_series: bool = False,
+    history_manager=None,
+    character_bible: str = "",
+) -> list:
+    """Validasi rotasi & konsistensi tokoh (§5 & §7): nama pensiun, tabrakan, >=4 sumbu beda, 3 video terakhir."""
+    issues = []
+    raw_sheet = str(character_sheet or "").strip()
+    is_bible_paren = "(" in raw_sheet and len(raw_sheet.split()) >= 6
+    if not raw_sheet or (len(raw_sheet.split(",")) < 3 and not is_bible_paren):
+        issues.append("Character Sheet kosong atau kurang lengkap (wajib nama, umur, rambut, pakaian, aksesoris/ciri).")
+        return issues
+
+    cur_fp = extract_visual_fingerprint(raw_sheet, character_profile)
+    lead_tok = _norm_char_name(raw_sheet)
+    own_retired_allowed = allow_retired_for_own_series or (
+        is_series and series_id in {"aura_nol_kronik", "aplikasi_pengubah_nasib"}
+    )
+
+    if not own_retired_allowed and lead_tok in RETIRED_CHARACTER_NAMES:
+        issues.append(
+            f"Tokoh '{lead_tok.title()}' sedang diistirahatkan/pensiun untuk tokoh baru; pilih tokoh lain dari roster."
+        )
+
+    recent_list = list(recent_visual_fps or [])
+    prev_entry = None
+    for item in reversed(recent_list):
+        if isinstance(item, dict) and is_series and series_id and str(item.get("series_id") or "") == series_id:
+            continue
+        prev_entry = item
+        break
+
+    if prev_entry:
+        prev_fp = prev_entry.get("visual_fingerprint") if isinstance(prev_entry, dict) and "visual_fingerprint" in prev_entry else prev_entry
+        if isinstance(prev_fp, dict):
+            if not is_series and cur_fp["name"] and cur_fp["name"] == str(prev_fp.get("name") or "").lower():
+                issues.append(f"Standalone mengulang nama tokoh video sebelumnya ('{cur_fp['name']}').")
+            if cur_fp["outfit"] and cur_fp["outfit"] != "umum" and cur_fp["outfit"] == str(prev_fp.get("outfit") or "").lower():
+                issues.append(f"Outfit '{cur_fp['outfit']}' sama persis dengan video sebelumnya — ganti pakaian khas.")
+            diff_cnt, _ = count_visual_axis_differences(cur_fp, prev_fp)
+            if diff_cnt < 4:
+                issues.append(
+                    f"Tokoh baru hanya berbeda di {diff_cnt}/7 sumbu dari video sebelumnya (wajib >= 4 sumbu)."
+                )
+
+    cur_key = visual_fingerprint_key(cur_fp)
+    for item in recent_list[-3:]:
+        if isinstance(item, dict) and is_series and series_id and str(item.get("series_id") or "") == series_id:
+            continue
+        old_fp = item.get("visual_fingerprint") if isinstance(item, dict) and "visual_fingerprint" in item else item
+        if isinstance(old_fp, dict) and cur_key and cur_key == visual_fingerprint_key(old_fp):
+            issues.append("Sidik jari visual (nama + rambut + outfit) mengulang 3 video terakhir.")
+            break
+
+    # Cooldown Nadia + jaket denim (minimal 5 video)
+    if lead_tok == "nadia" and not own_retired_allowed:
+        if "denim" in raw_sheet.lower():
+            issues.append("Nadia dengan jaket denim wajib diistirahatkan minimal 5 video setelah Aplikasi Merah.")
+
+    if isinstance(history_manager, HistoryManager):
+        names_to_check = [lead_tok] if lead_tok else []
+        for _, f_tok, _ in extract_character_names_from_bible(character_bible):
+            if f_tok.lower() not in names_to_check:
+                names_to_check.append(f_tok.lower())
+        for nm in names_to_check:
+            taken, reason = history_manager.is_character_name_taken(
+                nm,
+                current_series_id=series_id if is_series else "",
+                is_series=is_series,
+            )
+            if taken:
+                issues.append(f"Tabrakan nama di registri: {reason}")
+                break
+    return issues
+
+
 def extract_character_names_from_bible(char_bible: str) -> list:
-    """Ambil daftar (nama_depan, peran_deskripsi) dari Character Bible bertanda ';'."""
+    """Ambil daftar (nama, nama_depan, peran_deskripsi) dari Character Bible bertanda ';'."""
     out = []
     for raw_part in str(char_bible or "").split(";"):
-        part = raw_part.strip()
+        part = re.sub(
+            r"^(?:hero|ally|villain|protagonist|antagonist|supporting|pendukung|antagonis)\s*:\s*",
+            "",
+            raw_part.strip(),
+            flags=re.IGNORECASE,
+        ).strip()
         if not part:
             continue
-        name = part.split("(", 1)[0].strip()
-        role = part.split("(", 1)[1].rstrip(")").strip() if "(" in part else ""
+        if "(" in part:
+            name = part.split("(", 1)[0].strip()
+            role = part.split("(", 1)[1].rstrip(")").strip()
+        elif "," in part:
+            name = part.split(",", 1)[0].strip()
+            role = part.split(",", 1)[1].strip()
+        else:
+            name = part
+            role = ""
         # Abaikan awalan sapaan bila mengecek nama depan unik
-        tokens = [t for t in re.findall(r"[A-Za-z]+", name) if t.lower() not in {"pak", "bu", "mbah", "tuan", "principal", "sang", "penjaga"}]
-        first_tok = tokens[0] if tokens else name.split()[0]
+        tokens = [t for t in re.findall(r"[A-Za-z]+", name) if t.lower() not in {"pak", "bu", "mbah", "tuan", "principal", "sang", "penjaga", "the"}]
+        first_tok = tokens[0] if tokens else (name.split()[0] if name else "")
         if first_tok:
             out.append((name, first_tok, role))
     return out
@@ -486,11 +1093,12 @@ class HistoryManager:
                         "sent_ids": list(data.get("sent_ids", [])),
                         "sent_titles": list(data.get("sent_titles", [])),
                         "fingerprints": list(data.get("fingerprints", [])),
+                        "visual_fingerprints": list(data.get("visual_fingerprints", [])),
                         "last_sent_wib": data.get("last_sent_wib", ""),
                     }
             except Exception:
                 pass
-        return {"sent_ids": [], "sent_titles": [], "fingerprints": [], "last_sent_wib": ""}
+        return {"sent_ids": [], "sent_titles": [], "fingerprints": [], "visual_fingerprints": [], "last_sent_wib": ""}
 
     def save(self, data: dict):
         os.makedirs(os.path.dirname(self.history_path), exist_ok=True)
@@ -498,6 +1106,7 @@ class HistoryManager:
             "sent_ids": data.get("sent_ids", [])[-MAX_HISTORY_RECORDS:],
             "sent_titles": data.get("sent_titles", [])[-MAX_HISTORY_RECORDS:],
             "fingerprints": data.get("fingerprints", [])[-MAX_HISTORY_RECORDS:],
+            "visual_fingerprints": data.get("visual_fingerprints", [])[-MAX_HISTORY_RECORDS:],
             "last_sent_wib": data.get("last_sent_wib", ""),
         }
         with open(self.history_path, "w", encoding="utf-8") as f:
@@ -637,6 +1246,7 @@ class HistoryManager:
         sent_ids = list(data.get("sent_ids", []))
         sent_titles = list(data.get("sent_titles", []))
         fingerprints = list(data.get("fingerprints", []))
+        visual_fps = list(data.get("visual_fingerprints", []))
         for sc in scripts:
             is_ser = bool(sc.get("is_series"))
             sid = sc.get("idea_id")
@@ -656,10 +1266,22 @@ class HistoryManager:
                     "date": wib_date_str,
                     "fingerprint": fp,
                 })
+            cs = str(sc.get("character_sheet") or "").strip()
+            if cs:
+                vfp = extract_visual_fingerprint(cs, sc.get("character_profile"))
+                visual_fps.append({
+                    "title": title or "",
+                    "series_id": sc.get("series_id", "") if is_ser else "",
+                    "is_series": is_ser,
+                    "date": wib_date_str,
+                    "character_sheet": cs,
+                    "visual_fingerprint": vfp,
+                })
             self.register_script_characters(sc, date_str=wib_date_str)
         data["sent_ids"] = sent_ids[-MAX_HISTORY_RECORDS:]
         data["sent_titles"] = sent_titles[-MAX_HISTORY_RECORDS:]
         data["fingerprints"] = fingerprints[-MAX_HISTORY_RECORDS:]
+        data["visual_fingerprints"] = visual_fps[-MAX_HISTORY_RECORDS:]
         data["last_sent_wib"] = wib_date_str
         self.save(data)
         return data

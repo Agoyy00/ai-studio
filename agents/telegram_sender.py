@@ -150,9 +150,36 @@ class TelegramSenderAgent:
             f"- **Material & Kedalaman:** {CINEMATOGRAPHY_STANDARDS['roughness']} | Depth Fog `{CINEMATOGRAPHY_STANDARDS['depth_fog']}`",
             f"- **Zona Aman Subtitle & Pacing:** Subtitle `{sub_safe}` | Transisi `{pacing_std}`",
             f"- **Konsep Visual:** {visual_concept}",
-            f"- **Character Sheet:** `{char_sheet}`",
             f"- **Premis:** {premise}",
         ])
+
+        char_prof = script_data.get("character_profile") if isinstance(script_data.get("character_profile"), dict) else {}
+        vis_fp = script_data.get("visual_fingerprint") if isinstance(script_data.get("visual_fingerprint"), dict) else {}
+        vcast_for_cs = script_data.get("voice_cast") if isinstance(script_data.get("voice_cast"), dict) else {}
+        md_lines.extend([
+            "",
+            "### Character Sheet (Blok Deskripsi Terkunci & Casting Suara)",
+            f"- **Blok Prompt Terkunci (salin persis tiap adegan):** `{char_sheet}`",
+        ])
+        if char_prof.get("character_sheet_id"):
+            md_lines.append(f"- **Ringkasan Visual (ID):** {char_prof['character_sheet_id']}")
+        if char_prof.get("outfit_variant"):
+            md_lines.append(f"- **Varian Outfit Opsional (adegan khusus):** {char_prof['outfit_variant']}")
+        if char_prof.get("personality"):
+            md_lines.append(f"- **Kepribadian & Pembawaan:** {char_prof['personality']}")
+        if vis_fp:
+            md_lines.append(
+                "- **Sidik Jari Visual (7 Sumbu):** "
+                f"nama=`{vis_fp.get('name', '-')}`, umur=`{vis_fp.get('age_group', '-')}`, "
+                f"rambut=`{vis_fp.get('hair', '-')}`, outfit=`{vis_fp.get('outfit', '-')}`, "
+                f"aksesoris=`{vis_fp.get('accessory', '-')}`, fisik=`{vis_fp.get('physique', '-')}`"
+            )
+        if vcast_for_cs:
+            cast_summary = ", ".join(
+                f"{k} (`{v.get('preset', v) if isinstance(v, dict) else v}`)"
+                for k, v in vcast_for_cs.items()
+            )
+            md_lines.append(f"- **Casting Suara Terkunci:** {cast_summary}")
 
         if script_data.get("is_series"):
             psych = script_data.get("psychology_note", "")

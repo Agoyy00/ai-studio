@@ -13,9 +13,13 @@ from agents.history_manager import (
     extract_concept_motifs,
     extract_content_keywords,
     extract_story_fingerprint,
+    extract_visual_fingerprint,
+    find_roster_character,
     fingerprint_similarity,
     is_concept_duplicate,
     keyword_in_text,
+    pick_rotated_protagonist,
+    validate_character_rotation,
 )
 from agents.llm_client import LLMClient
 from agents.voiceover import _segment_scene_text, apply_planned_sync_timeline, strip_speech_markers
@@ -1751,6 +1755,7 @@ def _validate_ai_script_payload(
     part_number: int = 1,
     series_id: str = "",
     enforce_structural_fields: bool = True,
+    recent_visual_fps: list = None,
 ) -> list:
     """Validator cerita + anti-klise berbasis klaster motif, sidik jari VO, premise/title coverage, dan setup Part 1."""
     errs = []
@@ -1838,6 +1843,18 @@ def _validate_ai_script_payload(
                 unknown = [sp for sp in speakers if sp not in cast_keys]
                 if unknown:
                     errs.append(f"speaker di luar voice_cast: {unknown}")
+
+        # 6. Validasi rotasi tokoh & karakter terlarang (§5 & §7 perluasan-character-video)
+        cs_val = str(data.get("character_sheet") or "").strip()
+        if cs_val:
+            rot_issues = validate_character_rotation(
+                cs_val,
+                recent_visual_fps=recent_visual_fps,
+                is_series=is_series,
+                series_id=series_id,
+            )
+            if rot_issues:
+                errs.extend(rot_issues[:2])
 
     return errs
 
@@ -2175,16 +2192,21 @@ class ScriptwriterAgent:
         return "misteri_malam"
 
     def _format_ai_scenes(self, raw_scenes: list, char_sheet: str, style_desc: str, mood_key: str = "misteri_malam") -> list:
-        """Memformat output scenes dari LLM tanpa menutupi celah QA (Hard Gate mengaudit cue, acting & metrik terukur)."""
+        """Memformat output scenes dari LLM dan mengunci blok Character Sheet identik di semua adegan."""
         formatted = []
-        lead_name = char_sheet.split(",")[0].strip().lower()
+        sheet_clean = str(char_sheet or "").strip()
+        sheet_low = sheet_clean.lower()
         for idx, item in enumerate(raw_scenes, start=1):
             sid = int(item.get("scene_id", idx))
             raw_vo = str(item.get("vo_cues") or item.get("voiceover") or "").strip()
             clean_vo = strip_speech_markers(raw_vo)
             vp = str(item.get("visual_prompt", "")).strip()
-            if lead_name and lead_name not in vp.lower():
-                vp = f"{char_sheet}, {vp}"
+            # Kunci blok deskripsi tokoh persis di awal prompt agar wajah/rambut/outfit tidak berubah antar-adegan
+            if sheet_clean and sheet_low not in vp.lower():
+                vp = f"{sheet_clean}, {vp}" if vp else sheet_clean
+            variant_note = str(item.get("outfit_variant") or "").strip()
+            if variant_note and variant_note.lower() not in vp.lower():
+                vp = f"{vp}, outfit variant: {variant_note}"
             if "3d stylized cinematic animation" not in vp.lower():
                 vp = f"{vp}, {style_desc}, 3D stylized cinematic animation"
             if "9:16" not in vp.lower():
@@ -2196,6 +2218,8 @@ class ScriptwriterAgent:
                 "vo_cues": raw_vo,
                 "visual_prompt": vp,
             }
+            if variant_note:
+                sc_obj["outfit_variant"] = variant_note
             for opt_key in (
                 "acting_beats",
                 "camera_shot",
@@ -2413,9 +2437,16 @@ class ScriptwriterAgent:
         ai_res: dict = None,
         is_fallback: bool = False,
         locked_cast: dict = None,
+        char_profile: dict = None,
     ) -> dict:
         synced = apply_planned_sync_timeline(payload, voice_override=voice_preset)
         ai_d = ai_res if isinstance(ai_res, dict) else {}
+        resolved_prof = dict(char_profile) if isinstance(char_profile, dict) and char_profile else find_roster_character(lead_char or synced.get("character_sheet", ""))
+        vfp = extract_visual_fingerprint(synced.get("character_sheet") or lead_char, resolved_prof or None)
+        if resolved_prof:
+            synced["character_profile"] = resolved_prof
+        synced["visual_fingerprint"] = vfp
+
         pacing_map, highlight_map = _build_pacing_and_highlights(
             synced["scenes"],
             blueprint=blueprint,
@@ -2439,6 +2470,7 @@ class ScriptwriterAgent:
         synced["voice_cast"] = voice_cast
         synced["vo_segments"] = vo_segments
         synced["recent_fingerprints"] = synced.get("recent_fingerprints") or []
+        synced["recent_visual_fingerprints"] = synced.get("recent_visual_fingerprints") or []
         return synced
 
     def write_standalone_script(
@@ -2447,6 +2479,7 @@ class ScriptwriterAgent:
         sent_titles: list = None,
         allow_ai: bool = True,
         recent_fingerprints: list = None,
+        recent_visual_fingerprints: list = None,
     ) -> dict:
         """Membuat 1 naskah standalone lengkap berdurasi 1:20 - 1:50 (Dual-Scope: POV 'Gue' atau Narator Orang Ketiga)."""
         idea_id = idea["id"]
@@ -2454,16 +2487,35 @@ class ScriptwriterAgent:
         niche = idea["niche"]
         premise = idea["premise"]
         story_format = idea.get("format", STANDALONE_FORMAT_POV)
-        voice_preset = idea.get("default_voice", "male_narrator" if story_format == STANDALONE_FORMAT_NARRATOR else "male_energetic")
         style_desc = idea.get("visual_style", "3D Pixar-style animated short film, dramatic lighting")
         visual_concept = idea.get("visual_concept", "")
         avoid_ctx = ", ".join((sent_titles or [])[-15:])
         blocked_motifs = describe_recent_concept_blocks(sent_titles, recent_window=12)
-        if recent_fingerprints is None and allow_ai:
+        taken_series_names = set()
+        if recent_fingerprints is None or recent_visual_fingerprints is None:
             try:
-                recent_fingerprints = HistoryManager().load().get("fingerprints", [])
+                hm_ref = HistoryManager()
+                if allow_ai:
+                    hm_loaded = hm_ref.load()
+                    if recent_fingerprints is None:
+                        recent_fingerprints = hm_loaded.get("fingerprints", [])
+                    if recent_visual_fingerprints is None:
+                        recent_visual_fingerprints = hm_loaded.get("visual_fingerprints", [])
+                taken_series_names = hm_ref.get_taken_series_first_names()
             except Exception:
-                recent_fingerprints = []
+                recent_fingerprints = recent_fingerprints or []
+                recent_visual_fingerprints = recent_visual_fingerprints or []
+        recent_fingerprints = recent_fingerprints or []
+        recent_visual_fingerprints = recent_visual_fingerprints or []
+
+        rot_char = pick_rotated_protagonist(
+            niche=niche,
+            story_format=story_format,
+            recent_visual_fps=recent_visual_fingerprints,
+            exclude_names=taken_series_names,
+        )
+        default_v_fallback = rot_char.get("voice_preset") or ("male_narrator" if story_format == STANDALONE_FORMAT_NARRATOR else "male_energetic")
+        voice_preset = idea.get("default_voice", default_v_fallback)
         is_narrator = story_format == STANDALONE_FORMAT_NARRATOR
         archetype_pick, fb_env_pick = self._select_fallback_archetype(title, niche, premise)
 
@@ -2473,9 +2525,23 @@ class ScriptwriterAgent:
                 if is_narrator
                 else "1. Sudut Pandang POV ORANG PERTAMA ('gue', 'lu'): santai-cepat ala cerita pendek lisan, 100% Bahasa Indonesia natural tanpa kata asing acak atau metafora puitis aneh.\n"
             )
+            recent_char_names = ", ".join(
+                str((it.get("visual_fingerprint") or {}).get("name") or "").title()
+                for it in recent_visual_fingerprints[-4:]
+                if isinstance(it, dict)
+            )
+            char_directive = (
+                f"ATURAN ROTASI & IDENTITAS TOKOH WAJIB (§5 & §6):\n"
+                f"- Gunakan tokoh baru berbeda minimal 4 dari 7 sumbu dibanding video sebelumnya! "
+                f"Rekomendasi roster terotasi siap pakai: `{rot_char['character_sheet']}` "
+                f"(Ringkasan ID: {rot_char['character_sheet_id']}; Kepribadian: {rot_char['personality']}; Suara: {rot_char['voice_profile']['desc']}).\n"
+                f"- DILARANG KERAS memakai nama Nadia, Raka, Bimo, atau tokoh terbaru ({recent_char_names or 'tidak ada'}) serta nama serial aktif ({', '.join(sorted(taken_series_names)) or 'kosong'}).\n"
+                "- KUNCI satu blok `character_sheet` berbahasa Inggris persis format `[Nama], [umur], [rambut], [outfit+warna], [aksesoris], [ciri fisik]` dan tempelkan IDENTIK tanpa parafrase di setiap `visual_prompt` adegan.\n"
+            )
             prompt = (
                 f"Buat 1 NASKAH SHORT MOVIE berdurasi tepat 1:20 sampai 1:50 (11 sampai 13 adegan, masing-masing 12-18 kata) untuk YouTube Shorts / TikTok.\n"
                 f"Tema: {title} ({niche}) — {premise}\n"
+                f"{char_directive}"
                 f"Arketipe & Latar Spesifik: {archetype_pick} (pastikan konflik, bukti, rintangan, dan twist 100% lahir langsung dari mekanik '{premise}', JANGAN dibelokkan ke formula cerita lama!).\n"
                 + (f"Arah kreativitas segar: {idea.get('creative_angle')}\n" if idea.get("creative_angle") else "")
                 + (f"Konteks tren/topik terkini (jadikan nyawa cerita fiksi sinematik): {idea.get('trend_inspiration')}\n" if idea.get('trend_inspiration') else "")
@@ -2530,6 +2596,7 @@ class ScriptwriterAgent:
                     recent_titles=sent_titles,
                     is_series=False,
                     enforce_structural_fields=True,
+                    recent_visual_fps=recent_visual_fingerprints,
                 )
 
             ai_res = self.llm.call_json(
@@ -2545,7 +2612,9 @@ class ScriptwriterAgent:
             )
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
                 mood_key = self._resolve_mood_preset("", niche, str(ai_res.get("mood_preset", "")).strip())
-                char_sheet = str(ai_res.get("character_sheet") or "an expressive young Indonesian protagonist").strip()
+                char_sheet = str(ai_res.get("character_sheet") or rot_char["character_sheet"]).strip()
+                if len(char_sheet.split(",")) < 3:
+                    char_sheet = rot_char["character_sheet"]
                 scenes = self._format_ai_scenes(ai_res["scenes"][:14], char_sheet, style_desc, mood_key=mood_key)
                 final_title = str(ai_res.get("title") or title).strip()
                 # Turunkan Premis dari VO final (Temuan 5), bukan sekadar salin input LLM
@@ -2582,7 +2651,8 @@ class ScriptwriterAgent:
                         "scenes": scenes,
                         "is_series": False,
                         "source": "AI",
-                        "recent_fingerprints": recent_fingerprints or [],
+                        "recent_fingerprints": recent_fingerprints,
+                        "recent_visual_fingerprints": recent_visual_fingerprints,
                     },
                     blueprint=blueprint,
                     mood_key=mood_key,
@@ -2591,6 +2661,7 @@ class ScriptwriterAgent:
                     voice_preset=voice_preset,
                     ai_res=ai_res,
                     is_fallback=False,
+                    char_profile=find_roster_character(char_sheet) or (rot_char if rot_char["name"].lower() in char_sheet.lower() else None),
                 )
 
         vault_entry = CURATED_STORY_VAULT.get(idea_id)
@@ -2632,7 +2703,8 @@ class ScriptwriterAgent:
                     "scenes": scenes,
                     "is_series": False,
                     "source": "Vault",
-                    "recent_fingerprints": recent_fingerprints or [],
+                    "recent_fingerprints": recent_fingerprints,
+                    "recent_visual_fingerprints": recent_visual_fingerprints,
                 },
                 blueprint=blueprint,
                 mood_key=mood_key,
@@ -2642,7 +2714,7 @@ class ScriptwriterAgent:
                 is_fallback=False,
             )
 
-        # Fallback dinamis multi-arketipe 12 adegan (beragam latar & mekanik cerita sesuai premise ide)
+        # Fallback dinamis multi-arketipe 12 adegan menggunakan tokoh terotasi dari Roster (§3)
         topic_clean = re.sub(r"\s+", " ", str(idea.get("custom_topic") or title)).strip()
         topic_core = re.sub(
             r"^(?:misteri|kasus|rahasia|fenomena|kutukan|kisah|peristiwa)\s+",
@@ -2652,12 +2724,14 @@ class ScriptwriterAgent:
         ).strip() or topic_clean
         raw_lead = str(idea.get("protagonist") or "").split(",")[0].strip()
         lead_safe = re.sub(r"[^a-zA-Z ]", "", raw_lead).strip()
-        lead_name = lead_safe or ("Bagus" if is_narrator else "Raka")
-        char_sheet = (
-            f"{lead_name}, 29yo alert Indonesian protagonist, expressive eyes, casual local jacket"
-            if is_narrator
-            else f"{lead_name}, 20yo expressive Indonesian teen, dark tousled hair, cozy casual denim overshirt"
-        )
+        if lead_safe and lead_safe.lower() not in {"nadia", "raka", "bimo"}:
+            lead_name = lead_safe
+            fb_prof = find_roster_character(lead_name) or dict(rot_char, name=lead_name)
+            char_sheet = idea.get("protagonist") if len(str(idea.get("protagonist", "")).split(",")) >= 3 else rot_char["character_sheet"]
+        else:
+            lead_name = rot_char["name"]
+            fb_prof = rot_char
+            char_sheet = rot_char["character_sheet"]
         env_key = fb_env_pick
         custom_obj, custom_mys, beats = self._build_diverse_fallback_beats(
             archetype_pick,
@@ -2688,14 +2762,15 @@ class ScriptwriterAgent:
                 "niche": niche,
                 "premise": fb_premise,
                 "hook_3s": scenes[0]["voiceover"],
-                "visual_concept": visual_concept or f"Konsep short movie 9:16 tentang {topic_clean} dengan hook 3 detik kuat & sinematografi terukur.",
+                "visual_concept": visual_concept or f"Konsep short movie 9:16 tentang {topic_clean} bersama {lead_name} ({fb_prof.get('character_sheet_id', char_sheet)}).",
                 "story_blueprint": blueprint,
                 "voice_preset": voice_preset,
                 "character_sheet": char_sheet,
                 "scenes": scenes,
                 "is_series": False,
                 "source": "Fallback",
-                "recent_fingerprints": recent_fingerprints or [],
+                "recent_fingerprints": recent_fingerprints,
+                "recent_visual_fingerprints": recent_visual_fingerprints,
             },
             blueprint=blueprint,
             mood_key=mood_key,
@@ -2703,6 +2778,7 @@ class ScriptwriterAgent:
             lead_char=char_sheet,
             voice_preset=voice_preset,
             is_fallback=True,
+            char_profile=fb_prof,
         )
 
     def write_series_script(
@@ -2712,6 +2788,7 @@ class ScriptwriterAgent:
         allow_ai: bool = True,
         recent_fingerprints: list = None,
         sent_titles: list = None,
+        recent_visual_fingerprints: list = None,
     ) -> dict:
         """Membuat 1 Naskah SERIAL berdurasi 1:20 - 1:50 dengan Open Loop, Cliffhanger, Tempo & VO 2 Arah."""
         series_id = series_state.get("series_id", "aura_nol_kronik")
@@ -2726,14 +2803,20 @@ class ScriptwriterAgent:
         open_loops = series_state.get("open_loops", [])
         premise_hook = str(series_state.get("premise_hook") or "").strip()
 
-        if recent_fingerprints is None and allow_ai:
+        if recent_fingerprints is None or recent_visual_fingerprints is None:
             try:
                 hm_data = HistoryManager().load()
-                recent_fingerprints = hm_data.get("fingerprints", [])
+                if recent_fingerprints is None and allow_ai:
+                    recent_fingerprints = hm_data.get("fingerprints", [])
+                if recent_visual_fingerprints is None and allow_ai:
+                    recent_visual_fingerprints = hm_data.get("visual_fingerprints", [])
                 if sent_titles is None:
                     sent_titles = hm_data.get("sent_titles", [])
             except Exception:
-                recent_fingerprints = []
+                recent_fingerprints = recent_fingerprints or []
+                recent_visual_fingerprints = recent_visual_fingerprints or []
+        recent_fingerprints = recent_fingerprints or []
+        recent_visual_fingerprints = recent_visual_fingerprints or []
 
         locked_cast = {}
         try:
@@ -2777,7 +2860,7 @@ class ScriptwriterAgent:
             prompt = (
                 f"{arc_instruction}\n"
                 f"Judul Serial: {title} ({niche})\n"
-                f"Story Bible Karakter Tetap: {char_bible}\n\n"
+                f"Story Bible Karakter Tetap (KUNCI PERSIS di setiap prompt adegan; varian outfit boleh hanya jika adegan menuntut & rambut+aksesoris tetap): {char_bible}\n\n"
                 "SEBELUM MENULIS VO, BUAT DULU DI 'story_blueprint':\n"
                 "- 'protagonist_profile': 'want' (apa yang dia mau), 'fear' (apa yang dia takutkan), 'stakes' (apa yang dia pertaruhkan).\n"
                 "- 'ending_secret': 'secret' (rahasia akhir), 'planted_clues' (minimal 2 petunjuk yang ditanam sebelumnya).\n"
@@ -2812,6 +2895,7 @@ class ScriptwriterAgent:
                     part_number=part_num,
                     series_id=series_id,
                     enforce_structural_fields=True,
+                    recent_visual_fps=recent_visual_fingerprints,
                 )
 
             ai_res = self.llm.call_json(
@@ -2878,7 +2962,8 @@ class ScriptwriterAgent:
                         "scenes": scenes,
                         "is_series": True,
                         "source": "AI",
-                        "recent_fingerprints": recent_fingerprints or [],
+                        "recent_fingerprints": recent_fingerprints,
+                        "recent_visual_fingerprints": recent_visual_fingerprints,
                     },
                     blueprint=blueprint,
                     mood_key=mood_key,
@@ -2890,7 +2975,8 @@ class ScriptwriterAgent:
                     locked_cast=locked_cast,
                 )
 
-        lead_char = char_bible.split(";")[0].strip() if char_bible else "protagonist"
+        raw_lead_seg = char_bible.split(";")[0].strip() if char_bible else "protagonist"
+        lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_seg, flags=re.IGNORECASE).strip()
         arc_data = SERIES_VAULT.get(series_id, {}).get(part_num)
         if arc_data and not is_full_arc:
             env_key = arc_data.get("env_key", "school_aura")
@@ -2942,7 +3028,8 @@ class ScriptwriterAgent:
                     "scenes": scenes,
                     "is_series": True,
                     "source": "Vault",
-                    "recent_fingerprints": recent_fingerprints or [],
+                    "recent_fingerprints": recent_fingerprints,
+                    "recent_visual_fingerprints": recent_visual_fingerprints,
                 },
                 blueprint=blueprint,
                 mood_key=mood_key,
@@ -2968,7 +3055,7 @@ class ScriptwriterAgent:
         kws_fb = extract_content_keywords(f"{title} {premise_hook}", max_keywords=4)
         kw_phrase = " dan ".join(kws_fb[:2]) if kws_fb else t_base.lower()
 
-        if part_num == 1 and not is_full_arc:
+        if part_num == 1 or is_full_arc:
             fb_obj, fb_mys, fb_anomaly, beats = _build_series_part1_setup_beats(
                 title=title,
                 char_bible=char_bible,
@@ -2976,6 +3063,13 @@ class ScriptwriterAgent:
                 series_state=series_state,
                 next_part_word=_next_part_word,
             )
+            if is_full_arc:
+                fb_anomaly = ""
+                beats[-1] = (
+                    f"Semua bukti di balik {t_base} akhirnya terbongkar tuntas sehingga seluruh korban selamat di fajar pagi! Menurut kalian pengorbanan ini sepadan?",
+                    "gazing peacefully over sunlit city horizon with firm relieved smile",
+                    _CAMERA_SHOT_CYCLE[11],
+                )
         else:
             cliff_hook = (last_cliff or f"anomali mendadak muncul di {t_base}")[:55].rstrip(".!?")
             fb_obj = f"Menelusuri petunjuk nyata di balik {t_base} sebelum ancaman baru mengunci jalur keluar."
@@ -3043,7 +3137,8 @@ class ScriptwriterAgent:
                 "scenes": scenes,
                 "is_series": True,
                 "source": "Fallback",
-                "recent_fingerprints": recent_fingerprints or [],
+                "recent_fingerprints": recent_fingerprints,
+                "recent_visual_fingerprints": recent_visual_fingerprints,
             },
             blueprint=blueprint,
             mood_key=mood_fb,

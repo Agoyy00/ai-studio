@@ -74,6 +74,7 @@ def main():
     include_series = (not args.no_series) and (total_count >= 2)
     standalone_count = total_count - 1 if include_series else total_count
     recent_fps = history_data.get("fingerprints", [])
+    recent_vis_fps = history_data.get("visual_fingerprints", [])
 
     standalone_ideas = ideator.pick_standalone_ideas(
         count=standalone_count,
@@ -118,8 +119,12 @@ def main():
             sent_titles=history_data.get("sent_titles", []),
             allow_ai=allow_ai,
             recent_fingerprints=recent_fps,
+            recent_visual_fingerprints=recent_vis_fps,
         )
         raw_script["recent_fingerprints"] = recent_fps
+        raw_script["recent_visual_fingerprints"] = recent_vis_fps
+        raw_script["check_character_registry"] = True
+        raw_script["_history_manager"] = history_mgr
         qa_script = qa_agent.review_and_polish(raw_script, allow_ai=allow_ai)
         if not qa_script["qa_report"]["passed"] and raw_script.get("source") == "AI":
             print(
@@ -132,10 +137,15 @@ def main():
                 sent_titles=history_data.get("sent_titles", []),
                 allow_ai=False,
                 recent_fingerprints=recent_fps,
+                recent_visual_fingerprints=recent_vis_fps,
             )
             fallback_raw["recent_fingerprints"] = recent_fps
+            fallback_raw["recent_visual_fingerprints"] = recent_vis_fps
+            fallback_raw["check_character_registry"] = True
+            fallback_raw["_history_manager"] = history_mgr
             qa_script = qa_agent.review_and_polish(fallback_raw, allow_ai=False)
 
+        qa_script.pop("_history_manager", None)
         voiced_script = voice_agent.generate_script_voiceover(
             qa_script,
             script_index=idx,
@@ -144,6 +154,13 @@ def main():
         if telegram.send_script_package(voiced_script, idx=idx, total=total_count):
             sent_ok_count += 1
             produced_standalone.append(voiced_script)
+            if voiced_script.get("character_sheet"):
+                recent_vis_fps = list(recent_vis_fps) + [{
+                    "title": voiced_script.get("title", ""),
+                    "is_series": False,
+                    "character_sheet": voiced_script["character_sheet"],
+                    "visual_fingerprint": voiced_script.get("visual_fingerprint"),
+                }]
 
     # 2. Produksi Slot Spesial: 1 Naskah SERIES (psikologi Open Loop + Cliffhanger / Full Arc)
     if include_series and series_state:
@@ -155,8 +172,12 @@ def main():
             allow_ai=allow_ai,
             recent_fingerprints=recent_fps,
             sent_titles=history_data.get("sent_titles", []),
+            recent_visual_fingerprints=recent_vis_fps,
         )
         raw_series["recent_fingerprints"] = recent_fps
+        raw_series["recent_visual_fingerprints"] = recent_vis_fps
+        raw_series["check_character_registry"] = True
+        raw_series["_history_manager"] = history_mgr
         locked_cast = history_mgr.get_series_voice_cast(series_state.get("series_id", ""))
         if locked_cast and isinstance(raw_series.get("voice_cast"), dict):
             for spk, prof in locked_cast.items():
@@ -175,14 +196,19 @@ def main():
                 allow_ai=False,
                 recent_fingerprints=recent_fps,
                 sent_titles=history_data.get("sent_titles", []),
+                recent_visual_fingerprints=recent_vis_fps,
             )
             fallback_series["recent_fingerprints"] = recent_fps
+            fallback_series["recent_visual_fingerprints"] = recent_vis_fps
+            fallback_series["check_character_registry"] = True
+            fallback_series["_history_manager"] = history_mgr
             if locked_cast and isinstance(fallback_series.get("voice_cast"), dict):
                 for spk, prof in locked_cast.items():
                     if spk in fallback_series["voice_cast"]:
                         fallback_series["voice_cast"][spk] = prof
             qa_series = qa_agent.review_and_polish(fallback_series, allow_ai=False)
 
+        qa_series.pop("_history_manager", None)
         voiced_series = voice_agent.generate_script_voiceover(
             qa_series,
             script_index=s_idx,
