@@ -1,4 +1,6 @@
 import argparse
+import os
+import shutil
 import sys
 from datetime import datetime, date, timezone, timedelta
 
@@ -34,7 +36,7 @@ def main():
     parser.add_argument("--count", type=int, default=DEFAULT_BATCH_COUNT, help="Total naskah per kiriman (default: 3 = 2 standalone beda arah + 1 series)")
     parser.add_argument("--topic", type=str, default="", help="Topik khusus opsional untuk standalone")
     parser.add_argument("--voice", type=str, default="auto", help="Preset voiceover (auto / male_energetic / ...)")
-    parser.add_argument("--series-format", type=str, default="per_part", choices=list(SERIES_FORMAT_CHOICES), help="Format naskah series: per_part (bersambung tiap kiriman), full_arc (panjang utuh sekaligus), atau mini_arc_3 (arc tuntas 3 part + kompilasi long-form)")
+    parser.add_argument("--series-format", type=str, default="mini_arc_3", choices=list(SERIES_FORMAT_CHOICES), help="Format naskah series: mini_arc_3 (default: arc tuntas 3 part + kompilasi long-form), per_part (bersambung tiap kiriman), atau full_arc (panjang utuh sekaligus)")
     parser.add_argument("--no-series", action="store_true", help="Nonaktifkan slot series (semua standalone)")
     parser.add_argument("--scheduled", action="store_true", help="Tandai run dari jadwal cron otomatis")
     parser.add_argument("--no-ai", action="store_true", help="Lewati panggilan LLM (uji cepat pakai vault terkurasi)")
@@ -119,6 +121,7 @@ def main():
     produced_standalone = []
     produced_series = None
     produced_mini_arc_parts = []
+    compilation_final = None
     sent_ok_count = 0
 
     # 1. Produksi Naskah Standalone (1..standalone_count, selang-seling Varian A/B §10C)
@@ -305,9 +308,24 @@ def main():
         sys.exit(1)
 
     # Simpan histori standalone + series (fingerprints & karakter) & majukan episode series bila sukses terkirim
+    run_date_str = now_wib.date().isoformat()
     series_entries = produced_mini_arc_parts if produced_mini_arc_parts else ([produced_series] if produced_series else [])
     all_produced = list(produced_standalone) + series_entries
-    history_mgr.record_batch(history_data, all_produced, now_wib.date().isoformat())
+
+    # Kumpulkan naskah .md + VO .mp3 + kompilasi mini-arc ke output/<YYYY-MM-DD>/
+    dated_dir = os.path.join("output", run_date_str)
+    os.makedirs(dated_dir, exist_ok=True)
+    for sc_item in all_produced:
+        for k_path in ("markdown_path", "audio_path"):
+            src_p = sc_item.get(k_path)
+            if src_p and os.path.exists(src_p):
+                shutil.copy2(src_p, os.path.join(dated_dir, os.path.basename(src_p)))
+    if isinstance(compilation_final, dict):
+        comp_md = compilation_final.get("markdown_path")
+        if comp_md and os.path.exists(comp_md):
+            shutil.copy2(comp_md, os.path.join(dated_dir, os.path.basename(comp_md)))
+
+    history_mgr.record_batch(history_data, all_produced, run_date_str)
     if produced_series and series_state:
         history_mgr.advance_series_state(
             series_state,

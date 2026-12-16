@@ -9,14 +9,14 @@ on:
         required: false
         default: '3'
       series_format:
-        description: 'Format Naskah Series (per_part = bersambung tiap 2 hari, full_arc = cerita series panjang utuh sekaligus, mini_arc_3 = arc tuntas 3 part tayang berurutan + paket kompilasi long-form)'
+        description: 'Format Naskah Series (mini_arc_3 = default arc tuntas 3 part + paket kompilasi long-form, per_part = bersambung tiap 2 hari, full_arc = cerita series panjang utuh sekaligus)'
         type: choice
         required: false
-        default: 'per_part'
+        default: 'mini_arc_3'
         options:
+          - mini_arc_3
           - per_part
           - full_arc
-          - mini_arc_3
       topic:
         description: 'Topik khusus opsional untuk naskah standalone (kosongkan untuk otomatis)'
         required: false
@@ -79,18 +79,23 @@ jobs:
           fi
           python -u studio.py \
             --count "${{ github.event.inputs.count || '3' }}" \
-            --series-format "${{ github.event.inputs.series_format || 'per_part' }}" \
+            --series-format "${{ github.event.inputs.series_format || 'mini_arc_3' }}" \
             --topic "${{ github.event.inputs.topic }}" \
             --voice "${{ github.event.inputs.voice || 'auto' }}" \
             $SCHEDULE_FLAG
 
-      - name: 💾 Simpan Histori & Progres Serial ke GitHub
-        if: always()
+      - name: 💾 Simpan Histori & Output Harian ke GitHub
+        if: success()
         run: |
+          RUN_DATE=$(TZ='Asia/Jakarta' date +%F)
           git config user.name "AI Studio Bot"
           git config user.email "ai-studio-bot@users.noreply.github.com"
-          git add history/
-          git diff --staged --quiet || (git commit -m "chore(history): update sent scripts & series state" && git pull --rebase && git push)
+          if [ -d "output/$RUN_DATE" ]; then
+            git add history/ "output/$RUN_DATE/"
+          else
+            git add history/
+          fi
+          git diff --staged --quiet || (git commit -m "chore(studio): save history & output $RUN_DATE" && git pull --rebase && git push)
 
       - name: 📤 Simpan Backup File Audio MP3 & Naskah MD (Artifact)
         if: always()
