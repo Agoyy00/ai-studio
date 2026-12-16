@@ -1,12 +1,12 @@
 {
-  "catalog_index": 5,
-  "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
-  "title": "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh",
-  "niche": "Serial Horor Survival / Misteri",
-  "default_voice": "female_expressive",
-  "visual_style": "cinematic ocean night thriller, misty deck streetlights, deep emerald wave reflections",
-  "character_bible": "Salsa (24yo ship crew member in crisp white marine jacket); Rio (resourceful engine mechanic in stained gray vest); Penumpang Kabin Nol (mysterious hooded figure carrying antique key)",
-  "total_planned_parts": 5,
+  "catalog_index": 6,
+  "series_id": "season_7_museum_patung_lilin_yang_ber",
+  "title": "Museum Patung Lilin yang Bergerak Tiap Tengah Malam",
+  "niche": "Serial Misteri Psikologis / Fantasi",
+  "default_voice": "male_narrator",
+  "visual_style": "dark moody museum cinema style, warm amber spotlight against deep indigo shadows",
+  "character_bible": "Dito (22yo night security guard in dark blue uniform holding heavy flashlight); Clara (quiet art curator wearing burgundy sweater); Pemahat Tua (eerie pale sculptor in dust-coated apron)",
+  "total_planned_parts": 7,
   "current_part": 1,
   "story_summary": "",
   "open_loops": [],
@@ -16,13 +16,15 @@
     "kontrak_jam_tiga",
     "aplikasi_pengubah_nasib",
     "season_4_lift_ke_lantai_yang_belum_di",
-    "season_5_peta_yang_menolak_jalan_pula"
+    "season_5_peta_yang_menolak_jalan_pula",
+    "season_6_aturan_aneh_kapal_pesiar_dek"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
     "Aturan Terlarang Asrama Jam 03.00 Pagi",
     "Aplikasi Merah yang Bisa Ngedit Kenyataan",
     "Lift ke Lantai yang Belum Dibangun",
-    "Peta yang Menolak Jalan Pulang"
+    "Peta yang Menolak Jalan Pulang",
+    "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh"
   ]
 }

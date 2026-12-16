@@ -104,11 +104,11 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik",
+      "series_title": "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-14"
+      "last_used": "2026-12-16"
     },
     "nara": {
       "name": "Nara",
@@ -249,6 +249,46 @@
       "is_series": false,
       "active_series": false,
       "last_used": "2026-12-16"
+    },
+    "sinta": {
+      "name": "Sinta",
+      "first_name": "Sinta",
+      "series_id": "",
+      "series_title": "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
+      "role": "18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-16"
+    },
+    "salsa": {
+      "name": "Salsa",
+      "first_name": "Salsa",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "series_title": "[MINI-ARC Part 3/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "24yo ship crew member in crisp white marine jacket",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
+    },
+    "rio": {
+      "name": "Rio",
+      "first_name": "Rio",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "series_title": "[MINI-ARC Part 3/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "resourceful engine mechanic in stained gray vest",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
+    },
+    "penumpang": {
+      "name": "Penumpang Kabin Nol",
+      "first_name": "Penumpang",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "series_title": "[MINI-ARC Part 3/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "mysterious hooded figure carrying antique key",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
     }
   },
   "series_casts": {
@@ -262,6 +302,13 @@
     "season_5_peta_yang_menolak_jalan_pula": {
       "narator": {
         "gender": "male",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_6_aturan_aneh_kapal_pesiar_dek": {
+      "narator": {
+        "gender": "female",
         "age": "young",
         "tone": "narator utama sinematik"
       }

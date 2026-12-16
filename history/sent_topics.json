@@ -62,7 +62,12 @@
     "proc_narrator_third_1",
     "season_5_peta_yang_menolak_jalan_pula_part_3",
     "tukang_kunci_panggilan",
-    "proc_narrator_third_5"
+    "proc_narrator_third_5",
+    "proc_pov_first_1",
+    "proc_narrator_third_6",
+    "season_6_aturan_aneh_kapal_pesiar_dek_part_1",
+    "season_6_aturan_aneh_kapal_pesiar_dek_part_2",
+    "season_6_aturan_aneh_kapal_pesiar_dek_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -120,7 +125,9 @@
     "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
     "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
     "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
-    "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi"
+    "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi",
+    "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
+    "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri"
   ],
   "fingerprints": [
     {
@@ -509,6 +516,81 @@
         "trigger": "umum",
         "key_figure": "mandiri",
         "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "76e005b1f9"
+      }
+    },
+    {
+      "title": "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
+      "idea_id": "proc_pov_first_1",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "kamar_rumah",
+        "beat_signature": "4557efdc32"
+      }
+    },
+    {
+      "title": "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
+      "idea_id": "proc_narrator_third_6",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "pelanggan",
+        "climax_mechanism": "resolusi",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "157fa60b87"
+      }
+    },
+    {
+      "title": "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Awal Aturan Mustahil & Harga Pertama",
+      "idea_id": "season_6_aturan_aneh_kapal_pesiar_dek_part_1",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "laut",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "45d5b81d11"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Harga Naik & Pembalikan Fakta",
+      "idea_id": "season_6_aturan_aneh_kapal_pesiar_dek_part_2",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "laut",
+        "trigger": "brankas_sandi",
+        "key_figure": "bos",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "ruang_arsip",
+        "beat_signature": "ea8c7c7675"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Konfrontasi Terakhir & Harga Sebenarnya",
+      "idea_id": "season_6_aturan_aneh_kapal_pesiar_dek_part_3",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "laut",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "76e005b1f9"
       }
@@ -930,11 +1012,91 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "dika",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "character_sheet": "Sinta, 18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
+      "visual_fingerprint": {
+        "name": "dewi",
+        "age_group": "remaja",
+        "hair": "rambut bob sebahu hitam, jepit kuning",
+        "outfit": "sweater krem, celana cokelat",
+        "accessory": "tas selempang kecil",
+        "physique": "ramping ekspresif, tinggi sedang",
+        "personality_voice": "female|penasaran, gampang panik tapi cepat mikir|cewek muda, ekspresif"
+      }
+    },
+    {
+      "title": "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Awal Aturan Mustahil & Harga Pertama",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Salsa (24yo ship crew member in crisp white marine jacket)",
+      "visual_fingerprint": {
+        "name": "salsa (24yo ship crew member in crisp white marine jacket)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Harga Naik & Pembalikan Fakta",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Salsa (24yo ship crew member in crisp white marine jacket)",
+      "visual_fingerprint": {
+        "name": "salsa (24yo ship crew member in crisp white marine jacket)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Konfrontasi Terakhir & Harga Sebenarnya",
+      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Salsa (24yo ship crew member in crisp white marine jacket)",
+      "visual_fingerprint": {
+        "name": "salsa (24yo ship crew member in crisp white marine jacket)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
   "last_sent_wib": "2026-12-16",
   "last_duration_variant": "B",
-  "last_motif_index": 2,
-  "last_promise_index": 4,
-  "standalone_counter": 2
+  "last_motif_index": 1,
+  "last_promise_index": 9,
+  "standalone_counter": 4
 }
