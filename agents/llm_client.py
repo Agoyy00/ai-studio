@@ -35,9 +35,8 @@ def log_validator_rejection(task: str, title: str, reasons: list, attempt: int =
 
 # Daftar model prioritas tetap (tanpa pemilihan acak)
 GEMINI_PRIORITY_MODELS = (
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.5-pro",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
 )
 
 # Model Pollinations yang dikunci berurutan (tier gratis anonim memakai openai-fast / GPT-OSS 20B)
