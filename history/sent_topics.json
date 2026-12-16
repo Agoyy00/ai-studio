@@ -60,7 +60,9 @@
     "season_5_peta_yang_menolak_jalan_pula_part_2",
     "ai_pov_first_gue_ngelelang_benda_yang_p",
     "proc_narrator_third_1",
-    "season_5_peta_yang_menolak_jalan_pula_part_3"
+    "season_5_peta_yang_menolak_jalan_pula_part_3",
+    "tukang_kunci_panggilan",
+    "proc_narrator_third_5"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -116,7 +118,9 @@
     "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
     "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit",
     "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
-    "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci"
+    "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
+    "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
+    "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi"
   ],
   "fingerprints": [
     {
@@ -432,6 +436,81 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "umum",
         "beat_signature": "cc77d1b65c"
+      }
+    },
+    {
+      "title": "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
+      "idea_id": "tukang_kunci_panggilan",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "brankas_sandi",
+        "key_figure": "kakek",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "ruang_arsip",
+        "beat_signature": "1f2bf7efd6"
+      }
+    },
+    {
+      "title": "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi",
+      "idea_id": "proc_narrator_third_5",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "hutan",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "hutan_tanjakan",
+        "beat_signature": "51eaaa9116"
+      }
+    },
+    {
+      "title": "Peta yang Menolak Jalan Pulang: Awal Aturan Mustahil & Harga Pertama",
+      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_1",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "45d5b81d11"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Peta yang Menolak Jalan Pulang: Harga Naik & Pembalikan Fakta",
+      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_2",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "arsip",
+        "trigger": "brankas_sandi",
+        "key_figure": "bos",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "ruang_arsip",
+        "beat_signature": "ea8c7c7675"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Peta yang Menolak Jalan Pulang: Konfrontasi Terakhir & Harga Sebenarnya",
+      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_3",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "76e005b1f9"
       }
     }
   ],
@@ -771,7 +850,91 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "character_sheet": "Dani, 23yo alert Indonesian locksmith, navy utility vest, brass pick set pouch, focused eyes",
+      "visual_fingerprint": {
+        "name": "dani",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "crossbody_bag",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "character_sheet": "Dimas, 28-year-old Indonesian man, neat short dark hair with light trimmed stubble, weathered brown leather jacket and dark jeans, silver motorbike key clutched in hand, broad-shouldered calm build",
+      "visual_fingerprint": {
+        "name": "ilham",
+        "age_group": "pekerja_muda",
+        "hair": "rambut pendek rapi, janggut tipis",
+        "outfit": "jaket kulit cokelat, jeans gelap",
+        "accessory": "kunci motor selalu di tangan",
+        "physique": "bahu bidang tegap, tatapan tenang",
+        "personality_voice": "male|cuek, setia kawan|cowok dewasa, berat santai"
+      }
+    },
+    {
+      "title": "Peta yang Menolak Jalan Pulang: Awal Aturan Mustahil & Harga Pertama",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
+      "visual_fingerprint": {
+        "name": "jalu",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Peta yang Menolak Jalan Pulang: Harga Naik & Pembalikan Fakta",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
+      "visual_fingerprint": {
+        "name": "jalu",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Peta yang Menolak Jalan Pulang: Konfrontasi Terakhir & Harga Sebenarnya",
+      "series_id": "season_5_peta_yang_menolak_jalan_pula",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
+      "visual_fingerprint": {
+        "name": "jalu",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
-  "last_sent_wib": "2026-12-14"
+  "last_sent_wib": "2026-12-16",
+  "last_duration_variant": "B",
+  "last_motif_index": 2,
+  "last_promise_index": 4,
+  "standalone_counter": 2
 }

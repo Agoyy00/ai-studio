@@ -194,21 +194,21 @@
       "name": "Jalu",
       "first_name": "Jalu",
       "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "series_title": "[SERIES Part 3/6] Peta yang Menolak Jalan Pulang: Tiga Ketukan dari Gang yang Hilang",
+      "series_title": "[MINI-ARC Part 3/3] Peta yang Menolak Jalan Pulang: Konfrontasi Terakhir & Harga Sebenarnya",
       "role": "19, lean with wind-tossed black hair and a small scar on his chin",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-14"
+      "last_used": "2026-12-16"
     },
     "wears": {
       "name": "wears a charcoal street-surveyor uniform and carries a brass measuring wheel that can redraw the shifting lanes.",
       "first_name": "wears",
       "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "series_title": "[SERIES Part 3/6] Peta yang Menolak Jalan Pulang: Tiga Ketukan dari Gang yang Hilang",
+      "series_title": "[MINI-ARC Part 3/3] Peta yang Menolak Jalan Pulang: Konfrontasi Terakhir & Harga Sebenarnya",
       "role": "",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-14"
+      "last_used": "2026-12-16"
     },
     "fajar": {
       "name": "Fajar",
@@ -229,6 +229,26 @@
       "is_series": false,
       "active_series": false,
       "last_used": "2026-12-14"
+    },
+    "dani": {
+      "name": "Dani",
+      "first_name": "Dani",
+      "series_id": "",
+      "series_title": "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
+      "role": "23yo alert Indonesian locksmith, navy utility vest, brass pick set pouch, focused eyes",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-16"
+    },
+    "dimas": {
+      "name": "Dimas",
+      "first_name": "Dimas",
+      "series_id": "",
+      "series_title": "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi",
+      "role": "28-year-old Indonesian man, neat short dark hair with light trimmed stubble, weathered brown leather jacket and dark jeans, silver motorbike key clutched in hand, broad-shouldered calm build",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-16"
     }
   },
   "series_casts": {
