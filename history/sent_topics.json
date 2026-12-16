@@ -72,7 +72,12 @@
     "proc_narrator_third_dyn_70",
     "season_7_museum_patung_lilin_yang_ber_part_1",
     "season_7_museum_patung_lilin_yang_ber_part_2",
-    "season_7_museum_patung_lilin_yang_ber_part_3"
+    "season_7_museum_patung_lilin_yang_ber_part_3",
+    "proc_pov_first_3",
+    "ai_narrator_third_siaran_bajakan_dari_rongga",
+    "season_8_sinyal_radio_dari_tahun_semb_part_1",
+    "season_8_sinyal_radio_dari_tahun_semb_part_2",
+    "season_8_sinyal_radio_dari_tahun_semb_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -134,7 +139,9 @@
     "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
     "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
     "Warung Bakso Pojok yang Cuma Muncul Setelah Hujan Reda",
-    "Kompas Perak dari Dermaga Kabut Episode 70"
+    "Kompas Perak dari Dermaga Kabut Episode 70",
+    "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
+    "Siaran Bajakan dari Rongga Beton Kosong"
   ],
   "fingerprints": [
     {
@@ -666,6 +673,81 @@
       "title": "[MINI-ARC Part 3/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Konfrontasi Terakhir & Harga Sebenarnya",
       "idea_id": "season_7_museum_patung_lilin_yang_ber_part_3",
       "series_id": "season_7_museum_patung_lilin_yang_ber",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "76e005b1f9"
+      }
+    },
+    {
+      "title": "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
+      "idea_id": "proc_pov_first_3",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "cermin_bayangan",
+        "key_figure": "rekan",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "36dab969db"
+      }
+    },
+    {
+      "title": "Siaran Bajakan dari Rongga Beton Kosong",
+      "idea_id": "ai_narrator_third_siaran_bajakan_dari_rongga",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "umum",
+        "beat_signature": "51eaaa9116"
+      }
+    },
+    {
+      "title": "Sinyal Radio dari Tahun Sembilan Puluh Delapan: Awal Aturan Mustahil & Harga Pertama",
+      "idea_id": "season_8_sinyal_radio_dari_tahun_semb_part_1",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "45d5b81d11"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Harga Naik & Pembalikan Fakta",
+      "idea_id": "season_8_sinyal_radio_dari_tahun_semb_part_2",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "is_series": true,
+      "date": "2026-12-16",
+      "fingerprint": {
+        "setting": "arsip",
+        "trigger": "brankas_sandi",
+        "key_figure": "bos",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "ruang_arsip",
+        "beat_signature": "ea8c7c7675"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "idea_id": "season_8_sinyal_radio_dari_tahun_semb_part_3",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
       "is_series": true,
       "date": "2026-12-16",
       "fingerprint": {
@@ -1254,11 +1336,91 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "bella",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "Siaran Bajakan dari Rongga Beton Kosong",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-16",
+      "character_sheet": "Baskara, 35 tahun, insinyur akustik forensik berkacamata proteksi audio yang membawa tas penganalisis sinyal frekuensi.",
+      "visual_fingerprint": {
+        "name": "baskara",
+        "age_group": "pekerja_muda",
+        "hair": "rambut panjang bergelombang cokelat diikat rendah",
+        "outfit": "blazer abu-abu, kemeja putih",
+        "accessory": "id card kantor di leher",
+        "physique": "tegap profesional, sorot tajam",
+        "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
+      }
+    },
+    {
+      "title": "Sinyal Radio dari Tahun Sembilan Puluh Delapan: Awal Aturan Mustahil & Harga Pertama",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Kira (21yo radio broadcaster wearing headphones and mustard jacket)",
+      "visual_fingerprint": {
+        "name": "kira (21yo radio broadcaster wearing headphones and mustard jacket)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Harga Naik & Pembalikan Fakta",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Kira (21yo radio broadcaster wearing headphones and mustard jacket)",
+      "visual_fingerprint": {
+        "name": "kira (21yo radio broadcaster wearing headphones and mustard jacket)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "is_series": true,
+      "date": "2026-12-16",
+      "character_sheet": "Kira (21yo radio broadcaster wearing headphones and mustard jacket)",
+      "visual_fingerprint": {
+        "name": "kira (21yo radio broadcaster wearing headphones and mustard jacket)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
   "last_sent_wib": "2026-12-16",
   "last_duration_variant": "B",
-  "last_motif_index": -1,
-  "last_promise_index": 14,
-  "standalone_counter": 6
+  "last_motif_index": 2,
+  "last_promise_index": 19,
+  "standalone_counter": 8
 }

@@ -104,7 +104,7 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Kompas Perak dari Dermaga Kabut Episode 70",
+      "series_title": "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
@@ -319,6 +319,46 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-16"
+    },
+    "baskara": {
+      "name": "Baskara",
+      "first_name": "Baskara",
+      "series_id": "",
+      "series_title": "Siaran Bajakan dari Rongga Beton Kosong",
+      "role": "35 tahun, insinyur akustik forensik berkacamata proteksi audio yang membawa tas penganalisis sinyal frekuensi.",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-16"
+    },
+    "kira": {
+      "name": "Kira",
+      "first_name": "Kira",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "series_title": "[MINI-ARC Part 3/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "21yo radio broadcaster wearing headphones and mustard jacket",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
+    },
+    "beni": {
+      "name": "Beni",
+      "first_name": "Beni",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "series_title": "[MINI-ARC Part 3/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "brilliant hacker neighbor in black hoodie",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
+    },
+    "suara": {
+      "name": "Suara Frekuensi Nol",
+      "first_name": "Suara",
+      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+      "series_title": "[MINI-ARC Part 3/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "enigmatic voice guiding past choices",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
     }
   },
   "series_casts": {
@@ -346,6 +386,13 @@
     "season_7_museum_patung_lilin_yang_ber": {
       "narator": {
         "gender": "male",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_8_sinyal_radio_dari_tahun_semb": {
+      "narator": {
+        "gender": "female",
         "age": "young",
         "tone": "narator utama sinematik"
       }
