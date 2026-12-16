@@ -104,7 +104,7 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
+      "series_title": "Kompas Perak dari Dermaga Kabut Episode 70",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
@@ -254,7 +254,7 @@
       "name": "Sinta",
       "first_name": "Sinta",
       "series_id": "",
-      "series_title": "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
+      "series_title": "Warung Bakso Pojok yang Cuma Muncul Setelah Hujan Reda",
       "role": "18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
       "is_series": false,
       "active_series": false,
@@ -289,6 +289,36 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-16"
+    },
+    "dito": {
+      "name": "Dito",
+      "first_name": "Dito",
+      "series_id": "season_7_museum_patung_lilin_yang_ber",
+      "series_title": "[MINI-ARC Part 3/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "22yo night security guard in dark blue uniform holding heavy flashlight",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
+    },
+    "clara": {
+      "name": "Clara",
+      "first_name": "Clara",
+      "series_id": "season_7_museum_patung_lilin_yang_ber",
+      "series_title": "[MINI-ARC Part 3/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "quiet art curator wearing burgundy sweater",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
+    },
+    "pemahat": {
+      "name": "Pemahat Tua",
+      "first_name": "Pemahat",
+      "series_id": "season_7_museum_patung_lilin_yang_ber",
+      "series_title": "[MINI-ARC Part 3/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "eerie pale sculptor in dust-coated apron",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-16"
     }
   },
   "series_casts": {
@@ -309,6 +339,13 @@
     "season_6_aturan_aneh_kapal_pesiar_dek": {
       "narator": {
         "gender": "female",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_7_museum_patung_lilin_yang_ber": {
+      "narator": {
+        "gender": "male",
         "age": "young",
         "tone": "narator utama sinematik"
       }

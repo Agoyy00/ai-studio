@@ -1,12 +1,12 @@
 {
-  "catalog_index": 6,
-  "series_id": "season_7_museum_patung_lilin_yang_ber",
-  "title": "Museum Patung Lilin yang Bergerak Tiap Tengah Malam",
-  "niche": "Serial Misteri Psikologis / Fantasi",
-  "default_voice": "male_narrator",
-  "visual_style": "dark moody museum cinema style, warm amber spotlight against deep indigo shadows",
-  "character_bible": "Dito (22yo night security guard in dark blue uniform holding heavy flashlight); Clara (quiet art curator wearing burgundy sweater); Pemahat Tua (eerie pale sculptor in dust-coated apron)",
-  "total_planned_parts": 7,
+  "catalog_index": 7,
+  "series_id": "season_8_sinyal_radio_dari_tahun_semb",
+  "title": "Sinyal Radio dari Tahun Sembilan Puluh Delapan",
+  "niche": "Serial Sci-Fi Time Loop / Thriller",
+  "default_voice": "female_energetic",
+  "visual_style": "retro-modern 3D anime mystery, warm tungsten radio vacuum tubes, stormy midnight city",
+  "character_bible": "Kira (21yo radio broadcaster wearing headphones and mustard jacket); Beni (brilliant hacker neighbor in black hoodie); Suara Frekuensi Nol (enigmatic voice guiding past choices)",
+  "total_planned_parts": 6,
   "current_part": 1,
   "story_summary": "",
   "open_loops": [],
@@ -17,7 +17,8 @@
     "aplikasi_pengubah_nasib",
     "season_4_lift_ke_lantai_yang_belum_di",
     "season_5_peta_yang_menolak_jalan_pula",
-    "season_6_aturan_aneh_kapal_pesiar_dek"
+    "season_6_aturan_aneh_kapal_pesiar_dek",
+    "season_7_museum_patung_lilin_yang_ber"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
@@ -25,6 +26,7 @@
     "Aplikasi Merah yang Bisa Ngedit Kenyataan",
     "Lift ke Lantai yang Belum Dibangun",
     "Peta yang Menolak Jalan Pulang",
-    "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh"
+    "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh",
+    "Museum Patung Lilin yang Bergerak Tiap Tengah Malam"
   ]
 }
