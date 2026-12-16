@@ -22,7 +22,7 @@ STANDALONE_FORMAT_META = {
     },
 }
 
-# Target Kualitas & Durasi Naskah (1:20 - 1:50an)
+# Target Kualitas & Durasi Naskah (1:20 - 1:50an + Eksperimen Varian A/B & Mini-Arc §10C/10D/10E)
 TARGET_MIN_DURATION_SEC = 80.0
 TARGET_MAX_DURATION_SEC = 115.0
 TARGET_MIN_WORDS = 165
@@ -30,6 +30,60 @@ TARGET_MIN_SCENES = 11
 MIN_QA_PASS_SCORE = 85
 MAX_QA_REWRITES = 2
 MAX_LLM_SANITIZER_RETRIES = 2
+
+SERIES_FORMAT_CHOICES = ("per_part", "full_arc", "mini_arc_3")
+
+DURATION_VARIANTS = {
+    "A": {
+        "target_sec": 85,
+        "min_sec": 75.0,
+        "max_sec": 115.0,
+        "target_words": "180-210",
+        "min_words": 165,
+        "min_scenes": 11,
+        "scene_count": 12,
+        "rehook_detik": [5, 12, 20, 35, 50, 65],
+        "label": "Varian A (Kontrol 75-90s)",
+    },
+    "B": {
+        "target_sec": 60,
+        "min_sec": 48.0,
+        "max_sec": 74.0,
+        "target_words": "130-160",
+        "min_words": 115,
+        "min_scenes": 9,
+        "scene_count": 10,
+        "rehook_detik": [5, 12, 20, 35, 48],
+        "label": "Varian B (Uji Padat 50-65s)",
+    },
+}
+
+MINI_ARC_DURATION = {
+    "target_sec": 65,
+    "min_sec": 52.0,
+    "max_sec": 80.0,
+    "target_words": "140-175",
+    "min_words": 125,
+    "min_scenes": 10,
+    "scene_count": 11,
+    "rehook_detik": [5, 12, 20, 35, 50],
+}
+
+RECURRING_MOTIFS = (
+    "amplop segel merah",
+    "lubang kunci kuningan",
+    "jarum jam pukul sepuluh",
+    "cahaya emas tipis",
+)
+
+IN_WORLD_TOMORROW_PROMISES = (
+    "Besok jam sepuluh malam, ada pintu lain yang kebuka.",
+    "Cerita berikutnya tayang besok pukul sepuluh. Jangan sampai telat.",
+    "Jam sepuluh besok malam, kita buka amplop berikutnya.",
+    "Pukul sepuluh besok malam, rahasia lain menunggu giliran dibuka.",
+)
+
+CHANNEL_DESCRIPTION_PROMISE = "Cerita mustahil baru tiap hari pukul 22.00 WIB."
 
 # Pengaturan Sampling LLM per Tugas (mencegah gibberish & menjaga objektivitas QA)
 LLM_TEMP_CREATIVE = 0.65

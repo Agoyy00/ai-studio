@@ -9,13 +9,14 @@ on:
         required: false
         default: '3'
       series_format:
-        description: 'Format Naskah Series (per_part = bersambung tiap 2 hari, full_arc = cerita series panjang utuh sekaligus)'
+        description: 'Format Naskah Series (per_part = bersambung tiap 2 hari, full_arc = cerita series panjang utuh sekaligus, mini_arc_3 = arc tuntas 3 part tayang berurutan + paket kompilasi long-form)'
         type: choice
         required: false
         default: 'per_part'
         options:
           - per_part
           - full_arc
+          - mini_arc_3
       topic:
         description: 'Topik khusus opsional untuk naskah standalone (kosongkan untuk otomatis)'
         required: false

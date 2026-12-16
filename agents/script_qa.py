@@ -1,7 +1,9 @@
 import re
 from config import (
+    DURATION_VARIANTS,
     EXPRESSION_DICTIONARY,
     MAX_QA_REWRITES,
+    MINI_ARC_DURATION,
     MIN_QA_PASS_SCORE,
     MOOD_PRESETS,
     STANDALONE_FORMAT_NARRATOR,
@@ -240,6 +242,29 @@ class ScriptQAAgent:
         is_series = bool(script_data.get("is_series"))
         series_format = script_data.get("series_format", "per_part")
         story_format = script_data.get("story_format", STANDALONE_FORMAT_POV)
+        dur_var = str(
+            script_data.get("duration_variant")
+            or (script_data.get("experiment_metadata") or {}).get("varian_durasi")
+            or "A"
+        ).upper()
+        if series_format == "mini_arc_3":
+            target_min_dur = MINI_ARC_DURATION["min_sec"]
+            target_max_dur = MINI_ARC_DURATION["max_sec"]
+            target_min_words = MINI_ARC_DURATION["min_words"]
+            target_min_scenes = MINI_ARC_DURATION["min_scenes"]
+            dur_label = "55-75s Mini-Arc"
+        elif dur_var == "B":
+            target_min_dur = DURATION_VARIANTS["B"]["min_sec"]
+            target_max_dur = DURATION_VARIANTS["B"]["max_sec"]
+            target_min_words = DURATION_VARIANTS["B"]["min_words"]
+            target_min_scenes = DURATION_VARIANTS["B"]["min_scenes"]
+            dur_label = "50-65s Varian B"
+        else:
+            target_min_dur = TARGET_MIN_DURATION_SEC
+            target_max_dur = TARGET_MAX_DURATION_SEC
+            target_min_words = TARGET_MIN_WORDS
+            target_min_scenes = TARGET_MIN_SCENES
+            dur_label = "1:20-1:50 (80-115s)"
         words, est_sec = self._estimate_duration_seconds(script_data)
 
         issues = []
@@ -305,15 +330,15 @@ class ScriptQAAgent:
             story_score += 1
             issues.append("Hook Adegan 1 terlalu lemah/klise.")
 
-        # Durasi 1:20-1:50 & pacing cepat (10 poin)
-        if len(scenes) >= TARGET_MIN_SCENES and TARGET_MIN_DURATION_SEC <= est_sec <= TARGET_MAX_DURATION_SEC and words >= TARGET_MIN_WORDS:
+        # Durasi target sesuai varian (Varian A 80-115s / Varian B 48-74s / Mini-Arc 52-80s) (10 poin)
+        if len(scenes) >= target_min_scenes and target_min_dur <= est_sec <= target_max_dur and words >= target_min_words:
             story_score += 10
-        elif len(scenes) >= 9 and 72.0 <= est_sec <= 125.0 and words >= 145:
+        elif len(scenes) >= max(8, target_min_scenes - 2) and (target_min_dur - 8.0) <= est_sec <= (target_max_dur + 10.0) and words >= max(95, target_min_words - 20):
             story_score += 6
-            issues.append(f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) perlu dioptimalkan ke 1:20-1:50 (80-115s, {TARGET_MIN_SCENES}+ adegan).")
+            issues.append(f"Durasi estimasi {est_sec}s ({words} kata, {len(scenes)} adegan) perlu dioptimalkan ke {dur_label}.")
         else:
             story_score += 2
-            issues.append(f"Durasi di luar target 1:20-1:50 ({est_sec}s, {words} kata, {len(scenes)} adegan).")
+            issues.append(f"Durasi di luar target {dur_label} ({est_sec}s, {words} kata, {len(scenes)} adegan).")
 
         # Eskalasi Ketegangan, Kejelasan Objektif & Alur Kausal (8 poin)
         tension_kws = (
@@ -365,9 +390,9 @@ class ScriptQAAgent:
         last_vo = strip_speech_markers(scenes[-1].get("voiceover", "")) if scenes else ""
         part_num = int(script_data.get("part_number", 1) or 1)
         total_parts = int(script_data.get("total_parts", 5) or 5)
-        is_series_climax = (not is_series) or (series_format != "per_part") or (part_num >= total_parts)
+        is_series_climax = (not is_series) or (series_format == "full_arc") or (part_num >= total_parts)
 
-        if is_series and series_format == "per_part":
+        if is_series and series_format in ("per_part", "mini_arc_3"):
             anom_txt = str(bp.get("lingering_anomaly") or script_data.get("lingering_anomaly") or "").strip()
             if is_series_climax:
                 resolution_window = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[-3:]).lower()
@@ -385,20 +410,26 @@ class ScriptQAAgent:
                 curiosity_markers = (
                     "padahal", "kenapa", "kok", "siapa", "mengapa", "bagaimana",
                     "mampukah", "sanggupkah", "jangan-jangan", "sejak", "anehnya",
-                    "ternyata", "mustahil", "apa yang",
+                    "ternyata", "mustahil", "apa yang", "bagaimana kalau",
                 )
-                has_next_part_cta = bool(re.search(r"\blanjut\s+(?:ke\s+)?part\b", last_vo_low))
-                core_ending_vo = re.sub(r"\blanjut\s+(?:ke\s+)?part(?:\s+[\w-]+)?[?.!]*", "", last_vo_low).strip()
+                has_next_part_cta = bool(
+                    re.search(r"\b(?:lanjut\s+(?:ke\s+)?part|part\s+(?:dua|tiga|empat|lima|enam|tujuh|\d+))\b", last_vo_low)
+                )
+                core_ending_vo = re.sub(
+                    r"\b(?:lanjut\s+(?:ke\s+)?part(?:\s+[\w-]+)?|part\s+(?:dua|tiga|\d+)\s+besok[^.!?]*)[?.!]*",
+                    "",
+                    last_vo_low,
+                ).strip()
                 has_curiosity_question = ("?" in core_ending_vo or "—" in core_ending_vo or "..." in core_ending_vo) and any(
                     m in core_ending_vo for m in curiosity_markers
                 )
-                if has_curiosity_question and has_next_part_cta and len(anom_txt.split()) >= 5:
+                if has_curiosity_question and has_next_part_cta and (len(anom_txt.split()) >= 5 or series_format == "mini_arc_3"):
                     story_score += 6
-                elif has_curiosity_question and len(anom_txt.split()) >= 5:
+                elif has_curiosity_question and (len(anom_txt.split()) >= 5 or series_format == "mini_arc_3"):
                     story_score += 5
-                    issues.append("Tambahkan ajakan penutup 'Lanjut Part X?' setelah pertanyaan kejanggalan di segmen akhir VO.")
+                    issues.append("Tambahkan ajakan jadwal penutup Part berikutnya setelah pertanyaan kejanggalan di segmen akhir VO.")
                 else:
-                    issues.append("Segmen akhir Series non-klimaks wajib meninggalkan kejanggalan ('lingering_anomaly') & pertanyaan penasaran sebelum 'Lanjut Part X?'.")
+                    issues.append("Segmen akhir Series non-klimaks wajib meninggalkan kejanggalan ('lingering_anomaly') & pertanyaan penasaran sebelum ajakan Part berikutnya.")
         else:
             cta_markers = ("komentar", "komen", "menurut", "pilih", "berani", "kalian", "posisi", "pilihan", "percaya", "nggak")
             resolution_window = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[-3:]).lower()
@@ -738,9 +769,9 @@ class ScriptQAAgent:
                         story_gate_issues.append("Gate 5e Setiap spotlight di 'highlight_map' wajib mencantumkan referensi 'payoff: Adegan X'.")
 
                 pm_sum = sum(float(item.get("est_sec", 0.0) or 0.0) for item in pacing_map if isinstance(item, dict))
-                if pm_sum < 80.0 or pm_sum > 115.0:
+                if pm_sum < target_min_dur or pm_sum > target_max_dur:
                     story_gate_issues.append(
-                        f"Gate 5e Total estimasi 'pacing_map' ({pm_sum:.1f}s) di luar rentang 80-115 detik."
+                        f"Gate 5e Total estimasi 'pacing_map' ({pm_sum:.1f}s) di luar rentang {target_min_dur:.0f}-{target_max_dur:.0f} detik ({dur_label})."
                     )
                 elif abs(pm_sum - est_sec) > 10.0:
                     story_gate_issues.append(
@@ -966,6 +997,69 @@ class ScriptQAAgent:
         if vo_expr_issues:
             story_gate_issues.extend(vo_expr_issues[:4])
 
+        # === HARD GATE #5i: SUBSCRIBE & RETENSI (§10C & §10E) ===
+        retention_issues = []
+        early_vo = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[:2]).lower()
+        if "subscribe" in early_vo:
+            retention_issues.append("Gate 5i CTA 'subscribe' dilarang muncul di 10 detik pertama (Adegan 1-2).")
+        sub_count = len(re.findall(r"\bsubscribe\b", full_vo))
+        if sub_count > 1:
+            retention_issues.append(f"Gate 5i Kata 'subscribe' muncul {sub_count}x (maksimal 1x per video).")
+
+        is_mid_serial = is_series and (series_format in ("per_part", "mini_arc_3")) and (part_num < total_parts)
+        if not is_mid_serial:
+            end_win_vo = " ".join(strip_speech_markers(sc.get("voiceover", "")) for sc in scenes[-2:]).lower() if scenes else ""
+            if "?" not in end_win_vo:
+                retention_issues.append("Gate 5i Penutup tidak memuat pertanyaan komentar spesifik ('?').")
+            if "gimana menurut kalian" in end_win_vo:
+                retention_issues.append("Gate 5i Pertanyaan penutup terlalu generik ('gimana menurut kalian').")
+            if not any(tok in end_win_vo for tok in ("jam sepuluh", "pukul sepuluh", "besok")):
+                retention_issues.append("Gate 5i Penutup wajib memuat janji besok / pukul sepuluh malam (§10C).")
+
+        eng_pkt = script_data.get("engagement_packet")
+        if not isinstance(eng_pkt, dict) or not str(eng_pkt.get("pinned_comment") or "").strip():
+            retention_issues.append("Gate 5i Paket engagement (pinned_comment) belum lengkap.")
+        else:
+            rep = str(eng_pkt.get("first_reply_draft") or "").strip().lower()
+            if (not rep) or rep in ("makasih", "terima kasih", "makasih banyak") or (len(rep.split()) < 4):
+                retention_issues.append("Gate 5i Draft balasan komentar pertama tidak boleh generik/kosong.")
+            descs = eng_pkt.get("description_lines") or []
+            if not isinstance(descs, list) or len([d for d in descs if str(d).strip()]) < 2:
+                retention_issues.append("Gate 5i Deskripsi wajib 2 baris (janji cerita + janji channel/slot).")
+            if not str(eng_pkt.get("ending_screen_text") or "").strip():
+                retention_issues.append("Gate 5i Teks layar ending belum diisi.")
+
+        exp_meta = script_data.get("experiment_metadata")
+        req_meta_keys = (
+            "durasi_target_detik", "jumlah_kata_vo", "hook_kategori",
+            "rehook_detik", "ending_type", "motif_berulang", "tokoh_berulang",
+        )
+        if not isinstance(exp_meta, dict) or any(exp_meta.get(k) in (None, "") for k in req_meta_keys):
+            retention_issues.append("Gate 5i Metadata eksperimen (§10C.6) belum lengkap.")
+
+        # === HARD GATE #5j: MINI-ARC 3 PART (§10D) ===
+        if is_series and series_format == "mini_arc_3":
+            if not isinstance(exp_meta, dict) or not exp_meta.get("arc_id") or exp_meta.get("part") not in (1, 2, 3):
+                retention_issues.append("Gate 5j Metadata Mini-Arc wajib mengisi 'arc_id' dan 'part' (1|2|3).")
+            raw_t_low = str(script_data.get("title") or "").lower()
+            if part_num == 1 and re.search(r"\bpart\s*1\b", raw_t_low):
+                retention_issues.append("Gate 5j Judul Part 1 Mini-Arc dilarang memakai label 'Part 1'.")
+            if part_num > 1 and scenes:
+                s1_low = strip_speech_markers(scenes[0].get("voiceover", "")).lower()
+                if "di episode sebelumnya" in s1_low or s1_low.startswith("melanjutkan detik tadi"):
+                    retention_issues.append("Gate 5j Recap Part 2/3 harus menyatu dengan hook ('Kemarin...'), bukan 'di episode sebelumnya'.")
+            if part_num < 3 and scenes:
+                end_low_ma = strip_speech_markers(scenes[-1].get("voiceover", "")).lower()
+                if "?" not in end_low_ma or "bersambung" in end_low_ma:
+                    retention_issues.append("Gate 5j Cliffhanger Part 1/2 Mini-Arc harus berupa pertanyaan spesifik, bukan 'bersambung'.")
+            comp_pkg = script_data.get("mini_arc_compilation")
+            if isinstance(comp_pkg, dict):
+                retention_issues.extend(self.evaluate_mini_arc_compilation(comp_pkg))
+
+        hard_gate_retention = len(retention_issues) == 0
+        if retention_issues:
+            story_gate_issues.extend(retention_issues[:4])
+
         hard_gate_story = len(story_gate_issues) == 0
         if story_gate_issues:
             issues.extend(story_gate_issues[:6])
@@ -996,6 +1090,7 @@ class ScriptQAAgent:
             and hard_gate_story
             and hard_gate_character
             and hard_gate_vo_expression
+            and hard_gate_retention
         )
 
         return {
@@ -1009,6 +1104,7 @@ class ScriptQAAgent:
                 "story_concept_ok": hard_gate_story,
                 "character_ok": hard_gate_character,
                 "vo_expression_ok": hard_gate_vo_expression,
+                "retention_ok": hard_gate_retention,
             },
             "breakdown": {
                 "language_pts": lang_score,
@@ -1213,9 +1309,37 @@ class ScriptQAAgent:
                 "rasio 9:16 vertikal dengan pencahayaan sinematik dinamis."
             )
 
+        if isinstance(working.get("experiment_metadata"), dict):
+            working["experiment_metadata"]["jumlah_kata_vo"] = sum(
+                len(strip_speech_markers(sc.get("voiceover", "")).split())
+                for sc in working.get("scenes", [])
+            )
+
         final_report = self.evaluate(
             working,
             run_llm_audit=(allow_ai and working.get("source") == "AI" and (not is_compact)),
         )
         working["qa_report"] = final_report
         return working
+
+    def evaluate_mini_arc_compilation(self, comp: dict) -> list:
+        """Audit kelengkapan paket kompilasi long-form Mini-Arc (§10D Gate 5j)."""
+        comp_issues = []
+        if not isinstance(comp, dict) or not comp:
+            return ["Gate 5j Paket kompilasi Mini-Arc kosong."]
+        lt = str(comp.get("longform_title") or "").strip()
+        if not lt or "gabungan" in lt.lower():
+            comp_issues.append("Gate 5j Judul long-form kompilasi tidak boleh kosong atau memakai kata 'Gabungan'.")
+        bridges = comp.get("bridges") or []
+        if not isinstance(bridges, list) or len(bridges) < 2 or any(not str(b.get("vo") or "").strip() for b in bridges[:2] if isinstance(b, dict)):
+            comp_issues.append("Gate 5j Paket kompilasi wajib memiliki 2 Bridge VO antarpart (5-8 detik).")
+        chapters = comp.get("chapters") or []
+        if not isinstance(chapters, list) or len(chapters) < 3:
+            comp_issues.append("Gate 5j Paket kompilasi wajib memiliki 3 chapter timestamp (Part 1/2/3).")
+        if not str(comp.get("description") or "").strip():
+            comp_issues.append("Gate 5j Deskripsi long-form kompilasi wajib diisi.")
+        th = comp.get("thumbnail_16_9") or {}
+        ov_txt = str(th.get("overlay_text") or "").strip() if isinstance(th, dict) else ""
+        if not ov_txt or len(ov_txt.split()) > 4:
+            comp_issues.append("Gate 5j Brief thumbnail horizontal 16:9 wajib punya teks <= 4 kata.")
+        return comp_issues

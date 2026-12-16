@@ -81,7 +81,12 @@ class TelegramSenderAgent:
 
     def _get_badge(self, script_data: dict) -> str:
         if script_data.get("is_series"):
-            return "📺 SERIAL FULL STORY" if script_data.get("series_format") == "full_arc" else "📺 SERIAL BER-PART"
+            fmt_s = script_data.get("series_format", "per_part")
+            if fmt_s == "full_arc":
+                return "📺 SERIAL FULL STORY"
+            if fmt_s == "mini_arc_3":
+                return "🎬 MINI-ARC 3 PART"
+            return "📺 SERIAL BER-PART"
         fmt = script_data.get("story_format", STANDALONE_FORMAT_POV)
         return STANDALONE_FORMAT_META.get(fmt, {}).get("badge", "🎬 STANDALONE")
 
@@ -119,15 +124,25 @@ class TelegramSenderAgent:
             ])
 
         if is_series:
-            md_lines.extend([
-                f"# {badge} — {title}",
-                f"> Paket kiriman #{idx} dari {total} hari ini — bukan Part {idx}.",
-            ])
+            if script_data.get("series_format") == "mini_arc_3":
+                p_num = int(script_data.get("part_number", 1) or 1)
+                md_lines.extend([
+                    f"# {badge} — {title}",
+                    f"> Paket kiriman #{idx} dari {total} — Mini-Arc Part {p_num}/3 (tayang 3 hari berurutan jam 22.00 WIB).",
+                ])
+            else:
+                md_lines.extend([
+                    f"# {badge} — {title}",
+                    f"> Paket kiriman #{idx} dari {total} hari ini — bukan Part {idx}.",
+                ])
         else:
             md_lines.extend([
                 f"# {badge} — Naskah {idx}/{total}",
                 f"## {title}",
             ])
+
+        exp_meta = script_data.get("experiment_metadata") if isinstance(script_data.get("experiment_metadata"), dict) else {}
+        eng_pkt = script_data.get("engagement_packet") if isinstance(script_data.get("engagement_packet"), dict) else {}
 
         md_lines.extend([
             "",
@@ -139,6 +154,28 @@ class TelegramSenderAgent:
                 f"(Bahasa `{bd.get('language_pts', '-')}/30`, Alur `{bd.get('story_pts', '-')}/30`, "
                 f"Visual `{bd.get('visual_pts', '-')}/25`, Director Acting `{bd.get('director_pts', '-')}/15`)"
             ),
+        ])
+
+        if exp_meta:
+            md_lines.extend([
+                "",
+                "### Metadata Eksperimen (Analytics Tracking §10C/10D)",
+                "```yaml",
+                f"durasi_target_detik: {exp_meta.get('durasi_target_detik', 85)}",
+                f"varian_durasi: {exp_meta.get('varian_durasi', 'A')}",
+                f"jumlah_kata_vo: {exp_meta.get('jumlah_kata_vo', word_count)}",
+                f"hook_kategori: {exp_meta.get('hook_kategori', 'misteri-identitas')}",
+                f"rehook_detik: {exp_meta.get('rehook_detik', [5, 12, 20, 35, 50])}",
+                f"ending_type: {exp_meta.get('ending_type', 'pertanyaan-biner + janji-besok')}",
+                f"motif_berulang: {exp_meta.get('motif_berulang', 'amplop segel merah')}",
+                f"tokoh_berulang: {exp_meta.get('tokoh_berulang', 'tidak')}",
+            ])
+            if exp_meta.get("arc_id"):
+                md_lines.append(f"arc_id: {exp_meta['arc_id']}")
+                md_lines.append(f"part: {exp_meta.get('part', 1)}")
+            md_lines.append("```")
+
+        md_lines.extend([
             "",
             "### Hook 3 Detik Pertama",
             f"> {hook_3s}",
@@ -322,6 +359,20 @@ class TelegramSenderAgent:
                 f"| `{expr_item['tag']}` | {expr_item['eyes_brows']} | {expr_item['mouth']} | {expr_item['head_hands']} |"
             )
 
+        if eng_pkt:
+            desc_l = eng_pkt.get("description_lines") or []
+            md_lines.extend([
+                "",
+                "### Paket Engagement & Upload (Siap Paste YouTube Studio)",
+                f"- **📌 Komentar Pin:** {eng_pkt.get('pinned_comment', '-')}",
+                f"- **💬 Draft Balasan Komentar Pertama:** {eng_pkt.get('first_reply_draft', '-')}",
+                f"- **📝 Deskripsi Baris 1:** {desc_l[0] if len(desc_l) > 0 else '-'}",
+                f"- **🕘 Deskripsi Baris 2:** {desc_l[1] if len(desc_l) > 1 else '-'}",
+                f"- **📺 Teks Layar Ending (TV & Mobile):** `{eng_pkt.get('ending_screen_text', '-')}`",
+                f"- **🪝 Pertanyaan Tengah Cerita (~25–35s):** {eng_pkt.get('mid_story_question', '-')}",
+                f"- **🔁 Momen Shareable Utama:** {eng_pkt.get('shareable_moment', '-')}",
+            ])
+
         md_lines.extend([
             "",
             "---",
@@ -449,7 +500,7 @@ class TelegramSenderAgent:
         ]
         for idx, item in enumerate(scripts_preview, start=1):
             if item.get("is_series"):
-                tag = "📺 SERIES"
+                tag = "🎬 MINI-ARC 3 PART" if item.get("series_format") == "mini_arc_3" else "📺 SERIES"
             else:
                 fmt = item.get("story_format", STANDALONE_FORMAT_POV)
                 tag = STANDALONE_FORMAT_META.get(fmt, {}).get("badge", "🎬 STANDALONE")
@@ -571,6 +622,91 @@ class TelegramSenderAgent:
             audio_ok = False
 
         return msg_ok and audio_ok
+
+    def build_mini_arc_compilation_document(self, compilation: dict, idx: int, total: int) -> str:
+        """Bangun dokumen .md Paket Kompilasi Long-Form dari Mini-Arc 3 Part (§10D)."""
+        comp = compilation or {}
+        l_title = comp.get("longform_title", "Mini-Arc — Cerita Lengkap")
+        est_tot = float(comp.get("estimated_total_sec", 0.0) or 0.0)
+        bridges = comp.get("bridges") or []
+        chapters = comp.get("chapters") or []
+        th = comp.get("thumbnail_16_9") or {}
+        part_titles = comp.get("part_titles") or []
+
+        lines = [
+            f"# 🎞️ PAKET KOMPILASI LONG-FORM MINI-ARC — Paket #{idx}/{total}",
+            f"## {l_title}",
+            "",
+            f"- **Arc ID:** `{comp.get('arc_id', '-')}`",
+            f"- **Genre:** {comp.get('niche', 'Misteri')}",
+            f"- **Estimasi Total Durasi Kompilasi:** `{self._fmt_mmss(est_tot)}` ({est_tot:.0f} detik)",
+            "",
+            "### 1. Daftar Part Tersambung",
+        ]
+        for p_i, pt in enumerate(part_titles, start=1):
+            lines.append(f"- **Part {p_i}:** {pt}")
+        lines.extend([
+            "",
+            "### 2. Bridge VO Antarpart (5–8 Detik per Sambungan)",
+            "> *Catatan: Pada versi Kompilasi, hapus CTA subscribe/komentar pin Part 1 & Part 2, sisakan CTA subscribe sekali saja di akhir Part 3.*",
+            "",
+        ])
+        for br in bridges:
+            if isinstance(br, dict):
+                lines.append(
+                    f"- **Bridge Part {br.get('from_part')} → Part {br.get('to_part')} (~{br.get('est_sec', 6):.0f}s):** \"{br.get('vo', '')}\""
+                )
+        lines.extend([
+            "",
+            "### 3. Chapter Timestamp (Placeholder — Sesuaikan Detik Final Render)",
+            "```text",
+        ])
+        for ch in chapters:
+            if isinstance(ch, dict):
+                lines.append(f"{ch.get('time', '00:00')} {ch.get('label', '')}")
+        lines.extend([
+            "```",
+            "",
+            "### 4. Deskripsi YouTube Long-Form (Tanpa Spoiler Akhir)",
+            "```text",
+            comp.get("description", ""),
+            "```",
+            "",
+            "### 5. Brief Thumbnail Horizontal 16:9",
+            f"- **Teks Thumbnail (<=4 kata, tidak mengulang judul):** `{th.get('overlay_text', '-')}`",
+            f"- **Konsep Visual 16:9:** {th.get('visual_concept', '-')}",
+            f"- **Catatan Anti-Duplikat:** {th.get('anti_repeat_note', '-')}",
+            "",
+            "### 6. Catatan Strategi Render (§10D.6)",
+            f"> {comp.get('render_note', '')}",
+            "",
+        ])
+        return "\n".join(lines)
+
+    def send_mini_arc_compilation_package(self, compilation: dict, idx: int, total: int) -> bool:
+        """Simpan file .md Kompilasi Long-Form Mini-Arc dan kirim ke Telegram."""
+        if not isinstance(compilation, dict) or not compilation:
+            return False
+        os.makedirs(SCRIPTS_DIR, exist_ok=True)
+        l_title = compilation.get("longform_title", "Mini-Arc — Cerita Lengkap")
+        slug = self._slugify(l_title)
+        md_path = os.path.join(SCRIPTS_DIR, f"kompilasi_mini_arc_{slug}.md")
+        md_content = self.build_mini_arc_compilation_document(compilation, idx, total)
+        with open(md_path, "w", encoding="utf-8") as f:
+            f.write(md_content)
+        compilation["markdown_path"] = md_path
+
+        th = compilation.get("thumbnail_16_9") or {}
+        msg = (
+            f"🎞️ <b>PAKET KOMPILASI LONG-FORM MINI-ARC ({idx}/{total})</b>\n"
+            f"<b>{html.escape(l_title)}</b>\n"
+            f"⏱️ Estimasi gabungan: <b>{self._fmt_mmss(compilation.get('estimated_total_sec', 0))}</b>\n"
+            f"🖼️ Teks Thumbnail 16:9: <code>{html.escape(str(th.get('overlay_text', '-')))}</code>\n\n"
+            "📄 Bridge VO, Chapter Timestamp, Deskripsi Long-Form & Brief Thumbnail lengkap terlampir dalam file <code>.md</code> di bawah."
+        )
+        m_ok = self.send_html(msg)
+        d_ok = self.send_document(md_path, caption=f"🎞️ Paket Kompilasi Long-Form: {l_title}")
+        return m_ok and d_ok
 
     def send_audio(self, audio_path: str, title: str, duration: int = 0, caption: str = "") -> bool:
         if not self.bot_token:

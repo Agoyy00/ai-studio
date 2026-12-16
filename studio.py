@@ -6,11 +6,12 @@ from config import (
     DEFAULT_BATCH_COUNT,
     SCHEDULE_ANCHOR_WIB,
     SCHEDULE_INTERVAL_DAYS,
+    SERIES_FORMAT_CHOICES,
 )
 from agents.llm_client import LLMClient
 from agents.history_manager import HistoryManager
 from agents.ideator import IdeatorAgent
-from agents.scriptwriter import ScriptwriterAgent
+from agents.scriptwriter import ScriptwriterAgent, build_mini_arc_compilation
 from agents.script_qa import ScriptQAAgent
 from agents.voiceover import VoiceoverAgent
 from agents.telegram_sender import TelegramSenderAgent
@@ -33,7 +34,7 @@ def main():
     parser.add_argument("--count", type=int, default=DEFAULT_BATCH_COUNT, help="Total naskah per kiriman (default: 3 = 2 standalone beda arah + 1 series)")
     parser.add_argument("--topic", type=str, default="", help="Topik khusus opsional untuk standalone")
     parser.add_argument("--voice", type=str, default="auto", help="Preset voiceover (auto / male_energetic / ...)")
-    parser.add_argument("--series-format", type=str, default="per_part", choices=["per_part", "full_arc"], help="Format naskah series: per_part (bersambung tiap kiriman) atau full_arc (panjang utuh sekaligus)")
+    parser.add_argument("--series-format", type=str, default="per_part", choices=list(SERIES_FORMAT_CHOICES), help="Format naskah series: per_part (bersambung tiap kiriman), full_arc (panjang utuh sekaligus), atau mini_arc_3 (arc tuntas 3 part + kompilasi long-form)")
     parser.add_argument("--no-series", action="store_true", help="Nonaktifkan slot series (semua standalone)")
     parser.add_argument("--scheduled", action="store_true", help="Tandai run dari jadwal cron otomatis")
     parser.add_argument("--no-ai", action="store_true", help="Lewati panggilan LLM (uji cepat pakai vault terkurasi)")
@@ -73,6 +74,8 @@ def main():
     total_count = max(1, min(10, args.count))
     include_series = (not args.no_series) and (total_count >= 2)
     standalone_count = total_count - 1 if include_series else total_count
+    is_mini_arc = include_series and (args.series_format == "mini_arc_3")
+    total_delivery = standalone_count + (3 if is_mini_arc else (1 if include_series else 0))
     recent_fps = history_data.get("fingerprints", [])
     recent_vis_fps = history_data.get("visual_fingerprints", [])
 
@@ -98,28 +101,37 @@ def main():
     if include_series and series_state:
         p_num = series_state.get("current_part", 1)
         p_tot = series_state.get("total_planned_parts", 5)
-        s_tag = "Full Story" if args.series_format == "full_arc" else f"Part {p_num}/{p_tot}"
+        if args.series_format == "mini_arc_3":
+            s_tag = "Mini-Arc 3 Part + Kompilasi"
+        elif args.series_format == "full_arc":
+            s_tag = "Full Story"
+        else:
+            s_tag = f"Part {p_num}/{p_tot}"
         summary_items.append({
             "title": f"{series_state['title']} ({s_tag})",
             "niche": series_state["niche"],
             "is_series": True,
+            "series_format": args.series_format,
         })
 
     telegram.send_batch_summary(summary_items, wib_label)
 
     produced_standalone = []
     produced_series = None
+    produced_mini_arc_parts = []
     sent_ok_count = 0
 
-    # 1. Produksi Naskah Standalone (1..standalone_count)
+    # 1. Produksi Naskah Standalone (1..standalone_count, selang-seling Varian A/B §10C)
     for idx, idea in enumerate(standalone_ideas, start=1):
-        print(f"\n--- 📦 Memproduksi Standalone {idx}/{total_count}: {idea['title']} ---", flush=True)
+        exp_ctx = history_mgr.next_experiment_context(history_data, offset=idx - 1, is_series=False)
+        print(f"\n--- 📦 Memproduksi Standalone {idx}/{total_delivery} [Varian {exp_ctx['duration_variant']}]: {idea['title']} ---", flush=True)
         raw_script = scriptwriter.write_standalone_script(
             idea,
             sent_titles=history_data.get("sent_titles", []),
             allow_ai=allow_ai,
             recent_fingerprints=recent_fps,
             recent_visual_fingerprints=recent_vis_fps,
+            experiment_ctx=exp_ctx,
         )
         raw_script["recent_fingerprints"] = recent_fps
         raw_script["recent_visual_fingerprints"] = recent_vis_fps
@@ -138,6 +150,7 @@ def main():
                 allow_ai=False,
                 recent_fingerprints=recent_fps,
                 recent_visual_fingerprints=recent_vis_fps,
+                experiment_ctx=exp_ctx,
             )
             fallback_raw["recent_fingerprints"] = recent_fps
             fallback_raw["recent_visual_fingerprints"] = recent_vis_fps
@@ -151,7 +164,7 @@ def main():
             script_index=idx,
             voice_override=args.voice,
         )
-        if telegram.send_script_package(voiced_script, idx=idx, total=total_count):
+        if telegram.send_script_package(voiced_script, idx=idx, total=total_delivery):
             sent_ok_count += 1
             produced_standalone.append(voiced_script)
             if voiced_script.get("character_sheet"):
@@ -162,10 +175,77 @@ def main():
                     "visual_fingerprint": voiced_script.get("visual_fingerprint"),
                 }]
 
-    # 2. Produksi Slot Spesial: 1 Naskah SERIES (psikologi Open Loop + Cliffhanger / Full Arc)
-    if include_series and series_state:
-        s_idx = total_count
-        print(f"\n--- 📺 Memproduksi SERIES {s_idx}/{total_count}: {series_state['title']} (Part {series_state.get('current_part', 1)}) ---", flush=True)
+    # 2. Produksi Slot Spesial: 1 Naskah SERIES (per_part / full_arc) ATAU 1 Paket Mini-Arc 3 Part + Kompilasi Long-Form
+    if include_series and series_state and is_mini_arc:
+        ser_exp_ctx = history_mgr.next_experiment_context(history_data, offset=standalone_count, is_series=True)
+        locked_cast = history_mgr.get_series_voice_cast(series_state.get("series_id", ""))
+        print(f"\n--- 🎬 Memproduksi MINI-ARC 3 PART + KOMPILASI: {series_state['title']} ---", flush=True)
+        mini_parts, _ = scriptwriter.write_mini_arc_package(
+            series_state,
+            allow_ai=allow_ai,
+            recent_fingerprints=recent_fps,
+            sent_titles=history_data.get("sent_titles", []),
+            recent_visual_fingerprints=recent_vis_fps,
+            experiment_ctx=ser_exp_ctx,
+        )
+        voiced_parts = []
+        sim_state_fb = dict(series_state)
+        sim_state_fb["total_planned_parts"] = 3
+        for p_offset, raw_part in enumerate(mini_parts, start=1):
+            pkg_idx = standalone_count + p_offset
+            raw_part["recent_fingerprints"] = recent_fps
+            raw_part["recent_visual_fingerprints"] = recent_vis_fps
+            raw_part["check_character_registry"] = True
+            raw_part["_history_manager"] = history_mgr
+            if locked_cast and isinstance(raw_part.get("voice_cast"), dict):
+                for spk, prof in locked_cast.items():
+                    if spk in raw_part["voice_cast"]:
+                        raw_part["voice_cast"][spk] = prof
+            qa_part = qa_agent.review_and_polish(raw_part, allow_ai=allow_ai)
+            if not qa_part["qa_report"]["passed"] and raw_part.get("source") == "AI":
+                print(
+                    f"   ⚠️ Mini-Arc Part {p_offset}/3 gagal lolos QA ({qa_part['qa_report']['score']}/100); beralih ke fallback terverifikasi...",
+                    flush=True,
+                )
+                sim_state_fb["current_part"] = p_offset
+                fb_part = scriptwriter.write_series_script(
+                    sim_state_fb,
+                    series_format="mini_arc_3",
+                    allow_ai=False,
+                    recent_fingerprints=recent_fps,
+                    sent_titles=history_data.get("sent_titles", []),
+                    recent_visual_fingerprints=recent_vis_fps,
+                    experiment_ctx=ser_exp_ctx,
+                )
+                fb_part["recent_fingerprints"] = recent_fps
+                fb_part["recent_visual_fingerprints"] = recent_vis_fps
+                fb_part["check_character_registry"] = True
+                fb_part["_history_manager"] = history_mgr
+                qa_part = qa_agent.review_and_polish(fb_part, allow_ai=False)
+            qa_part.pop("_history_manager", None)
+            voiced_part = voice_agent.generate_script_voiceover(
+                qa_part,
+                script_index=pkg_idx,
+                voice_override=args.voice,
+            )
+            sim_state_fb["last_cliffhanger"] = voiced_part.get("cliffhanger", "")
+            voiced_parts.append(voiced_part)
+
+        compilation_final = build_mini_arc_compilation(voiced_parts, series_state)
+        for p_offset, vp in enumerate(voiced_parts, start=1):
+            vp["mini_arc_compilation"] = compilation_final
+            pkg_idx = standalone_count + p_offset
+            if telegram.send_script_package(vp, idx=pkg_idx, total=total_delivery):
+                sent_ok_count += 1
+                produced_mini_arc_parts.append(vp)
+        if voiced_parts:
+            telegram.send_mini_arc_compilation_package(compilation_final, idx=total_delivery, total=total_delivery)
+            produced_series = produced_mini_arc_parts[-1] if produced_mini_arc_parts else None
+
+    elif include_series and series_state:
+        s_idx = total_delivery
+        ser_exp_ctx = history_mgr.next_experiment_context(history_data, offset=standalone_count, is_series=True)
+        print(f"\n--- 📺 Memproduksi SERIES {s_idx}/{total_delivery}: {series_state['title']} (Part {series_state.get('current_part', 1)}) ---", flush=True)
         raw_series = scriptwriter.write_series_script(
             series_state,
             series_format=args.series_format,
@@ -173,6 +253,7 @@ def main():
             recent_fingerprints=recent_fps,
             sent_titles=history_data.get("sent_titles", []),
             recent_visual_fingerprints=recent_vis_fps,
+            experiment_ctx=ser_exp_ctx,
         )
         raw_series["recent_fingerprints"] = recent_fps
         raw_series["recent_visual_fingerprints"] = recent_vis_fps
@@ -197,6 +278,7 @@ def main():
                 recent_fingerprints=recent_fps,
                 sent_titles=history_data.get("sent_titles", []),
                 recent_visual_fingerprints=recent_vis_fps,
+                experiment_ctx=ser_exp_ctx,
             )
             fallback_series["recent_fingerprints"] = recent_fps
             fallback_series["recent_visual_fingerprints"] = recent_vis_fps
@@ -214,7 +296,7 @@ def main():
             script_index=s_idx,
             voice_override=args.voice,
         )
-        if telegram.send_script_package(voiced_series, idx=s_idx, total=total_count):
+        if telegram.send_script_package(voiced_series, idx=s_idx, total=total_delivery):
             sent_ok_count += 1
             produced_series = voiced_series
 
@@ -223,7 +305,8 @@ def main():
         sys.exit(1)
 
     # Simpan histori standalone + series (fingerprints & karakter) & majukan episode series bila sukses terkirim
-    all_produced = list(produced_standalone) + ([produced_series] if produced_series else [])
+    series_entries = produced_mini_arc_parts if produced_mini_arc_parts else ([produced_series] if produced_series else [])
+    all_produced = list(produced_standalone) + series_entries
     history_mgr.record_batch(history_data, all_produced, now_wib.date().isoformat())
     if produced_series and series_state:
         history_mgr.advance_series_state(
@@ -234,7 +317,7 @@ def main():
             allow_ai=allow_ai,
         )
 
-    print(f"\n🎉 SELESAI! {sent_ok_count}/{total_count} naskah lolos QA & audio MP3 terkirim ke Telegram!", flush=True)
+    print(f"\n🎉 SELESAI! {sent_ok_count}/{total_delivery} naskah lolos QA & audio MP3 terkirim ke Telegram!", flush=True)
 
 
 if __name__ == "__main__":

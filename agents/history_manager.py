@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 import re
-from config import CHARACTERS_FILE, HISTORY_FILE, SERIES_STATE_FILE, VOICE_PRESETS
+from config import CHARACTERS_FILE, HISTORY_FILE, RECURRING_MOTIFS, SERIES_STATE_FILE, VOICE_PRESETS
 
 
 MAX_HISTORY_RECORDS = 2000
@@ -1110,10 +1110,24 @@ class HistoryManager:
                         "fingerprints": list(data.get("fingerprints", [])),
                         "visual_fingerprints": list(data.get("visual_fingerprints", [])),
                         "last_sent_wib": data.get("last_sent_wib", ""),
+                        "last_duration_variant": data.get("last_duration_variant", "B"),
+                        "last_motif_index": int(data.get("last_motif_index", -1) or -1),
+                        "last_promise_index": int(data.get("last_promise_index", -1) or -1),
+                        "standalone_counter": int(data.get("standalone_counter", 0) or 0),
                     }
             except Exception:
                 pass
-        return {"sent_ids": [], "sent_titles": [], "fingerprints": [], "visual_fingerprints": [], "last_sent_wib": ""}
+        return {
+            "sent_ids": [],
+            "sent_titles": [],
+            "fingerprints": [],
+            "visual_fingerprints": [],
+            "last_sent_wib": "",
+            "last_duration_variant": "B",
+            "last_motif_index": -1,
+            "last_promise_index": -1,
+            "standalone_counter": 0,
+        }
 
     def save(self, data: dict):
         os.makedirs(os.path.dirname(self.history_path), exist_ok=True)
@@ -1123,9 +1137,46 @@ class HistoryManager:
             "fingerprints": data.get("fingerprints", [])[-MAX_HISTORY_RECORDS:],
             "visual_fingerprints": data.get("visual_fingerprints", [])[-MAX_HISTORY_RECORDS:],
             "last_sent_wib": data.get("last_sent_wib", ""),
+            "last_duration_variant": data.get("last_duration_variant", "B"),
+            "last_motif_index": int(data.get("last_motif_index", -1) or -1),
+            "last_promise_index": int(data.get("last_promise_index", -1) or -1),
+            "standalone_counter": int(data.get("standalone_counter", 0) or 0),
         }
         with open(self.history_path, "w", encoding="utf-8") as f:
             json.dump(clean, f, ensure_ascii=False, indent=2)
+
+    def next_experiment_context(self, data: dict, offset: int = 0, is_series: bool = False) -> dict:
+        """Menyiapkan varian durasi A/B bergantian, motif berulang, janji besok & cameo opsional (§10C/10E)."""
+        base_var = str((data or {}).get("last_duration_variant") or "B").upper()
+        # Offset 0 berlawanan dengan last_duration_variant; offset 1 berlawanan lagi agar batch A/B selang-seling
+        first_var = "A" if base_var == "B" else "B"
+        variant = first_var if (offset % 2 == 0) else ("B" if first_var == "A" else "A")
+
+        m_idx = (int((data or {}).get("last_motif_index", -1) or -1) + 1 + offset) % max(1, len(RECURRING_MOTIFS))
+        p_idx = int((data or {}).get("last_promise_index", -1) or -1) + 1 + offset
+        s_num = int((data or {}).get("standalone_counter", 0) or 0) + offset + 1
+
+        cameo = "tidak"
+        if (not is_series) and s_num >= 3 and (s_num % 3 == 0):
+            try:
+                reg = self.load_characters()
+                cands = [
+                    str(meta.get("first_name") or "").strip()
+                    for meta in (reg.get("characters") or {}).values()
+                    if isinstance(meta, dict) and not meta.get("is_series") and meta.get("first_name")
+                ]
+                if cands:
+                    cameo = cands[(s_num // 3 - 1) % len(cands)]
+            except Exception:
+                cameo = "tidak"
+
+        return {
+            "duration_variant": variant,
+            "motif_berulang": RECURRING_MOTIFS[m_idx],
+            "motif_index": m_idx,
+            "promise_index": p_idx,
+            "tokoh_berulang": cameo or "tidak",
+        }
 
     def load_characters(self) -> dict:
         reg = {"characters": {}, "series_casts": {}}
@@ -1305,6 +1356,25 @@ class HistoryManager:
         data["fingerprints"] = fingerprints[-MAX_HISTORY_RECORDS:]
         data["visual_fingerprints"] = visual_fps[-MAX_HISTORY_RECORDS:]
         data["last_sent_wib"] = wib_date_str
+        last_var = data.get("last_duration_variant", "B")
+        last_m = int(data.get("last_motif_index", -1) or -1)
+        last_p = int(data.get("last_promise_index", -1) or -1)
+        s_cnt = int(data.get("standalone_counter", 0) or 0)
+        for sc in scripts:
+            meta = sc.get("experiment_metadata") or {}
+            if not sc.get("is_series"):
+                s_cnt += 1
+                if str(meta.get("varian_durasi") or "") in ("A", "B"):
+                    last_var = str(meta["varian_durasi"])
+            if meta.get("motif_berulang") and meta["motif_berulang"] in RECURRING_MOTIFS:
+                last_m = RECURRING_MOTIFS.index(meta["motif_berulang"])
+            else:
+                last_m = (last_m + 1) % max(1, len(RECURRING_MOTIFS))
+            last_p += 1
+        data["last_duration_variant"] = last_var
+        data["last_motif_index"] = last_m
+        data["last_promise_index"] = last_p
+        data["standalone_counter"] = s_cnt
         self.save(data)
         return data
 
@@ -1471,7 +1541,7 @@ class HistoryManager:
         completed_ids = list(state.get("completed_series_ids", []))
         completed_titles = list(state.get("completed_series_titles", []))
 
-        if series_script.get("series_format") == "full_arc" or part_num >= total_parts:
+        if series_script.get("series_format") in ("full_arc", "mini_arc_3") or part_num >= total_parts:
             cur_id = state.get("series_id")
             cur_title = state.get("title")
             if cur_id and cur_id not in completed_ids:
@@ -1479,7 +1549,13 @@ class HistoryManager:
             if cur_title and cur_title not in completed_titles:
                 completed_titles.append(cur_title)
 
-            label = "dikirim Full Story" if series_script.get("series_format") == "full_arc" else f"tamat di Part {part_num}"
+            fmt_s = series_script.get("series_format", "per_part")
+            if fmt_s == "mini_arc_3":
+                label = "tamat di Mini-Arc 3 Part"
+            elif fmt_s == "full_arc":
+                label = "dikirim Full Story"
+            else:
+                label = f"tamat di Part {part_num}"
             print(f"🏁 Serial '{cur_title}' {label}! Menyiapkan Season baru unik untuk jadwal berikutnya...", flush=True)
             next_idx = int(state.get("catalog_index", 0)) + 1
             new_state = self._build_series_state(

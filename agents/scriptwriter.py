@@ -1,8 +1,13 @@
 import re
 from config import (
+    CHANNEL_DESCRIPTION_PROMISE,
     CINEMATOGRAPHY_STANDARDS,
+    DURATION_VARIANTS,
     EXPRESSION_DICTIONARY,
+    IN_WORLD_TOMORROW_PROMISES,
+    MINI_ARC_DURATION,
     MOOD_PRESETS,
+    RECURRING_MOTIFS,
     STANDALONE_FORMAT_NARRATOR,
     STANDALONE_FORMAT_POV,
 )
@@ -1763,14 +1768,18 @@ def _validate_ai_script_payload(
     series_id: str = "",
     enforce_structural_fields: bool = True,
     recent_visual_fps: list = None,
+    min_words: int = 170,
+    min_scenes: int = 10,
+    max_words: int = 260,
+    series_format: str = "per_part",
 ) -> list:
     """Validator cerita + anti-klise berbasis klaster motif, sidik jari VO, premise/title coverage, dan setup Part 1."""
     errs = []
     if not isinstance(data, dict):
         return ["output JSON tidak valid"]
     scenes_raw = data.get("scenes") or []
-    if len(scenes_raw) < 10:
-        return ["jumlah adegan kurang dari 10"]
+    if len(scenes_raw) < min_scenes:
+        return [f"jumlah adegan kurang dari {min_scenes}"]
 
     vo_list = [
         strip_speech_markers(str(sc.get("vo_cues") or sc.get("voiceover") or sc.get("vo") or "")).strip()
@@ -1778,8 +1787,20 @@ def _validate_ai_script_payload(
         if isinstance(sc, dict)
     ]
     vo_all = " ".join(vo_list).lower()
-    if len(vo_all.split()) < 170:
-        errs.append(f"total kata VO terlalu pendek ({len(vo_all.split())} kata < 170 kata untuk target 1:20-1:50)")
+    wc_total = len(vo_all.split())
+    if wc_total < min_words:
+        errs.append(f"total kata VO terlalu pendek ({wc_total} kata < {min_words} kata untuk target durasi)")
+    if wc_total > max_words:
+        errs.append(f"total kata VO terlalu panjang ({wc_total} kata > {max_words} kata untuk target durasi)")
+
+    first_10s_vo = " ".join(vo_list[:2]).lower()
+    if "subscribe" in first_10s_vo:
+        errs.append("CTA 'subscribe' dilarang muncul di 10 detik pertama (Adegan 1-2)")
+    if len(re.findall(r"\bsubscribe\b", vo_all)) > 1:
+        errs.append("Kata 'subscribe' maksimal muncul 1x di seluruh naskah")
+    if series_format == "mini_arc_3" and part_number > 1 and vo_list:
+        if "di episode sebelumnya" in vo_list[0].lower() or vo_list[0].lower().startswith("melanjutkan detik tadi"):
+            errs.append("Recap Part 2/3 mini-arc harus menyatu maksimal 1 kalimat dengan hook, jangan pakai 'di episode sebelumnya'")
 
     # 1. Blokir pengulangan >=2 klaster motif dari 8 kiriman terakhir (ganti daftar 3 frasa literal lama)
     cand_motifs = extract_concept_motifs(vo_all)
@@ -2562,6 +2583,416 @@ def _build_series_part1_setup_beats(
     return obj, mys, anom, beats
 
 
+def _infer_hook_category(title: str, premise: str = "", niche: str = "", archetype: str = "") -> str:
+    """Klasifikasikan kategori hook untuk metadata eksperimen (§10C.6)."""
+    blob = f"{title} {premise} {niche} {archetype}".lower()
+    if any(k in blob for k in ("angka", "skor", "poin", "minus", "nilai", "rupiah", "saldo")):
+        return "angka-skor"
+    if any(k in blob for k in ("aturan", "dilarang", "syarat", "sewa", "kontrak", "peraturan", "boleh")):
+        return "aturan-mustahil"
+    if any(k in blob for k in ("kamar", "kos", "jendela", "pintu", "lorong", "lift", "stasiun", "arsitektur", "lantai")):
+        return "arsitektur-mustahil"
+    if any(k in blob for k in ("shift", "malam", "penjaga", "penyetem", "profesi", "satpam", "tukang")):
+        return "profesi-sunyi"
+    if any(k in blob for k in ("komedi", "konyol", "gagal", "lucu", "chaos")):
+        return "komedi-kacau"
+    if any(k in blob for k in ("jam", "waktu", "detik", "tahun", "kemarin", "besok")):
+        return "anomali-waktu"
+    return "benda-mustahil"
+
+
+def _strip_early_subscribe_cta(text: str) -> str:
+    if "subscribe" not in (text or "").lower():
+        return text
+    cleaned = re.sub(r"[^.!?]*\bsubscribe\b[^.!?]*[.!?]?", "", text, flags=re.IGNORECASE).strip()
+    return cleaned or text
+
+
+def _ensure_retention_vo_guards(
+    payload: dict,
+    exp_ctx: dict,
+    is_series: bool,
+    series_format: str,
+    part_num: int,
+    total_parts: int,
+) -> None:
+    """Terapkan pengaman retensi §10C/10D/10E pada VO final sebelum sinkronisasi timeline."""
+    scenes = payload.get("scenes") or []
+    if not scenes:
+        return
+    # 1. Larang CTA 'subscribe' di 10 detik pertama (Adegan 1-2) dan batasi maks 1x total
+    seen_sub = False
+    for i, sc in enumerate(scenes):
+        if not isinstance(sc, dict):
+            continue
+        vo = str(sc.get("voiceover") or "").strip()
+        if i < 2 and "subscribe" in vo.lower():
+            vo = _strip_early_subscribe_cta(vo)
+            sc["voiceover"] = vo
+            if sc.get("vo_cues"):
+                sc["vo_cues"] = _strip_early_subscribe_cta(str(sc["vo_cues"]))
+        if "subscribe" in vo.lower():
+            if seen_sub:
+                sc["voiceover"] = _strip_early_subscribe_cta(vo)
+            else:
+                seen_sub = True
+
+    is_mini_arc_mid = (series_format == "mini_arc_3") and (part_num < total_parts)
+    is_per_part_mid = is_series and (series_format == "per_part") and (part_num < total_parts)
+    requires_3layer_ending = (not is_series) or (series_format == "full_arc") or (not is_mini_arc_mid and not is_per_part_mid)
+
+    last_sc = scenes[-1]
+    last_vo = str(last_sc.get("voiceover") or "").strip()
+    last_low = last_vo.lower()
+    total_words = sum(len(strip_speech_markers(str(s.get("voiceover") or "")).split()) for s in scenes if isinstance(s, dict))
+
+    if requires_3layer_ending:
+        has_question = "?" in last_vo
+        has_generic_q = "gimana menurut kalian" in last_low or "bagaimana menurut kalian" in last_low
+        if has_generic_q or not has_question:
+            if has_generic_q:
+                last_vo = re.sub(
+                    r"(?:gimana|bagaimana)\s+menurut\s+kalian[^.!?]*[.!?]?",
+                    "Kalau kejadian ini menimpa lu malam ini, lu pilih hadapi atau kabur?",
+                    last_vo,
+                    flags=re.IGNORECASE,
+                ).strip()
+            else:
+                last_vo = last_vo.rstrip(".!") + " Kalau itu terjadi di depan lu, berani ambil atau mundur?"
+        has_tomorrow_promise = any(tok in last_vo.lower() for tok in ("jam sepuluh", "pukul sepuluh", "22.00"))
+        if not has_tomorrow_promise:
+            p_idx = int((exp_ctx or {}).get("promise_index", 0) or 0) % len(IN_WORLD_TOMORROW_PROMISES)
+            promise_line = (
+                "Besok jam sepuluh, pintu lain terbuka."
+                if total_words >= 195
+                else IN_WORLD_TOMORROW_PROMISES[p_idx]
+            )
+            last_vo = f"{last_vo.rstrip()} {promise_line}".strip()
+        last_sc["voiceover"] = last_vo
+        if last_sc.get("vo_cues") and ("jam sepuluh" not in str(last_sc["vo_cues"]).lower() and "pukul sepuluh" not in str(last_sc["vo_cues"]).lower()):
+            last_sc["vo_cues"] = f"{str(last_sc['vo_cues']).strip()} Besok jam sepuluh."
+    elif series_format == "mini_arc_3" and part_num < total_parts:
+        # Part 1/2 Mini-Arc: pastikan diakhiri pertanyaan spesifik + jadwal besok jam sepuluh, hindari 'bersambung' kosong
+        if "?" not in last_vo:
+            last_vo = last_vo.rstrip(".!") + " Siapa sebenarnya yang menggerakkan aturan ini sejak awal?"
+        if not any(tok in last_vo.lower() for tok in ("besok", "jam sepuluh", "part")):
+            nxt_w = {2: "dua", 3: "tiga"}.get(part_num + 1, str(part_num + 1))
+            last_vo = f"{last_vo.rstrip()} Part {nxt_w} besok jam sepuluh."
+        last_sc["voiceover"] = last_vo
+
+
+def _build_engagement_and_metadata(
+    script_data: dict,
+    blueprint: dict,
+    exp_ctx: dict,
+    ai_res: dict = None,
+) -> tuple:
+    """Bangun engagement_packet (§10C.5) & experiment_metadata (§10C.6/10D/10E) dari naskah terfinalisasi."""
+    scenes = script_data.get("scenes") or []
+    is_series = bool(script_data.get("is_series"))
+    series_format = script_data.get("series_format", "per_part")
+    part_num = int(script_data.get("part_number", 1) or 1)
+    total_parts = int(script_data.get("total_parts", 5) or 5)
+    title = str(script_data.get("title") or "").strip()
+    premise = str(script_data.get("premise") or "").strip()
+    niche = str(script_data.get("niche") or "").strip()
+    dur_var = str(script_data.get("duration_variant") or (exp_ctx or {}).get("duration_variant") or "A").upper()
+    if series_format == "mini_arc_3":
+        dur_var = "MINI_ARC"
+
+    ai_d = ai_res if isinstance(ai_res, dict) else {}
+    ai_eng = ai_d.get("engagement") if isinstance(ai_d.get("engagement"), dict) else {}
+    ai_eng2 = ai_d.get("engagement_packet") if isinstance(ai_d.get("engagement_packet"), dict) else {}
+    eng_src = ai_eng2 or ai_eng
+
+    # Ambil pertanyaan spesifik dari penutup VO atau AI
+    last_clean = strip_speech_markers(str(scenes[-1].get("voiceover") or "")) if scenes else ""
+    q_matches = [s.strip() for s in re.findall(r"[^.!?]*\?", last_clean) if len(s.strip().split()) >= 4]
+    extracted_q = ""
+    for qm in q_matches:
+        if not re.search(r"^(?:lanjut|bersambung)\b", qm.strip(), flags=re.IGNORECASE):
+            extracted_q = qm.strip()
+            break
+    if not extracted_q:
+        extracted_q = f"Kalau lu berada di posisi tokoh '{title.split(':', 1)[0].strip()}', lu tetap lanjut atau berhenti di tengah jalan?"
+
+    raw_pin = str(eng_src.get("pinned_comment") or eng_src.get("pin") or "").strip()
+    if raw_pin and "?" in raw_pin and "gimana menurut kalian" not in raw_pin.lower():
+        pinned_comment = raw_pin
+    else:
+        pinned_comment = extracted_q
+
+    if series_format == "mini_arc_3" and part_num < total_parts:
+        nxt = part_num + 1
+        if f"part {nxt}" not in pinned_comment.lower():
+            pinned_comment = f"Part {nxt} besok jam 22.00 WIB. Menurut lu, {pinned_comment[0].lower() + pinned_comment[1:]}" if len(pinned_comment) > 2 else f"Part {nxt} besok jam 22.00 WIB. Apa tebakan lu?"
+
+    raw_reply = str(eng_src.get("first_reply_draft") or eng_src.get("reply") or "").strip()
+    if len(raw_reply) >= 15 and "makasih" not in raw_reply.lower():
+        first_reply = raw_reply
+    else:
+        obj_short = str((blueprint or {}).get("main_objective") or premise or title).strip().rstrip(".")
+        if len(obj_short) > 85:
+            obj_short = obj_short[:82].rsplit(" ", 1)[0]
+        first_reply = f"Yang paling bikin penasaran: petunjuk awalnya sebenernya kelihatan di Adegan 2. Lu nyadar bagian mana yang paling janggal soal {obj_short}?"
+
+    desc_l1 = str(eng_src.get("description_line_1") or premise or title).strip()
+    if not desc_l1.endswith((".", "!", "?")):
+        desc_l1 += "."
+    description_lines = [desc_l1, CHANNEL_DESCRIPTION_PROMISE]
+    if isinstance(eng_src.get("description_lines"), list) and len(eng_src["description_lines"]) >= 2:
+        description_lines = [str(x).strip() for x in eng_src["description_lines"][:2] if str(x).strip()]
+
+    raw_screen = str(eng_src.get("ending_screen_text") or eng_src.get("screen") or "").strip()
+    if raw_screen:
+        ending_screen = raw_screen
+    elif series_format == "mini_arc_3" and part_num < total_parts:
+        ending_screen = f"PART {part_num + 1} BESOK 22.00 WIB"
+    else:
+        ending_screen = "PILIH JAWABAN LU | BESOK 22.00 WIB"
+
+    # Pertanyaan tengah cerita (~detik 25-35, adegan tengah) & momen shareable (§10E)
+    mid_idx = max(1, min(len(scenes) - 2, len(scenes) // 3))
+    mid_q = ""
+    for sc_m in scenes[mid_idx : mid_idx + 3]:
+        mc = strip_speech_markers(str(sc_m.get("voiceover") or ""))
+        mqs = re.findall(r"[^.!?]*\?", mc)
+        if mqs:
+            mid_q = mqs[0].strip()
+            break
+    if not mid_q:
+        mid_q = str((blueprint or {}).get("central_mystery") or extracted_q).strip()
+
+    hl = script_data.get("highlight_map") or {}
+    shareable = str(hl.get("story_highlight") or f"Adegan {max(1, len(scenes) - 2)} — momen balik paling mengejutkan").strip()
+
+    engagement_packet = {
+        "pinned_comment": pinned_comment,
+        "first_reply_draft": first_reply,
+        "description_lines": description_lines,
+        "ending_screen_text": ending_screen,
+        "mid_story_question": mid_q,
+        "shareable_moment": shareable,
+    }
+
+    # Metadata eksperimen (§10C.6 + §10D + §10E)
+    word_count = sum(len(strip_speech_markers(str(s.get("voiceover") or "")).split()) for s in scenes if isinstance(s, dict))
+    if dur_var == "B":
+        target_sec = DURATION_VARIANTS["B"]["target_sec"]
+        rehook_pts = list(DURATION_VARIANTS["B"]["rehook_detik"])
+    elif dur_var == "MINI_ARC":
+        target_sec = MINI_ARC_DURATION["target_sec"]
+        rehook_pts = list(MINI_ARC_DURATION["rehook_detik"])
+    else:
+        target_sec = DURATION_VARIANTS["A"]["target_sec"]
+        rehook_pts = list(DURATION_VARIANTS["A"]["rehook_detik"])
+
+    ending_type = (
+        "cliffhanger-spesifik + jadwal-besok"
+        if (is_series and part_num < total_parts and series_format != "full_arc")
+        else "pertanyaan-biner + janji-besok + loop"
+    )
+    meta = {
+        "durasi_target_detik": target_sec,
+        "varian_durasi": dur_var,
+        "jumlah_kata_vo": word_count,
+        "hook_kategori": _infer_hook_category(title, premise, niche),
+        "rehook_detik": rehook_pts,
+        "ending_type": ending_type,
+        "motif_berulang": str((exp_ctx or {}).get("motif_berulang") or RECURRING_MOTIFS[0]),
+        "tokoh_berulang": str((exp_ctx or {}).get("tokoh_berulang") or "tidak"),
+    }
+    if series_format == "mini_arc_3":
+        meta["arc_id"] = str(script_data.get("series_id") or "mini_arc")
+        meta["part"] = part_num
+    return engagement_packet, meta
+
+
+def _trim_beats_for_variant_b(raw_scenes_or_beats: list, target_n: int = 10) -> list:
+    """Padatkan 12 beat/scene menjadi 9-10 scene untuk eksperimen Varian B (50-65s, target <=145 kata §10C.2)."""
+    if len(raw_scenes_or_beats) <= 9:
+        return list(raw_scenes_or_beats)
+
+    def _beat_words(item) -> int:
+        if isinstance(item, tuple):
+            txt = str(item[0])
+        elif isinstance(item, dict):
+            txt = str(item.get("vo_cues") or item.get("voiceover") or "")
+        else:
+            txt = str(item)
+        return len(strip_speech_markers(txt).split())
+
+    drop_10 = {3, 8} if len(raw_scenes_or_beats) >= 12 else {3}
+    trimmed = [item for idx, item in enumerate(raw_scenes_or_beats) if idx not in drop_10][:target_n]
+    if sum(_beat_words(x) for x in trimmed) > 142 and len(raw_scenes_or_beats) >= 11:
+        # Turunkan ke 9 adegan padat agar durasi speech plan (termasuk jeda konteks) masuk 55-68s
+        drop_9 = {3, 5, 8} if len(raw_scenes_or_beats) >= 12 else {3, 6}
+        trimmed = [item for idx, item in enumerate(raw_scenes_or_beats) if idx not in drop_9][:9]
+    return trimmed
+
+
+def _build_mini_arc_fallback_beats(
+    title: str,
+    part_num: int,
+    char_bible: str,
+    series_state: dict,
+    last_cliff: str = "",
+) -> tuple:
+    """Bangun 11 adegan terkurasi khusus Mini-Arc 3 Part (§10D): Part 1 Setup -> Part 2 Eskalasi -> Part 3 Payoff."""
+    entries = extract_character_names_from_bible(char_bible)
+    lead_name = entries[0][0] if entries else "Nara"
+    ally_name = entries[1][0] if len(entries) >= 2 else "Damar"
+    premise_hook = str(series_state.get("premise_hook") or "").strip()
+    kws = extract_content_keywords(f"{title} {premise_hook}", max_keywords=4)
+    kw_line = ", ".join(kws[:3]) if kws else title.lower()
+    t_short = title.split(":", 1)[0].strip()
+
+    if part_num == 1:
+        ep_title = "Awal Aturan Mustahil & Harga Pertama"
+        obj = f"Menguji aturan nyata di balik {t_short} agar {lead_name} bisa menyelamatkan orang terdekat tanpa terjebak."
+        mys = f"Kenapa {t_short} ({kw_line}) sudah mencatat nama {lead_name} jauh sebelum ia datang ke sini?"
+        anom = f"Tiga menit setelah uji coba pertama di {t_short}, jam dinding di ruangan mundur persis satu jam."
+        beats = [
+            (f"Baru lima menit pegang sistem {t_short}, layar aneh langsung nyala tanpa colokan listrik!", "halting startled in three-quarter stance gazing intently at glowing impossible panel", _CAMERA_SHOT_CYCLE[0]),
+            (f"Namaku {lead_name}, dan aturan tempat ini terkait erat dengan {kw_line}.", "leaning slightly forward adjusting lanyard card beside dim doorway", _CAMERA_SHOT_CYCLE[1]),
+            (f"Menurut {ally_name}, siapapun dilarang melanggar batas {t_short} agar nggak celaka malam ini.", "glancing sideways listening carefully to urgent warning beside dim desk", _CAMERA_SHOT_CYCLE[2]),
+            (f"Malam ini gue nekat menguji sekali demi memastikan {premise_hook[:42] or kw_line} itu nyata.", "reaching cautiously forward pressing glowing switch under cool blue lamp", _CAMERA_SHOT_CYCLE[3]),
+            (f"Berhasil! Tapi suasananya mendadak tegang karena suara mekanis mengunci pintu di belakang!", "widening amazed eyes glancing sharply backward toward quiet shadowed hall", _CAMERA_SHOT_CYCLE[4]),
+            (f"Saat pintu layanan dibuka paksa, ternyata buku tarif mencatat harga bahaya amat kejam.", "lifting weathered rulebook carefully inspecting fine printed crimson clause", _CAMERA_SHOT_CYCLE[5]),
+            (f"Setiap keberhasilan di {t_short} memotong satu kenangan penting secara permanen!", "recoiling half-step clutching notebook tightly against tense chest", _CAMERA_SHOT_CYCLE[6]),
+            (f"Parahnya, {ally_name} mendadak hilang ingatan tepat saat lampu ruangan berkedip aneh.", "turning sharply stunned toward puzzled ally standing beneath flickering light", _CAMERA_SHOT_CYCLE[7]),
+            (f"Supaya {ally_name} pulih, tujuanku sekarang membalikkan transaksi {t_short} sebelum batas waktunya.", "clenching jaw weighing glowing switch against fading keycard reflection", _CAMERA_SHOT_CYCLE[8]),
+            (f"Namun pas cek log utama {t_short}, muncul transaksi lama bertanggal tiga tahun lalu!", "peeking anxiously downward illuminating dark glass screen in tight close-up", _CAMERA_SHOT_CYCLE[9]),
+            (f"Siapa yang menekan tombol pertama pakai namaku tiga tahun silam? Part dua besok jam sepuluh!", "widening terrified pupils illuminated purely by crisp crimson record glow", _CAMERA_SHOT_CYCLE[10]),
+        ]
+    elif part_num == 2:
+        ep_title = "Harga Naik & Pembalikan Fakta"
+        recap_bit = re.sub(r"[^a-zA-Z0-9\s]", "", (last_cliff or f"gue temukan namaku di {t_short}"))[:38].strip().lower()
+        obj = f"Memburu sumber catatan tiga tahun lalu di {t_short} sebelum harga berikutnya menghapus ingatan keluarga."
+        mys = f"Mengapa {ally_name} ternyata sudah menandatangani pengecualian aturan {t_short} sejak awal?"
+        anom = f"Pintu cadangan {t_short} hanya bisa dibuka oleh dua sidik jari: milik {lead_name} dan orang yang menghilang tahun lalu."
+        beats = [
+            (f"Kemarin {recap_bit}, sekarang harga {t_short} naik dua kali lipat lebih kejam!", "jerking alertly sideways reading urgent flashing warning on handheld screen", _CAMERA_SHOT_CYCLE[0]),
+            (f"Belum sempat hapus jejak, pengelola datang mengancam dan mengunci seluruh jalur keluar!", "pressing back tensely against cold steel partition watching corridor lights dim", _CAMERA_SHOT_CYCLE[1]),
+            (f"Celakanya aturan {kw_line} ternyata punya pengecualian rahasia di luar buku panduan.", "scanning torn laminated protocol sheet intensely under narrow pocket torch", _CAMERA_SHOT_CYCLE[2]),
+            (f"Karena curiga, gue memutar rekaman cadangan dan melihat {ally_name} masuk sebelum terkunci.", "narrowing stunned gaze closely at grainy security playback frame", _CAMERA_SHOT_CYCLE[3]),
+            (f"Kenapa dia bohong soal hari pertamanya di {t_short}? Supaya melindungiku atau menjebakku?", "confronting empty doorway gripping security tablet in tense knuckles", _CAMERA_SHOT_CYCLE[4]),
+            (f"Demi membongkar fakta {kw_line}, gue memindai kunci kendali hingga brankas terbuka!", "sliding metallic latch open carefully revealing twin sealed dossier folders", _CAMERA_SHOT_CYCLE[5]),
+            (f"Isinya bikin kaget: transaksi tiga tahun lalu dibuat untuk menyelamatkan nyawaku sendiri!", "lowering shoulders abruptly in pale shocked disbelief holding aged receipt", _CAMERA_SHOT_CYCLE[6]),
+            (f"Pengorbanan {ally_name} ternyata agar tagihan bahaya {t_short} nggak jatuh ke tanganku.", "tracing inked signature gently while warm realization flashes across face", _CAMERA_SHOT_CYCLE[7]),
+            (f"Namun sistem mendeteksi pelanggaran dan menghitung mundur penghapusan total yang mengerikan!", "whipping chin abruptly toward shrill crimson countdown timer overhead", _CAMERA_SHOT_CYCLE[8]),
+            (f"Dengan sisa dua menit, cara satu-satunya adalah membongkar kunci inti sebelum lenyap.", "bracing boots steadily gripping glowing brass token before control panel", _CAMERA_SHOT_CYCLE[9]),
+            (f"Jika suara interkom itu bukan {ally_name}, siapa bos asli di balik {t_short}? Part tiga besok jam sepuluh!", "widening shocked eyes reflecting intense cyan monitor beam before blackout", _CAMERA_SHOT_CYCLE[10]),
+        ]
+    else:
+        ep_title = "Konfrontasi Terakhir & Harga Sebenarnya"
+        obj = f"Menutup sistem {t_short} secara permanen sekaligus mengembalikan semua ingatan yang sempat disita."
+        mys = f"Siapa suara di balik interkom {t_short} dan sanggupkah {lead_name} membayar kunci terakhirnya?"
+        anom = ""
+        beats = [
+            (f"Kemarin suara asing mengancam menghapus segalanya, malam ini konfrontasi {t_short} memuncak!", "striding fiercely through swirling mist facing towering illuminated control gate", _CAMERA_SHOT_CYCLE[0]),
+            (f"Ternyata sosok di balik layar adalah mantan penjaga {kw_line} yang terjebak bahaya sistem!", "squinting intently at silhouetted figure standing behind shimmering glass monitor", _CAMERA_SHOT_CYCLE[1]),
+            (f"Ia menawari jalan bebas asal {ally_name} jadi tumbal pengganti nyawaku malam ini.", "clenching angry fists tightly rejecting sleek golden release key offered ahead", _CAMERA_SHOT_CYCLE[2]),
+            (f"Karena ingat catatan Part satu, sistem berhenti jika dua saksi menekan tuas bersamaan!", "spinning swiftly sideways grabbing secondary emergency handle beside steel console", _CAMERA_SHOT_CYCLE[3]),
+            (f"Melawan alarm darurat, {ally_name} nekat menerobos masuk menuju panel seberang.", "nodding fiercely across glowing table locking eyes with arriving loyal ally", _CAMERA_SHOT_CYCLE[4]),
+            (f"Demi menyelamatkan semuanya, mampukah kami membayar harga sebenarnya menutup {t_short} selamanya?", "exchanging tense steady breath poised hands hovering over twin switches", _CAMERA_SHOT_CYCLE[5]),
+            (f"Supaya kunci hancur total, kami menarik kedua tuas hingga aliran {kw_line} meledak terang!", "yanking both heavy levers downward squinting hard against crisp golden flare", _CAMERA_SHOT_CYCLE[6]),
+            (f"Kaca penanda retak dan seluruh catatan transaksi tiga tahun lalu akhirnya lenyap bersih!", "shielding eyes calmly watching glowing crimson ledger numbers dissolve like ash", _CAMERA_SHOT_CYCLE[7]),
+            (f"Saat fajar menyapa, {ally_name} selamat dan kembali mengingat namaku penuh haru.", "exhaling warm emotional relief hugging loyal friend gently under golden dawn light", _CAMERA_SHOT_CYCLE[8]),
+            (f"Semua teka-teki {t_short} kini tuntas terjawab agar tak ada lagi korban berikutnya.", "walking calmly out glass lobby tossing extinguished key tag smoothly into bin", _CAMERA_SHOT_CYCLE[9]),
+            (f"Kalau lu ditawari kekuatan seperti ini dengan risiko lupa orang terdekat, berani coba atau langsung buang? Besok jam sepuluh, pintu terbuka!", "turning smoothly toward sunlit horizon with knowing resolute half-smile", _CAMERA_SHOT_CYCLE[10]),
+        ]
+    return ep_title, obj, mys, anom, beats
+
+
+def build_mini_arc_compilation(parts: list, series_state: dict) -> dict:
+    """Bangun paket Kompilasi Long-Form dari 3 Part Mini-Arc (§10D)."""
+    raw_title = str((series_state or {}).get("title") or "Mini-Arc Misteri").split(":", 1)[0].strip()
+    niche = str((series_state or {}).get("niche") or "Misteri Fantasi").strip()
+    premise_hook = str((series_state or {}).get("premise_hook") or "").strip()
+
+    longform_title = f"{raw_title} — Cerita Lengkap"
+    p1 = parts[0] if len(parts) > 0 else {}
+    p2 = parts[1] if len(parts) > 1 else {}
+    p3 = parts[2] if len(parts) > 2 else {}
+
+    def _lead_from(p: dict) -> str:
+        cs = str(p.get("character_sheet") or "Tokoh utama").split(",")[0].strip()
+        return cs.split("(")[0].strip() or "tokoh utama"
+
+    lead = _lead_from(p1)
+    bridge_1_2 = (
+        f"Setelah nama {lead} tercatat sejak tiga tahun silam, bahaya baru {raw_title} langsung memburu tepat di depan pintu."
+    )
+    bridge_2_3 = (
+        "Begitu suara asing di balik interkom membuka identitas aslinya, malam itu hanya tersisa satu konfrontasi terakhir."
+    )
+
+    def _fmt_ts(sec: float) -> str:
+        t = max(0, int(round(sec)))
+        return f"{t // 60:02d}:{t % 60:02d}"
+
+    d1 = float(p1.get("total_duration") or sum(float(x.get("est_sec", 0) or 0) for x in (p1.get("pacing_map") or [])) or 65.0)
+    d2 = float(p2.get("total_duration") or sum(float(x.get("est_sec", 0) or 0) for x in (p2.get("pacing_map") or [])) or 65.0)
+    d3 = float(p3.get("total_duration") or sum(float(x.get("est_sec", 0) or 0) for x in (p3.get("pacing_map") or [])) or 65.0)
+    bridge_sec = 6.0
+
+    ch1_ts = "00:00"
+    ch2_ts = _fmt_ts(d1 + bridge_sec)
+    ch3_ts = _fmt_ts(d1 + bridge_sec + d2 + bridge_sec)
+    est_total = round(d1 + d2 + d3 + (2 * bridge_sec), 1)
+
+    chapters = [
+        {"time": ch1_ts, "label": f"Part 1 — {p1.get('episode_title') or 'Awal Kejanggalan'}"},
+        {"time": ch2_ts, "label": f"Part 2 — {p2.get('episode_title') or 'Eskalasi & Harga Naik'}"},
+        {"time": ch3_ts, "label": f"Part 3 — {p3.get('episode_title') or 'Konfrontasi & Jawaban Akhir'}"},
+    ]
+
+    p1_prem = str(p1.get("premise") or premise_hook or raw_title).strip().rstrip(".")
+    description = (
+        f"{p1_prem}. Saksikan kisah lengkap 3 babak '{raw_title}' dari insiden pertama hingga konfrontasi penentu tanpa potongan.\n"
+        f"{CHANNEL_DESCRIPTION_PROMISE}\n"
+        f"Playlist Mini-Arc ({niche}): [ISI LINK PLAYLIST MINI-ARC]"
+    )
+
+    # Thumbnail 16:9: konflik utama, teks <=4 kata, tidak mengulang judul
+    thumb_words = [w for w in extract_content_keywords(raw_title, max_keywords=2)]
+    overlay_text = "HARGA SATU KEBOHONGAN" if any(k in raw_title.lower() for k in ("bohong", "jujur")) else "ATURAN JAM SEPULUH"
+    if len(overlay_text.split()) > 4:
+        overlay_text = " ".join(overlay_text.split()[:4])
+
+    thumbnail_16_9 = {
+        "visual_concept": (
+            f"Horizontal 16:9 dramatic key art of {lead} split between glowing crimson anomaly of {raw_title} "
+            f"and shadowy ticking corridor, bold face emotion illuminated by stark 4:1 side key light."
+        ),
+        "overlay_text": overlay_text,
+        "anti_repeat_note": f"Teks thumbnail '{overlay_text}' ({len(overlay_text.split())} kata <= 4 kata) tidak mengulang kata judul '{raw_title}'.",
+    }
+
+    render_note = (
+        "Adegan dirender vertikal 9:16 seperti biasa untuk Shorts Part 1-3; kompilasi panjang (±3-4 menit) diuji apa adanya dulu "
+        "(mayoritas penonton mobile). Hanya render ulang 16:9 horizontal jika analitik kompilasi membuktikan retensi long-form tinggi."
+    )
+
+    return {
+        "arc_id": str((series_state or {}).get("series_id") or p1.get("series_id") or "mini_arc"),
+        "series_title": raw_title,
+        "niche": niche,
+        "longform_title": longform_title,
+        "bridges": [
+            {"from_part": 1, "to_part": 2, "est_sec": bridge_sec, "vo": bridge_1_2},
+            {"from_part": 2, "to_part": 3, "est_sec": bridge_sec, "vo": bridge_2_3},
+        ],
+        "chapters": chapters,
+        "description": description,
+        "thumbnail_16_9": thumbnail_16_9,
+        "render_note": render_note,
+        "estimated_total_sec": est_total,
+        "part_titles": [p.get("title", "") for p in parts],
+    }
+
+
 class ScriptwriterAgent:
     """Karyawan AI: Head Screenwriter (VO Natural Ramah TTS + Sinematografi Terukur 60-30-10 + Dual-Scope + Series)"""
 
@@ -2951,7 +3382,23 @@ class ScriptwriterAgent:
         is_fallback: bool = False,
         locked_cast: dict = None,
         char_profile: dict = None,
+        exp_ctx: dict = None,
     ) -> dict:
+        exp_c = dict(exp_ctx) if isinstance(exp_ctx, dict) else {"duration_variant": str(payload.get("duration_variant") or "A").upper()}
+        is_ser = bool(payload.get("is_series"))
+        s_fmt = str(payload.get("series_format") or "per_part")
+        p_num = int(payload.get("part_number", 1) or 1)
+        p_tot = int(payload.get("total_parts", 5) or 5)
+
+        _ensure_retention_vo_guards(
+            payload,
+            exp_ctx=exp_c,
+            is_series=is_ser,
+            series_format=s_fmt,
+            part_num=p_num,
+            total_parts=p_tot,
+        )
+
         synced = apply_planned_sync_timeline(payload, voice_override=voice_preset)
         ai_d = ai_res if isinstance(ai_res, dict) else {}
         resolved_prof = dict(char_profile) if isinstance(char_profile, dict) and char_profile else find_roster_character(lead_char or synced.get("character_sheet", ""))
@@ -2994,6 +3441,11 @@ class ScriptwriterAgent:
                 sc_sync = synced["scenes"][pm_idx]
                 ip_val = float(sc_sync.get("inter_pause_after", 0.0) or 0.0) if pm_idx < n_sync_sc - 1 else 0.0
                 pm_item["est_sec"] = round(float(sc_sync.get("duration_seconds", 0.0) or 0.0) + ip_val, 1)
+
+        eng_pkt, exp_meta = _build_engagement_and_metadata(synced, blueprint=blueprint, exp_ctx=exp_c, ai_res=ai_d)
+        synced["engagement_packet"] = eng_pkt
+        synced["experiment_metadata"] = exp_meta
+        synced["duration_variant"] = exp_meta["varian_durasi"]
         return synced
 
     def write_standalone_script(
@@ -3003,8 +3455,18 @@ class ScriptwriterAgent:
         allow_ai: bool = True,
         recent_fingerprints: list = None,
         recent_visual_fingerprints: list = None,
+        duration_variant: str = "",
+        experiment_ctx: dict = None,
     ) -> dict:
-        """Membuat 1 naskah standalone lengkap berdurasi 1:20 - 1:50 (Dual-Scope: POV 'Gue' atau Narator Orang Ketiga)."""
+        """Membuat 1 naskah standalone lengkap (Varian A 75-90s atau Varian B 50-65s; Dual-Scope POV/Narator)."""
+        exp_c = dict(experiment_ctx) if isinstance(experiment_ctx, dict) else {}
+        dur_var = str(duration_variant or exp_c.get("duration_variant") or "A").upper()
+        if dur_var not in ("A", "B"):
+            dur_var = "A"
+        exp_c["duration_variant"] = dur_var
+        dur_cfg = DURATION_VARIANTS[dur_var]
+        motif_hint = str(exp_c.get("motif_berulang") or RECURRING_MOTIFS[0])
+
         idea_id = idea["id"]
         title = idea["title"]
         niche = idea["niche"]
@@ -3056,18 +3518,19 @@ class ScriptwriterAgent:
             )
             if is_compact:
                 prompt = (
-                    f"Buat 1 naskah short movie 1:25-1:45 (tepat 12 adegan, total WAJIB 180-210 kata VO bersih, rata-rata 15-17 kata/adegan).\n"
+                    f"Buat 1 naskah short movie {dur_cfg['label']} (tepat {dur_cfg['scene_count']} adegan, total WAJIB {dur_cfg['target_words']} kata VO bersih).\n"
                     f"Judul & Premis: {title} ({niche}) — {premise}\n"
                     f"Tokoh: {rot_char['name']} (DILARANG Nadia/Raka/Bimo/{recent_char_names or '-'}).\n"
                     + (f"BLOKIR tema lama: {blocked_motifs}\n" if blocked_motifs else "")
                     + f"Aturan:\n"
                     f"1. {pov_rule} 100% Bahasa Indonesia alami (nol singkatan/typo/kata asing/klise gedung arsip/pusaran ungu).\n"
-                    "2. Kata kunci judul & premis wajib muncul di VO; tiap info jelas sumbernya; akhir tuntas + pertanyaan komen.\n"
-                    "3. Konotasi & Ekspresi VO: kata kerja spesifik + detail indra, variasi kalimat panjang-pendek, ~60% netral / ~40% emosi (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`).\n"
-                    "4. `pose` (4-7 kata) & `loc` (3-5 kata) WAJIB BAHASA INGGRIS murni khusus adegan itu.\n"
+                    f"2. Retensi & Re-Hook (§10C/10E): hook mustahil di adegan 1 (NO kata 'subscribe' di adegan 1-2), re-hook baru di sekitar adegan 2, 4, 6, 8, tanam 1 pertanyaan singkat di adegan tengah, sisipkan motif visual '{motif_hint}' sekilas.\n"
+                    "3. Ending 3 lapis: payoff tuntas + pertanyaan komen biner spesifik (bukan 'gimana menurut kalian') + janji besok jam sepuluh malam (loop ke awal).\n"
+                    "4. Konotasi & Ekspresi VO: kata kerja spesifik + detail indra, variasi kalimat panjang-pendek, ~60% netral / ~40% emosi (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`).\n"
+                    "5. `pose` (4-7 kata) & `loc` (3-5 kata) WAJIB BAHASA INGGRIS murni khusus adegan itu.\n"
                     "Kembalikan JSON super-padat (<1000 output tokens):\n"
                     "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"bp\":{\"want\":\"<=6 kata\",\"fear\":\"<=6 kata\",\"stakes\":\"<=6 kata\",\"obj\":\"<=8 kata\",\"mys\":\"<=8 kata\",\"sec\":\"<=8 kata\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},"
-                    "\"scenes\":[{\"id\":1,\"vo\":\"15-17 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\"}]}"
+                    "\"scenes\":[{\"id\":1,\"vo\":\"13-17 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\"}]}"
                 )
             else:
                 char_directive = (
@@ -3079,7 +3542,7 @@ class ScriptwriterAgent:
                     "- KUNCI satu blok `character_sheet` berbahasa Inggris persis format `[Nama], [umur], [rambut], [outfit+warna], [aksesoris], [ciri fisik]` dan tempelkan IDENTIK tanpa parafrase di setiap `visual_prompt` adegan.\n"
                 )
                 prompt = (
-                    f"Buat 1 NASKAH SHORT MOVIE berdurasi tepat 1:20 sampai 1:50 (11 sampai 13 adegan, masing-masing 12-18 kata) untuk YouTube Shorts / TikTok.\n"
+                    f"Buat 1 NASKAH SHORT MOVIE {dur_cfg['label']} (tepat {dur_cfg['scene_count']} adegan, total {dur_cfg['target_words']} kata) untuk YouTube Shorts / TikTok.\n"
                     f"Tema: {title} ({niche}) — {premise}\n"
                     f"{char_directive}"
                     f"Arketipe & Latar Spesifik: {archetype_pick} (pastikan konflik, bukti, rintangan, dan twist 100% lahir langsung dari mekanik '{premise}', JANGAN dibelokkan ke formula cerita lama!).\n"
@@ -3100,7 +3563,8 @@ class ScriptwriterAgent:
                     + "- Setiap informasi WAJIB jelas dari mana tokoh mengetahuinya (sumber info terlihat/terdengar, jangan tahu tiba-tiba).\n"
                     + "- Tokoh bernama harus punya fungsi nyata; kalau tidak berfungsi, hapus.\n"
                     + "- Hubungan penting dikenalkan paling lambat Adegan 4 — DILARANG memunculkan fakta/relasi kunci dadakan di akhir!\n"
-                    + "- Hook (Adegan 1) pendek, memancing tanya, TANPA membocorkan rahasia akhir.\n"
+                    + "- Hook (Adegan 1) pendek, memancing tanya, TANPA membocorkan rahasia akhir, TANPA CTA subscribe di 10 detik pertama.\n"
+                    + f"- ARSITEKTUR RETENSI (§10C/10E): Re-hook info/pertanyaan baru di ±5/±12/±20s lalu tiap ±15s (nol zona mati >10s); tanam 1 pertanyaan komentar di tengah cerita (±25-35s); sisipkan motif visual '{motif_hint}' di pembuka/penutup; ending loopable ke awal + payoff tuntas + pertanyaan biner spesifik + janji 'Besok jam sepuluh malam...'.\n"
                     + "- VO tidak mengulang detail yang sudah cukup ditunjukkan visual.\n"
                     + "- Emosi ditunjukkan lewat pilihan atau tindakan spesifik (bukan sekadar menyebut kata emosi).\n"
                     + "- Akhiri dengan bukti nyata, gambar bermakna, atau pertanyaan CTA yang lahir dari cerita.\n"
@@ -3141,6 +3605,9 @@ class ScriptwriterAgent:
                     is_series=False,
                     enforce_structural_fields=True,
                     recent_visual_fps=recent_visual_fingerprints,
+                    min_words=dur_cfg["min_words"],
+                    min_scenes=dur_cfg["min_scenes"],
+                    max_words=240 if dur_var == "A" else 175,
                 )
 
             ai_res = self.llm.call_json(
@@ -3154,7 +3621,7 @@ class ScriptwriterAgent:
                 task="scriptwriter",
                 validate_fn=_validate_fresh_script,
             )
-            if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
+            if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= dur_cfg["min_scenes"]:
                 mood_key = self._resolve_mood_preset(fb_env_pick, niche, str(ai_res.get("mood_preset", "")).strip())
                 char_sheet = str(ai_res.get("character_sheet") or rot_char["character_sheet"]).strip()
                 if len(char_sheet.split(",")) < 3:
@@ -3194,6 +3661,7 @@ class ScriptwriterAgent:
                         "scenes": scenes,
                         "is_series": False,
                         "source": "AI",
+                        "duration_variant": dur_var,
                         "recent_fingerprints": recent_fingerprints,
                         "recent_visual_fingerprints": recent_visual_fingerprints,
                     },
@@ -3205,6 +3673,7 @@ class ScriptwriterAgent:
                     ai_res=ai_res,
                     is_fallback=False,
                     char_profile=find_roster_character(char_sheet) or (rot_char if rot_char["name"].lower() in char_sheet.lower() else None),
+                    exp_ctx=exp_c,
                 )
 
         vault_entry = CURATED_STORY_VAULT.get(idea_id)
@@ -3212,8 +3681,9 @@ class ScriptwriterAgent:
             env_key = vault_entry.get("env_key", "school_aura")
             mood_key = self._resolve_mood_preset(env_key, niche)
             char_sheet = vault_entry["character_sheet"]
+            vault_raw_scenes = _trim_beats_for_variant_b(vault_entry["scenes"], target_n=10) if dur_var == "B" else vault_entry["scenes"]
             scenes = self._format_vault_scenes(
-                vault_entry["scenes"],
+                vault_raw_scenes,
                 char_sheet,
                 env_key,
                 style_desc,
@@ -3227,7 +3697,7 @@ class ScriptwriterAgent:
                 plot_progression=vault_entry.get("plot_progression"),
                 is_series=False,
             )
-            print(f"   ℹ️ Memakai naskah terkurasi (1:20-1:50, {story_format}): '{title}' ({len(scenes)} adegan)", flush=True)
+            print(f"   ℹ️ Memakai naskah terkurasi ({dur_cfg['label']}, {story_format}): '{title}' ({len(scenes)} adegan)", flush=True)
             return self._finalize_script_package(
                 {
                     "idea_id": idea_id,
@@ -3246,6 +3716,7 @@ class ScriptwriterAgent:
                     "scenes": scenes,
                     "is_series": False,
                     "source": "Vault",
+                    "duration_variant": dur_var,
                     "recent_fingerprints": recent_fingerprints,
                     "recent_visual_fingerprints": recent_visual_fingerprints,
                 },
@@ -3255,6 +3726,7 @@ class ScriptwriterAgent:
                 lead_char=char_sheet,
                 voice_preset=voice_preset,
                 is_fallback=False,
+                exp_ctx=exp_c,
             )
 
         # Fallback dinamis multi-arketipe 12 adegan menggunakan tokoh terotasi dari Roster (§3)
@@ -3283,6 +3755,8 @@ class ScriptwriterAgent:
             is_narrator,
             premise,
         )
+        if dur_var == "B":
+            beats = _trim_beats_for_variant_b(beats, target_n=10)
         scenes = self._format_vault_scenes(beats, char_sheet, env_key, style_desc)
         mood_key = self._resolve_mood_preset(env_key, niche)
         fb_premise = derive_premise_from_vo(scenes, title=title, fallback=premise)
@@ -3312,6 +3786,7 @@ class ScriptwriterAgent:
                 "scenes": scenes,
                 "is_series": False,
                 "source": "Fallback",
+                "duration_variant": dur_var,
                 "recent_fingerprints": recent_fingerprints,
                 "recent_visual_fingerprints": recent_visual_fingerprints,
             },
@@ -3322,6 +3797,7 @@ class ScriptwriterAgent:
             voice_preset=voice_preset,
             is_fallback=True,
             char_profile=fb_prof,
+            exp_ctx=exp_c,
         )
 
     def write_series_script(
@@ -3332,13 +3808,16 @@ class ScriptwriterAgent:
         recent_fingerprints: list = None,
         sent_titles: list = None,
         recent_visual_fingerprints: list = None,
+        experiment_ctx: dict = None,
     ) -> dict:
-        """Membuat 1 Naskah SERIAL berdurasi 1:20 - 1:50 dengan Open Loop, Cliffhanger, Tempo & VO 2 Arah."""
+        """Membuat 1 Naskah SERIAL (per_part / full_arc / mini_arc_3) lengkap dengan Open Loop, Cliffhanger, Tempo & VO 2 Arah."""
+        exp_c = dict(experiment_ctx) if isinstance(experiment_ctx, dict) else {}
         series_id = series_state.get("series_id", "aura_nol_kronik")
         title = series_state.get("title", "Serial AI Studio")
         niche = series_state.get("niche", "Serial Fantasi Misteri")
         part_num = int(series_state.get("current_part", 1))
-        total_parts = int(series_state.get("total_planned_parts", 5))
+        is_mini_arc = series_format == "mini_arc_3"
+        total_parts = 3 if is_mini_arc else int(series_state.get("total_planned_parts", 5))
         char_bible = series_state.get("character_bible", "")
         style_desc = series_state.get("visual_style", "3D Pixar-meets-anime cinematic lighting")
         summary = series_state.get("story_summary", "")
@@ -3372,12 +3851,37 @@ class ScriptwriterAgent:
 
         _next_part_word = {2: "dua", 3: "tiga", 4: "empat", 5: "lima", 6: "enam", 7: "tujuh", 8: "delapan"}.get(part_num + 1, str(part_num + 1))
 
+        ser_min_words = MINI_ARC_DURATION["min_words"] if is_mini_arc else 170
+        ser_max_words = 195 if is_mini_arc else 260
+        ser_min_scenes = MINI_ARC_DURATION["min_scenes"] if is_mini_arc else 10
+
         if allow_ai:
             is_compact = self.llm.uses_compact_json()
             if is_full_arc:
                 arc_instruction = (
                     f"Buat naskah SERIAL PANJANG UTUH berdurasi 1:30 - 1:50 (tepat 12-13 adegan, masing-masing 14-18 kata) untuk '{title}' dengan tujuan & klimaks akhir tuntas!"
                 )
+            elif is_mini_arc:
+                if part_num == 1:
+                    arc_instruction = (
+                        f"Buat MINI-ARC PART 1/3 durasi 55-75 detik (tepat 11 adegan, total WAJIB 140-170 kata VO bersih). "
+                        "WAJIB ramah penonton baru (hook mustahil + aturan main + taruhan personal, NO kata 'subscribe' di awal), "
+                        "payoff mini di tengah, lalu akhiri CLIFFHANGER PERTANYAAN SPESIFIK (bukan potong tengah adegan/bukan 'bersambung') + 'Part dua besok jam sepuluh'."
+                    )
+                elif part_num == 2:
+                    arc_instruction = (
+                        f"Buat MINI-ARC PART 2/3 durasi 55-75 detik (tepat 11 adegan, total WAJIB 140-170 kata VO bersih).\n"
+                        f"Ringkasan Part 1: {summary}\nCliffhanger Part 1: {last_cliff}\n"
+                        "Adegan 1 WAJIB recap maks 1 kalimat menyatu dengan hook ('Kemarin gue ..., sekarang ...'; DILARANG pakai 'di episode sebelumnya' / 'Melanjutkan detik tadi'), "
+                        "eskalasi harga naik + pihak lain ikut campur + aturan punya pengecualian, dan akhiri titik terendah/pembalikan fakta + CLIFFHANGER PERTANYAAN SPESIFIK + 'Part tiga besok jam sepuluh'."
+                    )
+                else:
+                    arc_instruction = (
+                        f"Buat MINI-ARC PART 3/3 (TAMAT) durasi 55-75 detik (tepat 11 adegan, total WAJIB 140-170 kata VO bersih).\n"
+                        f"Ringkasan Part 1-2: {summary}\nCliffhanger Part 2: {last_cliff}\nOpen loops yang WAJIB dijawab tuntas: {open_loops}\n"
+                        "Adegan 1 recap maks 1 kalimat menyatu hook ('Kemarin ..., malam ini ...'), konfrontasi klimaks + jawab tuntas SEMUA pertanyaan Part 1-2, "
+                        "tutup ending 3 lapis: payoff -> pertanyaan komentar spesifik -> janji besok jam sepuluh malam."
+                    )
             else:
                 continuity = (
                     f"Ini PART {part_num}/{total_parts}.\nRingkasan Part lalu:\n{summary}\n"
@@ -3457,6 +3961,10 @@ class ScriptwriterAgent:
                     series_id=series_id,
                     enforce_structural_fields=True,
                     recent_visual_fps=recent_visual_fingerprints,
+                    min_words=ser_min_words,
+                    min_scenes=ser_min_scenes,
+                    max_words=ser_max_words,
+                    series_format=series_format,
                 )
 
             ai_res = self.llm.call_json(
@@ -3469,17 +3977,26 @@ class ScriptwriterAgent:
                 task="scriptwriter",
                 validate_fn=_validate_series_ai,
             )
-            if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= 10:
+            if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= ser_min_scenes:
                 mood_key = self._resolve_mood_preset("school_aura", niche, str(ai_res.get("mood_preset", "")).strip())
-                ep_title = str(ai_res.get("episode_title") or f"Part {part_num}").strip()
+                ep_title = str(ai_res.get("episode_title") or ("Awal Kejanggalan" if is_mini_arc and part_num == 1 else f"Part {part_num}")).strip()
                 if ep_title.lower().startswith(title.lower() + ":"):
-                    ep_title = ep_title[len(title) + 1 :].strip() or f"Part {part_num}"
+                    ep_title = ep_title[len(title) + 1 :].strip() or "Awal Kejanggalan"
+                if is_mini_arc and part_num == 1:
+                    ep_title = re.sub(r"\bpart\s*1\b", "", ep_title, flags=re.IGNORECASE).strip(" :-") or "Awal Kejanggalan"
                 raw_lead_ai = char_bible.split(";")[0].strip() or "protagonist"
                 lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_ai, flags=re.IGNORECASE).strip()
                 scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, lead_char, "school_aura", style_desc, mood_key=mood_key)
-                if (not is_climax_part) and scenes and not re.search(r"\blanjut\s+(?:ke\s+)?part\b", scenes[-1].get("voiceover", "").lower()):
+                if (not is_climax_part) and (not is_mini_arc) and scenes and not re.search(r"\blanjut\s+(?:ke\s+)?part\b", scenes[-1].get("voiceover", "").lower()):
                     scenes[-1]["voiceover"] = scenes[-1]["voiceover"].rstrip() + f" Lanjut Part {_next_part_word}?"
-                full_title = f"{title} — {ep_title}" if is_full_arc else f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
+                if is_full_arc:
+                    full_title = f"{title} — {ep_title}"
+                elif is_mini_arc and part_num == 1:
+                    full_title = f"{title}: {ep_title}"
+                elif is_mini_arc:
+                    full_title = f"[MINI-ARC Part {part_num}/3] {title}: {ep_title}"
+                else:
+                    full_title = f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
                 final_premise = derive_premise_from_vo(scenes, title=title, fallback=str(ai_res.get("premise") or ep_title))
                 ai_anomaly = "" if is_climax_part else str(ai_bp.get("lingering_anomaly") or ai_res.get("lingering_anomaly") or ai_res.get("open_loop") or "").strip()
                 blueprint = _build_story_blueprint(
@@ -3536,12 +4053,13 @@ class ScriptwriterAgent:
                     ai_res=ai_res,
                     is_fallback=False,
                     locked_cast=locked_cast,
+                    exp_ctx=exp_c,
                 )
 
         raw_lead_seg = char_bible.split(";")[0].strip() if char_bible else "protagonist"
         lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_seg, flags=re.IGNORECASE).strip()
         arc_data = SERIES_VAULT.get(series_id, {}).get(part_num)
-        if arc_data and not is_full_arc:
+        if arc_data and not is_full_arc and not is_mini_arc:
             env_key = arc_data.get("env_key", "school_aura")
             mood_key = self._resolve_mood_preset(env_key, niche)
             ep_title = arc_data["episode_title"]
@@ -3618,48 +4136,62 @@ class ScriptwriterAgent:
         kws_fb = extract_content_keywords(f"{title} {premise_hook}", max_keywords=4)
         kw_phrase = " dan ".join(kws_fb[:2]) if kws_fb else t_base.lower()
 
-        if part_num == 1 or is_full_arc:
-            fb_obj, fb_mys, fb_anomaly, beats = _build_series_part1_setup_beats(
+        if is_mini_arc:
+            ep_title, fb_obj, fb_mys, fb_anomaly, beats = _build_mini_arc_fallback_beats(
                 title=title,
+                part_num=part_num,
                 char_bible=char_bible,
-                niche=niche,
                 series_state=series_state,
-                next_part_word=_next_part_word,
+                last_cliff=last_cliff,
             )
-            if is_full_arc:
-                fb_anomaly = ""
-                beats[-1] = (
-                    f"Semua bukti di balik {t_base} akhirnya terbongkar tuntas sehingga seluruh korban selamat di fajar pagi! Menurut kalian pengorbanan ini sepadan?",
-                    "gazing peacefully over sunlit city horizon with firm relieved smile",
-                    _CAMERA_SHOT_CYCLE[11],
-                )
+            full_title = (
+                f"{title}: {ep_title}"
+                if part_num == 1
+                else f"[MINI-ARC Part {part_num}/3] {title}: {ep_title}"
+            )
         else:
-            cliff_hook = (last_cliff or f"anomali mendadak muncul di {t_base}")[:55].rstrip(".!?")
-            fb_obj = f"Menelusuri petunjuk nyata di balik {t_base} sebelum ancaman baru mengunci jalur keluar."
-            fb_mys = f"Apa hubungan langsung tokoh utama dengan misteri {kw_phrase} di balik {t_base}?"
-            if is_climax_part:
-                closing_beat = (f"Semua bukti di balik {t_base} akhirnya terbongkar tuntas sehingga seluruh korban selamat di fajar pagi! Menurut kalian pengorbanan ini sepadan?", "gazing peacefully over sunlit city horizon with firm relieved smile", _CAMERA_SHOT_CYCLE[11])
-                fb_anomaly = ""
+            if part_num == 1 or is_full_arc:
+                fb_obj, fb_mys, fb_anomaly, beats = _build_series_part1_setup_beats(
+                    title=title,
+                    char_bible=char_bible,
+                    niche=niche,
+                    series_state=series_state,
+                    next_part_word=_next_part_word,
+                )
+                if is_full_arc:
+                    fb_anomaly = ""
+                    beats[-1] = (
+                        f"Semua bukti di balik {t_base} akhirnya terbongkar tuntas sehingga seluruh korban selamat di fajar pagi! Menurut kalian pengorbanan ini sepadan?",
+                        "gazing peacefully over sunlit city horizon with firm relieved smile",
+                        _CAMERA_SHOT_CYCLE[11],
+                    )
             else:
-                closing_beat = (f"Di pojok layar catatan {t_base} itu justru tertulis namaku bertanggal sepuluh tahun lalu—siapa sebenarnya yang merancang semua ini?! Lanjut Part {_next_part_word}?", "widening terrified eyes bathed only by intense crimson log reflection before blackout", _CAMERA_SHOT_CYCLE[11])
-                fb_anomaly = f"Pada catatan pengirim misteri {t_base}, tercantum nama tokoh utama bertanggal sepuluh tahun sebelum hari ini."
-            beats = [
-                (f"Melanjutkan detik tadi saat {cliff_hook}... misi kami malam ini menyelidiki pusat keanehan {t_base} sebelum segalanya ditutup!", "stumbling backward in tense three-quarter stance eyes darting wide amid swirling mist", _CAMERA_SHOT_CYCLE[0]),
-                (f"Napas gue memburu karena sadar kejadian {kw_phrase} terus memburu jejak langkah kami sepanjang lorong gelap!", "gripping sleeve nervously while peeking slowly past scarred steel wall corner", _CAMERA_SHOT_CYCLE[1]),
-                ("Di sebelah gue, rekan seperjuangan menunjuk pintu servis bawah supaya kami bisa memotong arah menuju ruang kendali.", "leaning head sideways absorbing urgent secret whisper beneath flickering neon tube light", _CAMERA_SHOT_CYCLE[2]),
-                (f"Tapi saat menyelinap menuju jalur inti {t_base}, sensor merah mendadak menyala mengunci seluruh akses keluar!", "ducking swiftly below glowing crimson security display clutching torn cloth bag tightly", _CAMERA_SHOT_CYCLE[3]),
-                ("Supaya nggak terkepung tanpa arah, kami berlari menembus hujan deras menuju pos kontrol sebelum sirene membangunkan penjaga!", "leaning aggressively forward sprinting hard through glistening rain puddles across courtyard", _CAMERA_SHOT_CYCLE[4]),
-                ("Di belokan tangga besi, bayangan pengejar memotong jalur sehingga kami terpaksa melompati pagar pembatas yang licin!", "glancing urgently down steep stairwell checking slippery iron steps below", _CAMERA_SHOT_CYCLE[5]),
-                (f"Begitu masuk pos pantau gelap, gue memindai rekaman kasus {kw_phrase} dan melihat sendiri siapa penggeraknya!", "pulling flickering terminal chair closer peering intensely under dim blue screen glow", _CAMERA_SHOT_CYCLE[6]),
-                ("Ternyata orang terdekat yang paling gue percaya diam-diam menandatangani izin eksperimen terlarang bersama pemimpin proyek!", "dropping secret dossier clumsily over concrete table frozen in absolute disbelief", _CAMERA_SHOT_CYCLE[7]),
-                ("Belum sempat memproses pengkhianatan itu, suara sepatu berat berhenti tepat mengurung satu-satunya pintu keluar!", "planting boots steadily crouched behind heavy desk raising glowing cyan defensive shard", _CAMERA_SHOT_CYCLE[8]),
-                ("Gagang pintu besi berderit diputar paksa dari luar sementara tenaga kami nyaris habis menahan panel pengunci darurat.", "sweeping alert gaze across dark doorway clutching weapon in tightly clenched knuckles", _CAMERA_SHOT_CYCLE[9]),
-                ("Begitu pintu terbuka paksa, komandan bertopeng melangkah masuk saat bukti layar utama menyala menyapu wajah kami!", "flinching back half-step squinting bravely against intense blinding crimson doorway flare", _CAMERA_SHOT_CYCLE[10]),
-                closing_beat,
-            ]
+                cliff_hook = (last_cliff or f"anomali mendadak muncul di {t_base}")[:55].rstrip(".!?")
+                fb_obj = f"Menelusuri petunjuk nyata di balik {t_base} sebelum ancaman baru mengunci jalur keluar."
+                fb_mys = f"Apa hubungan langsung tokoh utama dengan misteri {kw_phrase} di balik {t_base}?"
+                if is_climax_part:
+                    closing_beat = (f"Semua bukti di balik {t_base} akhirnya terbongkar tuntas sehingga seluruh korban selamat di fajar pagi! Menurut kalian pengorbanan ini sepadan?", "gazing peacefully over sunlit city horizon with firm relieved smile", _CAMERA_SHOT_CYCLE[11])
+                    fb_anomaly = ""
+                else:
+                    closing_beat = (f"Di pojok layar catatan {t_base} itu justru tertulis namaku bertanggal sepuluh tahun lalu—siapa sebenarnya yang merancang semua ini?! Lanjut Part {_next_part_word}?", "widening terrified eyes bathed only by intense crimson log reflection before blackout", _CAMERA_SHOT_CYCLE[11])
+                    fb_anomaly = f"Pada catatan pengirim misteri {t_base}, tercantum nama tokoh utama bertanggal sepuluh tahun sebelum hari ini."
+                beats = [
+                    (f"Melanjutkan detik tadi saat {cliff_hook}... misi kami malam ini menyelidiki pusat keanehan {t_base} sebelum segalanya ditutup!", "stumbling backward in tense three-quarter stance eyes darting wide amid swirling mist", _CAMERA_SHOT_CYCLE[0]),
+                    (f"Napas gue memburu karena sadar kejadian {kw_phrase} terus memburu jejak langkah kami sepanjang lorong gelap!", "gripping sleeve nervously while peeking slowly past scarred steel wall corner", _CAMERA_SHOT_CYCLE[1]),
+                    ("Di sebelah gue, rekan seperjuangan menunjuk pintu servis bawah supaya kami bisa memotong arah menuju ruang kendali.", "leaning head sideways absorbing urgent secret whisper beneath flickering neon tube light", _CAMERA_SHOT_CYCLE[2]),
+                    (f"Tapi saat menyelinap menuju jalur inti {t_base}, sensor merah mendadak menyala mengunci seluruh akses keluar!", "ducking swiftly below glowing crimson security display clutching torn cloth bag tightly", _CAMERA_SHOT_CYCLE[3]),
+                    ("Supaya nggak terkepung tanpa arah, kami berlari menembus hujan deras menuju pos kontrol sebelum sirene membangunkan penjaga!", "leaning aggressively forward sprinting hard through glistening rain puddles across courtyard", _CAMERA_SHOT_CYCLE[4]),
+                    ("Di belokan tangga besi, bayangan pengejar memotong jalur sehingga kami terpaksa melompati pagar pembatas yang licin!", "glancing urgently down steep stairwell checking slippery iron steps below", _CAMERA_SHOT_CYCLE[5]),
+                    (f"Begitu masuk pos pantau gelap, gue memindai rekaman kasus {kw_phrase} dan melihat sendiri siapa penggeraknya!", "pulling flickering terminal chair closer peering intensely under dim blue screen glow", _CAMERA_SHOT_CYCLE[6]),
+                    ("Ternyata orang terdekat yang paling gue percaya diam-diam menandatangani izin eksperimen terlarang bersama pemimpin proyek!", "dropping secret dossier clumsily over concrete table frozen in absolute disbelief", _CAMERA_SHOT_CYCLE[7]),
+                    ("Belum sempat memproses pengkhianatan itu, suara sepatu berat berhenti tepat mengurung satu-satunya pintu keluar!", "planting boots steadily crouched behind heavy desk raising glowing cyan defensive shard", _CAMERA_SHOT_CYCLE[8]),
+                    ("Gagang pintu besi berderit diputar paksa dari luar sementara tenaga kami nyaris habis menahan panel pengunci darurat.", "sweeping alert gaze across dark doorway clutching weapon in tightly clenched knuckles", _CAMERA_SHOT_CYCLE[9]),
+                    ("Begitu pintu terbuka paksa, komandan bertopeng melangkah masuk saat bukti layar utama menyala menyapu wajah kami!", "flinching back half-step squinting bravely against intense blinding crimson doorway flare", _CAMERA_SHOT_CYCLE[10]),
+                    closing_beat,
+                ]
+            full_title = f"{title} — Full Story" if is_full_arc else f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
 
         scenes = self._format_vault_scenes(beats, lead_char, "bedroom_thriller", style_desc)
-        full_title = f"{title} — Full Story" if is_full_arc else f"[SERIES Part {part_num}/{total_parts}] {title}: {ep_title}"
         series_prem = derive_premise_from_vo(scenes, title=title, fallback=f"Kisah {t_base} seputar {kw_phrase}.")
         blueprint = _build_story_blueprint(
             scenes,
@@ -3710,4 +4242,66 @@ class ScriptwriterAgent:
             voice_preset=s_voice,
             is_fallback=True,
             locked_cast=locked_cast,
+            exp_ctx=exp_c,
         )
+
+    def write_mini_arc_package(
+        self,
+        series_state: dict,
+        allow_ai: bool = True,
+        recent_fingerprints: list = None,
+        sent_titles: list = None,
+        recent_visual_fingerprints: list = None,
+        experiment_ctx: dict = None,
+    ) -> tuple:
+        """Bangun paket Mini-Arc 3 Part tuntas + Kompilasi Long-Form (§10D)."""
+        sim_state = dict(series_state or {})
+        sim_state["total_planned_parts"] = 3
+        parts = []
+        running_fps = list(recent_fingerprints or [])
+        running_vis_fps = list(recent_visual_fingerprints or [])
+        base_ctx = dict(experiment_ctx or {})
+
+        for p_idx in (1, 2, 3):
+            sim_state["current_part"] = p_idx
+            p_ctx = dict(base_ctx)
+            p_ctx["promise_index"] = int(base_ctx.get("promise_index", 0) or 0) + (p_idx - 1)
+            part_script = self.write_series_script(
+                sim_state,
+                series_format="mini_arc_3",
+                allow_ai=allow_ai,
+                recent_fingerprints=running_fps,
+                sent_titles=sent_titles,
+                recent_visual_fingerprints=running_vis_fps,
+                experiment_ctx=p_ctx,
+            )
+            parts.append(part_script)
+
+            # Update continuity state & locked voice cast untuk Part berikutnya
+            part_sum = part_script.get("part_summary") or part_script.get("premise", "")
+            cliff = part_script.get("cliffhanger", "")
+            open_loop = part_script.get("open_loop", "")
+            prev_sum = sim_state.get("story_summary", "").strip()
+            entry = f"[Part {p_idx} - {part_script.get('episode_title', '')}]: {part_sum}"
+            sim_state["story_summary"] = f"{prev_sum}\n{entry}".strip() if prev_sum else entry
+            sim_state["last_cliffhanger"] = cliff
+            if open_loop:
+                loops = list(sim_state.get("open_loops", []))
+                if open_loop not in loops:
+                    loops.append(open_loop)
+                sim_state["open_loops"] = loops[-5:]
+
+            vo_txt = " ".join(str(s.get("voiceover", "")) for s in (part_script.get("scenes") or []))
+            if vo_txt.strip():
+                running_fps.append({
+                    "title": part_script.get("title", ""),
+                    "idea_id": part_script.get("idea_id", ""),
+                    "series_id": part_script.get("series_id", ""),
+                    "is_series": True,
+                    "fingerprint": extract_story_fingerprint(vo_txt, pacing_map=part_script.get("pacing_map")),
+                })
+
+        compilation = build_mini_arc_compilation(parts, series_state)
+        for pt in parts:
+            pt["mini_arc_compilation"] = compilation
+        return parts, compilation
