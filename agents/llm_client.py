@@ -36,12 +36,24 @@ def log_validator_rejection(task: str, title: str, reasons: list, attempt: int =
 # Daftar model prioritas tetap (tanpa pemilihan acak)
 GEMINI_PRIORITY_MODELS = (
     "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
+    "gemini-3.1-flash-lite",
+)
+
+# Provider utama: Groq free tier (1.000 req/hari, 200K token/hari per model, reset harian)
+GROQ_PRIORITY_MODELS = (
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-20b",
+)
+
+# Cadangan terakhir sebelum template: OpenRouter model gratis (50 req/hari, reset 00:00 UTC)
+OPENROUTER_PRIORITY_MODELS = (
+    "openrouter/free",
 )
 
 # Model Pollinations yang dikunci berurutan (tier gratis anonim memakai openai-fast / GPT-OSS 20B)
 POLLINATIONS_PRIORITY_MODELS = (
-    "openai-fast",
+    "openai",
 )
 
 # Token bahasa asing yang kerap bocor saat model kecil menghasilkan bahasa Indonesia
@@ -245,7 +257,7 @@ class LLMClient:
 
     def uses_compact_json(self) -> bool:
         """Saat memakai Pollinations gratis (GEMINI_API_KEY kosong), batasi JSON output <1500 token."""
-        return not bool(os.getenv("GEMINI_API_KEY", "").strip())
+        return not any(os.getenv(k, "").strip() for k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"))
 
     def get_sampling_params(self, task: str = "scriptwriter", temperature: float = None, top_p: float = None) -> tuple:
         if task == "script_qa":
@@ -275,33 +287,80 @@ class LLMClient:
         return None
 
     def _call_gemini_once(self, prompt: str, system_role: str, temperature: float, top_p: float, gemini_key: str):
-        for model_name in GEMINI_PRIORITY_MODELS:
-            try:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
-                payload = {
-                    "systemInstruction": {"parts": [{"text": system_role}]},
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {
-                        "responseMimeType": "application/json",
+        for retry_round, backoff in enumerate((0, 20, 45)):
+            if backoff:
+                print(f"   ⏳ Gemini 503/429, regenerasi ulang setelah jeda {backoff}s (ronde {retry_round + 1}/3)...", flush=True)
+                time.sleep(backoff)
+            for model_name in GEMINI_PRIORITY_MODELS:
+                try:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
+                    payload = {
+                        "systemInstruction": {"parts": [{"text": system_role}]},
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {
+                            "responseMimeType": "application/json",
+                            "temperature": temperature,
+                            "topP": top_p,
+                        },
+                    }
+                    res = requests.post(url, json=payload, timeout=60)
+                    if res.status_code == 200:
+                        text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+                        parsed = self.extract_json(text)
+                        if parsed:
+                            return parsed
+                    elif res.status_code in (429, 503):
+                        print(f"   ⏳ Gemini '{model_name}' status {res.status_code} (high demand/rate-limit), lanjut...", flush=True)
+                        continue
+                    else:
+                        print(f"   ⚠️ Gemini '{model_name}' status {res.status_code}: {res.text[:140]}", flush=True)
+                        continue
+                except Exception as e:
+                    print(f"   ⚠️ Gemini '{model_name}' dilewati: {e}", flush=True)
+        return None
+
+    def _call_openai_compat_once(self, base_url, api_key, models, label, prompt, system_role, temperature, top_p):
+        """Provider OpenAI-compatible (Groq/OpenRouter) dengan regenerasi retry 429/503."""
+        if not api_key:
+            return None
+        for retry_round, backoff in enumerate((0, 15, 40)):
+            if backoff:
+                print(f"   ⏳ {label} 429/503, regenerasi ulang setelah jeda {backoff}s (ronde {retry_round + 1}/3)...", flush=True)
+                time.sleep(backoff)
+            for model_name in models:
+                try:
+                    payload = {
+                        "model": model_name,
+                        "messages": [
+                            {"role": "system", "content": system_role},
+                            {"role": "user", "content": prompt},
+                        ],
                         "temperature": temperature,
-                        "topP": top_p,
-                    },
-                }
-                res = requests.post(url, json=payload, timeout=50)
-                if res.status_code == 200:
-                    text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
-                    parsed = self.extract_json(text)
-                    if parsed:
-                        return parsed
-                elif res.status_code == 429:
-                    print(f"   ⏳ Gemini '{model_name}' rate-limit (429), lanjut model berikutnya...", flush=True)
-                    time.sleep(3)
-                    continue
-                else:
-                    print(f"   ⚠️ Gemini '{model_name}' status {res.status_code}: {res.text[:140]}", flush=True)
-                    continue
-            except Exception as e:
-                print(f"   ⚠️ Gemini '{model_name}' dilewati: {e}", flush=True)
+                        "top_p": top_p,
+                        "response_format": {"type": "json_object"},
+                    }
+                    res = requests.post(
+                        base_url,
+                        json=payload,
+                        headers={"Authorization": f"Bearer {api_key}"},
+                        timeout=90,
+                    )
+                    if res.status_code == 200:
+                        text = res.json()["choices"][0]["message"]["content"]
+                        parsed = self.extract_json(text)
+                        if parsed:
+                            print(f"   ✅ {label} '{model_name}' berhasil generate.", flush=True)
+                            return parsed
+                        print(f"   ⚠️ {label} '{model_name}' JSON tidak valid, regenerasi model berikutnya...", flush=True)
+                        continue
+                    elif res.status_code in (429, 503):
+                        print(f"   ⏳ {label} '{model_name}' status {res.status_code}, lanjut...", flush=True)
+                        continue
+                    else:
+                        print(f"   ⚠️ {label} '{model_name}' status {res.status_code}: {res.text[:140]}", flush=True)
+                        continue
+                except Exception as e:
+                    print(f"   ⚠️ {label} '{model_name}' dilewati: {e}", flush=True)
         return None
 
     def _call_pollinations_once(self, prompt: str, system_role: str, temperature: float, top_p: float):
@@ -387,8 +446,22 @@ class LLMClient:
         max_attempts = 1 + MAX_LLM_SANITIZER_RETRIES
         for attempt in range(1, max_attempts + 1):
             parsed = None
-            if gemini_key:
+            # Chain: Groq (utama, limit terlebar) -> Gemini -> OpenRouter -> Pollinations -> template darurat
+            parsed = self._call_openai_compat_once(
+                "https://api.groq.com/openai/v1/chat/completions",
+                os.getenv("GROQ_API_KEY", "").strip(),
+                GROQ_PRIORITY_MODELS, "Groq",
+                active_prompt, system_role, eff_temp, eff_top_p,
+            )
+            if not parsed and gemini_key:
                 parsed = self._call_gemini_once(active_prompt, system_role, eff_temp, eff_top_p, gemini_key)
+            if not parsed:
+                parsed = self._call_openai_compat_once(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    os.getenv("OPENROUTER_API_KEY", "").strip(),
+                    OPENROUTER_PRIORITY_MODELS, "OpenRouter",
+                    active_prompt, system_role, eff_temp, eff_top_p,
+                )
             if not parsed:
                 parsed = self._call_pollinations_once(active_prompt, system_role, eff_temp, eff_top_p)
 
