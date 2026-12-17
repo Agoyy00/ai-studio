@@ -104,7 +104,7 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Sinyal Radio dari Stasiun Selatan Episode 80",
+      "series_title": "Gue Jadi Penjaga Lelang Tengah Malam",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
@@ -224,11 +224,11 @@
       "name": "Rania",
       "first_name": "Rania",
       "series_id": "",
-      "series_title": "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
+      "series_title": "Rekaman Kaset dari Stasiun Selatan Episode 85",
       "role": "26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-14"
+      "last_used": "2026-12-18"
     },
     "dani": {
       "name": "Dani",
@@ -389,6 +389,36 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-18"
+    },
+    "zaki": {
+      "name": "Zaki",
+      "first_name": "Zaki",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Fosil Matahari: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
+    },
+    "miko": {
+      "name": "Miko",
+      "first_name": "Miko",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Fosil Matahari: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "22, cybernetic arm, teal hoodie, expert in ancient solar tech",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
+    },
+    "vonda": {
+      "name": "Vonda",
+      "first_name": "Vonda",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Fosil Matahari: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "35, sleek platinum hair, sharp metallic trench coat, leader of the Eternal Eclipse Syndicate).",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
     }
   },
   "series_casts": {
@@ -428,6 +458,13 @@
       }
     },
     "season_9_kurir_paket_nyasar_yang_anta": {
+      "narator": {
+        "gender": "male",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_10_kurir_paket_fosil_matahari": {
       "narator": {
         "gender": "male",
         "age": "young",

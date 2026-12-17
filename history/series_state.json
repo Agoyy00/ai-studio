@@ -1,11 +1,11 @@
 {
-  "catalog_index": 9,
-  "series_id": "season_10_kurir_paket_fosil_matahari",
-  "title": "Kurir Paket Fosil Matahari",
-  "niche": "Serial Animasi Misteri Sci-Fi Pendek",
+  "catalog_index": 10,
+  "series_id": "season_11_kunci_dimensi_di_balik_layar",
+  "title": "Kunci Dimensi di Balik Layar",
+  "niche": "Serial misteri sci-fi thriller pendek",
   "default_voice": "male_energetic",
-  "visual_style": "Cyberpunk noir with neon bioluminescence, high contrast vertical framing for vertical feeds, dynamic fast cuts.",
-  "character_bible": "Hero: Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker); Ally: Miko (22, cybernetic arm, teal hoodie, expert in ancient solar tech); Villain: Vonda (35, sleek platinum hair, sharp metallic trench coat, leader of the Eternal Eclipse Syndicate).",
+  "visual_style": "Low-poly cyber-noir aesthetic with neon accents, dynamic split-screen framing, and fluid motion blur for quick cuts suitable for Shorts.",
+  "character_bible": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal; Selia (24, tall, silver hair, futuristic visor, sleek silver bodysuit) - Mysterious guide from the parallel dimension, possesses cryptic knowledge; Korg (35, bulky, scarred face, armored exosuit) - Antagonist, a rogue dimension-hopping mercenary seeking to weaponize the portal.",
   "total_planned_parts": 6,
   "current_part": 1,
   "story_summary": "",
@@ -20,7 +20,8 @@
     "season_6_aturan_aneh_kapal_pesiar_dek",
     "season_7_museum_patung_lilin_yang_ber",
     "season_8_sinyal_radio_dari_tahun_semb",
-    "season_9_kurir_paket_nyasar_yang_anta"
+    "season_9_kurir_paket_nyasar_yang_anta",
+    "season_10_kurir_paket_fosil_matahari"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
@@ -31,6 +32,7 @@
     "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh",
     "Museum Patung Lilin yang Bergerak Tiap Tengah Malam",
     "Sinyal Radio dari Tahun Sembilan Puluh Delapan",
-    "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan"
+    "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan",
+    "Kurir Paket Fosil Matahari"
   ]
 }

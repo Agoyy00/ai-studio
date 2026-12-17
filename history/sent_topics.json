@@ -82,7 +82,12 @@
     "proc_narrator_third_dyn_80",
     "season_9_kurir_paket_nyasar_yang_anta_part_1",
     "season_9_kurir_paket_nyasar_yang_anta_part_2",
-    "season_9_kurir_paket_nyasar_yang_anta_part_3"
+    "season_9_kurir_paket_nyasar_yang_anta_part_3",
+    "ai_pov_first_gue_jadi_penjaga_lelang_te",
+    "proc_narrator_third_dyn_85",
+    "season_10_kurir_paket_fosil_matahari_part_1",
+    "season_10_kurir_paket_fosil_matahari_part_2",
+    "season_10_kurir_paket_fosil_matahari_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -148,7 +153,9 @@
     "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
     "Siaran Bajakan dari Rongga Beton Kosong",
     "Kamar Kosan Pintu Ketiga Belas",
-    "Sinyal Radio dari Stasiun Selatan Episode 80"
+    "Sinyal Radio dari Stasiun Selatan Episode 80",
+    "Gue Jadi Penjaga Lelang Tengah Malam",
+    "Rekaman Kaset dari Stasiun Selatan Episode 85"
   ],
   "fingerprints": [
     {
@@ -830,6 +837,81 @@
       "title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
       "idea_id": "season_9_kurir_paket_nyasar_yang_anta_part_3",
       "series_id": "season_9_kurir_paket_nyasar_yang_anta",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "paket_usia",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "76e005b1f9"
+      }
+    },
+    {
+      "title": "Gue Jadi Penjaga Lelang Tengah Malam",
+      "idea_id": "ai_pov_first_gue_jadi_penjaga_lelang_te",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "71980e1fba"
+      }
+    },
+    {
+      "title": "Rekaman Kaset dari Stasiun Selatan Episode 85",
+      "idea_id": "proc_narrator_third_dyn_85",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "stasiun",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "resolusi",
+        "climax_location": "stasiun_rel",
+        "beat_signature": "6923f299dc"
+      }
+    },
+    {
+      "title": "Kurir Paket Fosil Matahari: Awal Aturan Mustahil & Harga Pertama",
+      "idea_id": "season_10_kurir_paket_fosil_matahari_part_1",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "paket_usia",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "45d5b81d11"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Kurir Paket Fosil Matahari: Harga Naik & Pembalikan Fakta",
+      "idea_id": "season_10_kurir_paket_fosil_matahari_part_2",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "arsip",
+        "trigger": "paket_usia",
+        "key_figure": "bos",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "ruang_arsip",
+        "beat_signature": "ea8c7c7675"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Kurir Paket Fosil Matahari: Konfrontasi Terakhir & Harga Sebenarnya",
+      "idea_id": "season_10_kurir_paket_fosil_matahari_part_3",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
       "is_series": true,
       "date": "2026-12-18",
       "fingerprint": {
@@ -1578,11 +1660,91 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Gue Jadi Penjaga Lelang Tengah Malam",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "alya",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "Rekaman Kaset dari Stasiun Selatan Episode 85",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Rania, 26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
+      "visual_fingerprint": {
+        "name": "fajar",
+        "age_group": "remaja",
+        "hair": "rambut cepak rapi hitam",
+        "outfit": "hoodie hijau army",
+        "accessory": "jam tangan digital besar",
+        "physique": "tegak kaku, wajah serius",
+        "personality_voice": "male|disiplin, kaku, gampang gugup kalau rencana berantakan|cowok remaja, agak tegang"
+      }
+    },
+    {
+      "title": "Kurir Paket Fosil Matahari: Awal Aturan Mustahil & Harga Pertama",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker)",
+      "visual_fingerprint": {
+        "name": "zaki (24",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Kurir Paket Fosil Matahari: Harga Naik & Pembalikan Fakta",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker)",
+      "visual_fingerprint": {
+        "name": "zaki (24",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Kurir Paket Fosil Matahari: Konfrontasi Terakhir & Harga Sebenarnya",
+      "series_id": "season_10_kurir_paket_fosil_matahari",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker)",
+      "visual_fingerprint": {
+        "name": "zaki (24",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
   "last_sent_wib": "2026-12-18",
   "last_duration_variant": "B",
-  "last_motif_index": 1,
-  "last_promise_index": 24,
-  "standalone_counter": 10
+  "last_motif_index": -1,
+  "last_promise_index": 29,
+  "standalone_counter": 12
 }
