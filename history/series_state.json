@@ -1,11 +1,11 @@
 {
-  "catalog_index": 8,
-  "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-  "title": "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan",
-  "niche": "Serial Animasi Misteri Sci-Fi Vertikal",
+  "catalog_index": 9,
+  "series_id": "season_10_kurir_paket_fosil_matahari",
+  "title": "Kurir Paket Fosil Matahari",
+  "niche": "Serial Animasi Misteri Sci-Fi Pendek",
   "default_voice": "male_energetic",
-  "visual_style": "Neon-noir cyberpunk with gritty urban Indonesian texture, vertical 9:16 framing, high contrast teal and amber lighting.",
-  "character_bible": "Hero (24, messy dark hair, neon orange courier vest with reflective straps); Ally (21, tech-savvy punk mechanic with cybernetic visor); Villain (40, sleek corporate logistics syndicate boss in a charcoal trench coat).",
+  "visual_style": "Cyberpunk noir with neon bioluminescence, high contrast vertical framing for vertical feeds, dynamic fast cuts.",
+  "character_bible": "Hero: Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker); Ally: Miko (22, cybernetic arm, teal hoodie, expert in ancient solar tech); Villain: Vonda (35, sleek platinum hair, sharp metallic trench coat, leader of the Eternal Eclipse Syndicate).",
   "total_planned_parts": 6,
   "current_part": 1,
   "story_summary": "",
@@ -19,7 +19,8 @@
     "season_5_peta_yang_menolak_jalan_pula",
     "season_6_aturan_aneh_kapal_pesiar_dek",
     "season_7_museum_patung_lilin_yang_ber",
-    "season_8_sinyal_radio_dari_tahun_semb"
+    "season_8_sinyal_radio_dari_tahun_semb",
+    "season_9_kurir_paket_nyasar_yang_anta"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
@@ -29,6 +30,7 @@
     "Peta yang Menolak Jalan Pulang",
     "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh",
     "Museum Patung Lilin yang Bergerak Tiap Tengah Malam",
-    "Sinyal Radio dari Tahun Sembilan Puluh Delapan"
+    "Sinyal Radio dari Tahun Sembilan Puluh Delapan",
+    "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan"
   ]
 }

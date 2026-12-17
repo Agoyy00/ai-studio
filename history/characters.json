@@ -104,11 +104,11 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
+      "series_title": "Sinyal Radio dari Stasiun Selatan Episode 80",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-16"
+      "last_used": "2026-12-18"
     },
     "nara": {
       "name": "Nara",
@@ -164,11 +164,11 @@
       "name": "Galih",
       "first_name": "Galih",
       "series_id": "",
-      "series_title": "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
+      "series_title": "Kamar Kosan Pintu Ketiga Belas",
       "role": "19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-14"
+      "last_used": "2026-12-18"
     },
     "haji": {
       "name": "Pak Haji Usman",
@@ -359,6 +359,36 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-16"
+    },
+    "hero": {
+      "name": "Hero",
+      "first_name": "Hero",
+      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
+      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "24, messy dark hair, neon orange courier vest with reflective straps",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
+    },
+    "ally": {
+      "name": "Ally",
+      "first_name": "Ally",
+      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
+      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "21, tech-savvy punk mechanic with cybernetic visor",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
+    },
+    "villain": {
+      "name": "Villain",
+      "first_name": "Villain",
+      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
+      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "40, sleek corporate logistics syndicate boss in a charcoal trench coat).",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
     }
   },
   "series_casts": {
@@ -393,6 +423,13 @@
     "season_8_sinyal_radio_dari_tahun_semb": {
       "narator": {
         "gender": "female",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_9_kurir_paket_nyasar_yang_anta": {
+      "narator": {
+        "gender": "male",
         "age": "young",
         "tone": "narator utama sinematik"
       }
