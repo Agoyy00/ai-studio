@@ -444,6 +444,7 @@ class LLMClient:
         active_prompt = prompt
 
         max_attempts = 1 + max(MAX_LLM_SANITIZER_RETRIES, 4)  # regenerasi sampai 4x sebelum fallback
+        best_parsed, best_issues = None, None  # simpan hasil AI terbaik, jangan buang ke template
         for attempt in range(1, max_attempts + 1):
             parsed = None
             # Chain: Groq (utama, limit terlebar) -> Gemini -> OpenRouter -> Pollinations -> template darurat
@@ -475,6 +476,8 @@ class LLMClient:
 
             if not glitch_issues:
                 return parsed
+            if isinstance(parsed, dict) and (best_issues is None or len(glitch_issues) < len(best_issues)):
+                best_parsed, best_issues = parsed, list(glitch_issues)
 
             summary = "; ".join(glitch_issues[:3])
             print(f"   ⚠️ [LLM Sanitizer] Deteksi noise/glitch ({summary}) — retry {attempt}/{MAX_LLM_SANITIZER_RETRIES}...", flush=True)
@@ -498,5 +501,8 @@ class LLMClient:
                 "gunakan 100% ASCII Bahasa Indonesia natural untuk VO (nol diakritik asing/kata acak) dan 100% Bahasa Inggris bersih untuk visual_prompt!"
             )
 
-        print("   ❌ [LLM Sanitizer] Respons tetap bermasalah setelah 2 kali retry; beralih ke fallback terkurasi.", flush=True)
+        if best_parsed is not None:
+            print(f"   ⚠️ [LLM Sanitizer] Pakai hasil AI terbaik dari regenerasi (sisa isu: {'; '.join(best_issues[:3])}), bukan template darurat.", flush=True)
+            return best_parsed
+        print("   ❌ [LLM Sanitizer] Tidak ada hasil AI sama sekali; beralih ke fallback terkurasi.", flush=True)
         return None
