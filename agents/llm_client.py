@@ -443,7 +443,7 @@ class LLMClient:
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
         active_prompt = prompt
 
-        max_attempts = 1 + MAX_LLM_SANITIZER_RETRIES
+        max_attempts = 1 + max(MAX_LLM_SANITIZER_RETRIES, 4)  # regenerasi sampai 4x sebelum fallback
         for attempt in range(1, max_attempts + 1):
             parsed = None
             # Chain: Groq (utama, limit terlebar) -> Gemini -> OpenRouter -> Pollinations -> template darurat
@@ -480,7 +480,7 @@ class LLMClient:
             print(f"   ⚠️ [LLM Sanitizer] Deteksi noise/glitch ({summary}) — retry {attempt}/{MAX_LLM_SANITIZER_RETRIES}...", flush=True)
             log_validator_rejection(
                 task=task,
-                title=parsed.get("title") or parsed.get("episode_title") or "",
+                title=(parsed.get("title") or parsed.get("episode_title") or "") if isinstance(parsed, dict) else "",
                 reasons=glitch_issues,
                 attempt=attempt,
                 temperature=eff_temp,
