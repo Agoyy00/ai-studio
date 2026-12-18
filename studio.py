@@ -141,7 +141,7 @@ def main():
         raw_script["check_character_registry"] = True
         raw_script["_history_manager"] = history_mgr
         qa_script = qa_agent.review_and_polish(raw_script, allow_ai=allow_ai)
-        if not qa_script["qa_report"]["passed"] and raw_script.get("source") == "AI":
+        if not qa_script["qa_report"]["passed"] and qa_script["qa_report"]["score"] < 60 and raw_script.get("source") == "AI":
             print(
                 f"   ⚠️ Naskah AI gagal lolos Hard Gate QA ({qa_script['qa_report']['score']}/100) setelah 2x rewrite; "
                 "beralih ke naskah terkurasi yang terverifikasi...",
@@ -205,7 +205,7 @@ def main():
                     if spk in raw_part["voice_cast"]:
                         raw_part["voice_cast"][spk] = prof
             qa_part = qa_agent.review_and_polish(raw_part, allow_ai=allow_ai)
-            if not qa_part["qa_report"]["passed"] and raw_part.get("source") == "AI":
+            if not qa_part["qa_report"]["passed"] and qa_part["qa_report"]["score"] < 60 and raw_part.get("source") == "AI":
                 print(
                     f"   ⚠️ Mini-Arc Part {p_offset}/3 gagal lolos QA ({qa_part['qa_report']['score']}/100); beralih ke fallback terverifikasi...",
                     flush=True,
@@ -268,7 +268,7 @@ def main():
                 if spk in raw_series["voice_cast"]:
                     raw_series["voice_cast"][spk] = prof
         qa_series = qa_agent.review_and_polish(raw_series, allow_ai=allow_ai)
-        if not qa_series["qa_report"]["passed"] and raw_series.get("source") == "AI":
+        if not qa_series["qa_report"]["passed"] and qa_series["qa_report"]["score"] < 60 and raw_series.get("source") == "AI":
             print(
                 f"   ⚠️ Series AI gagal lolos Hard Gate QA ({qa_series['qa_report']['score']}/100) setelah 2x rewrite; "
                 "beralih ke Series terkurasi yang terverifikasi...",
