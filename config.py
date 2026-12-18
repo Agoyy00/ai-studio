@@ -29,7 +29,9 @@ TARGET_MIN_WORDS = 165
 TARGET_MIN_SCENES = 11
 MIN_QA_PASS_SCORE = 85
 MAX_QA_REWRITES = 2
-MAX_LLM_SANITIZER_RETRIES = 2
+MAX_LLM_SANITIZER_RETRIES = 4  # retry setelah generasi pertama; total maks 5 generasi
+MAX_PROVIDER_RETRIES = 1  # retry transport per model untuk 5xx/timeout
+MAX_LLM_REQUESTS_PER_CALL = 40  # budget request per call_json
 
 SERIES_FORMAT_CHOICES = ("per_part", "full_arc", "mini_arc_3")
 
