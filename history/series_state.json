@@ -1,11 +1,11 @@
 {
-  "catalog_index": 10,
-  "series_id": "season_11_kunci_dimensi_di_balik_layar",
-  "title": "Kunci Dimensi di Balik Layar",
+  "catalog_index": 11,
+  "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+  "title": "Penjaga Bayangan di Stasiun Luar Angkasa",
   "niche": "Serial misteri sci-fi thriller pendek",
   "default_voice": "male_energetic",
-  "visual_style": "Low-poly cyber-noir aesthetic with neon accents, dynamic split-screen framing, and fluid motion blur for quick cuts suitable for Shorts.",
-  "character_bible": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal; Selia (24, tall, silver hair, futuristic visor, sleek silver bodysuit) - Mysterious guide from the parallel dimension, possesses cryptic knowledge; Korg (35, bulky, scarred face, armored exosuit) - Antagonist, a rogue dimension-hopping mercenary seeking to weaponize the portal.",
+  "visual_style": "Neon-noir cyberpunk with fluid 2D animation, high-contrast shadows, glitchy UI overlays, and kinetic camera moves that emphasize the claustrophobic interior of the space station",
+  "character_bible": "Protagonist (Rizal, 28, lean build, short black hair, neon-patched jumpsuit); Companion (Luna, 22, cybernetic eye, sleek silver suit, agile); Antagonist (Kronos, ageless, shifting shadow form, fragmented armor, voice that sounds like static)",
   "total_planned_parts": 6,
   "current_part": 1,
   "story_summary": "",
@@ -21,7 +21,8 @@
     "season_7_museum_patung_lilin_yang_ber",
     "season_8_sinyal_radio_dari_tahun_semb",
     "season_9_kurir_paket_nyasar_yang_anta",
-    "season_10_kurir_paket_fosil_matahari"
+    "season_10_kurir_paket_fosil_matahari",
+    "season_11_kunci_dimensi_di_balik_layar"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
@@ -33,6 +34,7 @@
     "Museum Patung Lilin yang Bergerak Tiap Tengah Malam",
     "Sinyal Radio dari Tahun Sembilan Puluh Delapan",
     "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan",
-    "Kurir Paket Fosil Matahari"
+    "Kurir Paket Fosil Matahari",
+    "Kunci Dimensi di Balik Layar"
   ]
 }

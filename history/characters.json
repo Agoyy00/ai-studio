@@ -419,6 +419,56 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-18"
+    },
+    "dika": {
+      "name": "Dika",
+      "first_name": "Dika",
+      "series_id": "",
+      "series_title": "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
+      "role": "27, teknisi audio lepas",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-18"
+    },
+    "toko": {
+      "name": "Toko",
+      "first_name": "Toko",
+      "series_id": "",
+      "series_title": "Warung Nasi Goreng yang Menagih Utang Dosa",
+      "role": "34 tahun, akuntan forensik",
+      "is_series": false,
+      "active_series": false,
+      "last_used": "2026-12-18"
+    },
+    "rian": {
+      "name": "Rian",
+      "first_name": "Rian",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "series_title": "[MINI-ARC Part 3/3] Kunci Dimensi di Balik Layar: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
+    },
+    "selia": {
+      "name": "Selia",
+      "first_name": "Selia",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "series_title": "[MINI-ARC Part 3/3] Kunci Dimensi di Balik Layar: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "24, tall, silver hair, futuristic visor, sleek silver bodysuit) - Mysterious guide from the parallel dimension, possesses cryptic knowledge",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
+    },
+    "korg": {
+      "name": "Korg",
+      "first_name": "Korg",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "series_title": "[MINI-ARC Part 3/3] Kunci Dimensi di Balik Layar: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "35, bulky, scarred face, armored exosuit) - Antagonist, a rogue dimension-hopping mercenary seeking to weaponize the portal.",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
     }
   },
   "series_casts": {
@@ -465,6 +515,13 @@
       }
     },
     "season_10_kurir_paket_fosil_matahari": {
+      "narator": {
+        "gender": "male",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_11_kunci_dimensi_di_balik_layar": {
       "narator": {
         "gender": "male",
         "age": "young",

@@ -87,7 +87,12 @@
     "proc_narrator_third_dyn_85",
     "season_10_kurir_paket_fosil_matahari_part_1",
     "season_10_kurir_paket_fosil_matahari_part_2",
-    "season_10_kurir_paket_fosil_matahari_part_3"
+    "season_10_kurir_paket_fosil_matahari_part_3",
+    "ai_pov_first_gue_jual_suara_hantu_dari_",
+    "ai_narrator_third_warung_nasi_goreng_yang_me",
+    "season_11_kunci_dimensi_di_balik_layar_part_1",
+    "season_11_kunci_dimensi_di_balik_layar_part_2",
+    "season_11_kunci_dimensi_di_balik_layar_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -155,7 +160,9 @@
     "Kamar Kosan Pintu Ketiga Belas",
     "Sinyal Radio dari Stasiun Selatan Episode 80",
     "Gue Jadi Penjaga Lelang Tengah Malam",
-    "Rekaman Kaset dari Stasiun Selatan Episode 85"
+    "Rekaman Kaset dari Stasiun Selatan Episode 85",
+    "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
+    "Warung Nasi Goreng yang Menagih Utang Dosa"
   ],
   "fingerprints": [
     {
@@ -921,6 +928,81 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "76e005b1f9"
+      }
+    },
+    {
+      "title": "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
+      "idea_id": "ai_pov_first_gue_jual_suara_hantu_dari_",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "konser",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "panggung_konser",
+        "beat_signature": "4557efdc32"
+      }
+    },
+    {
+      "title": "Warung Nasi Goreng yang Menagih Utang Dosa",
+      "idea_id": "ai_narrator_third_warung_nasi_goreng_yang_me",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "warteg",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "f9f2d1ff44"
+      }
+    },
+    {
+      "title": "Kunci Dimensi di Balik Layar: Awal Aturan Mustahil & Harga Pertama",
+      "idea_id": "season_11_kunci_dimensi_di_balik_layar_part_1",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "8bc2c48757"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Kunci Dimensi di Balik Layar: Harga Naik & Pembalikan Fakta",
+      "idea_id": "season_11_kunci_dimensi_di_balik_layar_part_2",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "arsip",
+        "trigger": "brankas_sandi",
+        "key_figure": "bos",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "ruang_arsip",
+        "beat_signature": "bb73833491"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Kunci Dimensi di Balik Layar: Konfrontasi Terakhir & Harga Sebenarnya",
+      "idea_id": "season_11_kunci_dimensi_di_balik_layar_part_3",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "bef526e39d"
       }
     }
   ],
@@ -1740,11 +1822,91 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Dika, 27, teknisi audio lepas",
+      "visual_fingerprint": {
+        "name": "dika",
+        "age_group": "remaja",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
+      }
+    },
+    {
+      "title": "Warung Nasi Goreng yang Menagih Utang Dosa",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Toko, 34 tahun, akuntan forensik",
+      "visual_fingerprint": {
+        "name": "toko",
+        "age_group": "paruh_baya",
+        "hair": "sanggul kecil rapi beruban sebagian",
+        "outfit": "kebaya santai hijau lumut, kain batik",
+        "accessory": "kacamata berantai di leher",
+        "physique": "tegas berwibawa, gerak mantap",
+        "personality_voice": "female|tegas, hafal semua gosip kampung|cewek paruh baya, berwibawa"
+      }
+    },
+    {
+      "title": "Kunci Dimensi di Balik Layar: Awal Aturan Mustahil & Harga Pertama",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal",
+      "visual_fingerprint": {
+        "name": "rian (28",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "leather_jacket",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "male"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Kunci Dimensi di Balik Layar: Harga Naik & Pembalikan Fakta",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal",
+      "visual_fingerprint": {
+        "name": "rian (28",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "leather_jacket",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "male"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Kunci Dimensi di Balik Layar: Konfrontasi Terakhir & Harga Sebenarnya",
+      "series_id": "season_11_kunci_dimensi_di_balik_layar",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal",
+      "visual_fingerprint": {
+        "name": "rian (28",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "leather_jacket",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "male"
+      }
     }
   ],
   "last_sent_wib": "2026-12-18",
   "last_duration_variant": "B",
-  "last_motif_index": -1,
-  "last_promise_index": 29,
-  "standalone_counter": 12
+  "last_motif_index": 2,
+  "last_promise_index": 34,
+  "standalone_counter": 14
 }
