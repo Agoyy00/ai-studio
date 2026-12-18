@@ -11,6 +11,8 @@ from config import (
     LLM_TOP_P_CREATIVE,
     LLM_TOP_P_QA,
     MAX_LLM_SANITIZER_RETRIES,
+    MAX_PROVIDER_RETRIES,
+    MAX_LLM_REQUESTS_PER_CALL,
     VALIDATOR_LOG_FILE,
 )
 
@@ -254,6 +256,23 @@ class LLMClient:
 
     def __init__(self):
         self._last_pollinations_ts = 0.0
+        self._cooldown_until = {}
+        self._disabled_providers = set()
+        self._request_count = 0
+        self._trace_id = "-"
+
+    def _log(self, msg):
+        print(f"   [LLM][trace={self._trace_id}] {msg}", flush=True)
+
+    def _normalize(self, obj):
+        if isinstance(obj, str):
+            return (obj.replace("\u2011", "-").replace("\u2013", "-").replace("\u2014", "-")
+                    .replace("\u201c", '"').replace("\u201d", '"').replace("\u2019", "'"))
+        if isinstance(obj, dict):
+            return {k: self._normalize(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [self._normalize(v) for v in obj]
+        return obj
 
     def uses_compact_json(self) -> bool:
         """Saat memakai Pollinations gratis (GEMINI_API_KEY kosong), batasi JSON output <1500 token."""
@@ -286,81 +305,102 @@ class LLMClient:
                     pass
         return None
 
-    def _call_gemini_once(self, prompt: str, system_role: str, temperature: float, top_p: float, gemini_key: str):
-        for retry_round, backoff in enumerate((0, 20, 45)):
-            if backoff:
-                print(f"   ⏳ Gemini 503/429, regenerasi ulang setelah jeda {backoff}s (ronde {retry_round + 1}/3)...", flush=True)
-                time.sleep(backoff)
-            for model_name in GEMINI_PRIORITY_MODELS:
+    def _provider_ready(self, label):
+        if label in self._disabled_providers:
+            self._log(f"provider={label} action=SKIP reason=AUTH_FAILED")
+            return False
+        until = self._cooldown_until.get(label, 0)
+        if time.time() < until:
+            self._log(f"provider={label} action=SKIP reason=COOLDOWN sisa={int(until-time.time())}s")
+            return False
+        return True
+
+    def _call_gemini_once(self, prompt, system_role, temperature, top_p, gemini_key):
+        if not self._provider_ready("gemini"):
+            return None
+        rate_limited = 0
+        for model_name in GEMINI_PRIORITY_MODELS:
+            for transport_try in range(1 + max(0, int(MAX_PROVIDER_RETRIES))):
+                if self._request_count >= MAX_LLM_REQUESTS_PER_CALL:
+                    self._log("action=BUDGET_HABIS")
+                    return None
+                self._request_count += 1
                 try:
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
-                    payload = {
-                        "systemInstruction": {"parts": [{"text": system_role}]},
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {
-                            "responseMimeType": "application/json",
-                            "temperature": temperature,
-                            "topP": top_p,
-                        },
-                    }
-                    res = requests.post(url, json=payload, timeout=60)
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+                    payload = {"systemInstruction": {"parts": [{"text": system_role}]},
+                               "contents": [{"parts": [{"text": prompt}]}],
+                               "generationConfig": {"responseMimeType": "application/json",
+                                                    "temperature": temperature, "topP": top_p}}
+                    res = requests.post(url, json=payload, headers={"x-goog-api-key": gemini_key}, timeout=60)
+                    self._log(f"provider=gemini model={model_name} status={res.status_code}")
                     if res.status_code == 200:
-                        text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
-                        parsed = self.extract_json(text)
-                        if parsed:
-                            return parsed
-                    elif res.status_code in (429, 503):
-                        print(f"   ⏳ Gemini '{model_name}' status {res.status_code} (high demand/rate-limit), lanjut...", flush=True)
-                        continue
-                    else:
-                        print(f"   ⚠️ Gemini '{model_name}' status {res.status_code}: {res.text[:140]}", flush=True)
-                        continue
+                        parsed = self.extract_json(res.json()["candidates"][0]["content"]["parts"][0]["text"])
+                        if isinstance(parsed, dict):
+                            return self._normalize(parsed)
+                        break
+                    if res.status_code in (401, 403):
+                        self._disabled_providers.add("gemini"); return None
+                    if res.status_code == 429:
+                        rate_limited += 1; break
+                    if res.status_code in (500, 502, 503, 504) and transport_try == 0:
+                        time.sleep(15); continue
+                    break
                 except Exception as e:
-                    print(f"   ⚠️ Gemini '{model_name}' dilewati: {e}", flush=True)
+                    self._log(f"provider=gemini model={model_name} category=TIMEOUT/NETWORK {type(e).__name__}")
+                    if transport_try == 0:
+                        time.sleep(5); continue
+                    break
+        if rate_limited:
+            self._cooldown_until["gemini"] = time.time() + 60
         return None
 
     def _call_openai_compat_once(self, base_url, api_key, models, label, prompt, system_role, temperature, top_p):
-        """Provider OpenAI-compatible (Groq/OpenRouter) dengan regenerasi retry 429/503."""
         if not api_key:
+            self._log(f"provider={label} action=SKIP reason=KEY_MISSING")
             return None
-        for retry_round, backoff in enumerate((0, 15, 40)):
-            if backoff:
-                print(f"   ⏳ {label} 429/503, regenerasi ulang setelah jeda {backoff}s (ronde {retry_round + 1}/3)...", flush=True)
-                time.sleep(backoff)
-            for model_name in models:
+        if not self._provider_ready(label):
+            return None
+        rate_limited = 0
+        for model_name in models:
+            for transport_try in range(1 + max(0, int(MAX_PROVIDER_RETRIES))):
+                if self._request_count >= MAX_LLM_REQUESTS_PER_CALL:
+                    self._log("action=BUDGET_HABIS")
+                    return None
+                self._request_count += 1
                 try:
-                    payload = {
-                        "model": model_name,
-                        "messages": [
-                            {"role": "system", "content": system_role},
-                            {"role": "user", "content": prompt},
-                        ],
-                        "temperature": temperature,
-                        "top_p": top_p,
-                        "response_format": {"type": "json_object"},
-                    }
-                    res = requests.post(
-                        base_url,
-                        json=payload,
-                        headers={"Authorization": f"Bearer {api_key}"},
-                        timeout=90,
-                    )
+                    payload = {"model": model_name,
+                               "messages": [{"role": "system", "content": system_role},
+                                            {"role": "user", "content": prompt}],
+                               "temperature": temperature, "top_p": top_p,
+                               "response_format": {"type": "json_object"}}
+                    res = requests.post(base_url, json=payload,
+                                        headers={"Authorization": f"Bearer {api_key}"}, timeout=90)
+                    self._log(f"provider={label} model={model_name} status={res.status_code}")
                     if res.status_code == 200:
-                        text = res.json()["choices"][0]["message"]["content"]
-                        parsed = self.extract_json(text)
-                        if parsed:
-                            print(f"   ✅ {label} '{model_name}' berhasil generate.", flush=True)
-                            return parsed
-                        print(f"   ⚠️ {label} '{model_name}' JSON tidak valid, regenerasi model berikutnya...", flush=True)
-                        continue
-                    elif res.status_code in (429, 503):
-                        print(f"   ⏳ {label} '{model_name}' status {res.status_code}, lanjut...", flush=True)
-                        continue
-                    else:
-                        print(f"   ⚠️ {label} '{model_name}' status {res.status_code}: {res.text[:140]}", flush=True)
-                        continue
+                        parsed = self.extract_json(res.json()["choices"][0]["message"]["content"])
+                        if isinstance(parsed, dict):
+                            self._log(f"provider={label} model={model_name} final=ACCEPT")
+                            return self._normalize(parsed)
+                        break
+                    if res.status_code in (401, 403):
+                        self._disabled_providers.add(label); return None
+                    if res.status_code == 429:
+                        rate_limited += 1
+                        ra = res.headers.get("Retry-After", "")
+                        if ra.isdigit() and int(ra) <= 45 and transport_try == 0:
+                            time.sleep(int(ra)); continue
+                        break
+                    if res.status_code in (500, 502, 503, 504) and transport_try == 0:
+                        time.sleep(15); continue
+                    break  # 400/404/413: jangan retry identik
                 except Exception as e:
-                    print(f"   ⚠️ {label} '{model_name}' dilewati: {e}", flush=True)
+                    self._log(f"provider={label} model={model_name} category=TIMEOUT/NETWORK {type(e).__name__}")
+                    if transport_try == 0:
+                        time.sleep(5); continue
+                    break
+        if rate_limited:
+            self._cooldown_until[label] = time.time() + 60
+            self._log(f"provider={label} action=COOLDOWN reason=RATE_LIMITED")
         return None
 
     def _call_pollinations_once(self, prompt: str, system_role: str, temperature: float, top_p: float):
@@ -439,11 +479,14 @@ class LLMClient:
         sanitize: bool = True,
     ) -> dict:
         """Panggil LLM terprioritas dengan kontrol temperature/top_p per tugas & sanitizer retry maks 2 kali."""
+        import uuid as _uuid
+        self._trace_id = _uuid.uuid4().hex[:8]
+        self._request_count = 0
         eff_temp, eff_top_p = self.get_sampling_params(task=task, temperature=temperature, top_p=top_p)
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
         active_prompt = prompt
 
-        max_attempts = 1 + max(MAX_LLM_SANITIZER_RETRIES, 4)  # regenerasi sampai 4x sebelum fallback
+        max_attempts = 1 + max(0, int(MAX_LLM_SANITIZER_RETRIES))
         best_parsed, best_issues = None, None  # simpan hasil AI terbaik, jangan buang ke template
         for attempt in range(1, max_attempts + 1):
             parsed = None
