@@ -1,11 +1,11 @@
 {
-  "catalog_index": 12,
-  "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
-  "title": "Kunci Cahaya: Misteri Waktu Kecil",
-  "niche": "Serial Animasi Misteri Sci-Fi Thriller",
+  "catalog_index": 13,
+  "series_id": "season_14_jelajah_bayangan_antarbintan",
+  "title": "Jelajah Bayangan Antarbintang",
+  "niche": "Serial misteri sci-fi thriller pendek",
   "default_voice": "male_energetic",
-  "visual_style": "A vibrant, hyper-detailed 3D animation with neon-lit cyberpunk aesthetics, combining sharp angles with soft pastel overlays to emphasize temporal distortions.",
-  "character_bible": "Lira (17, long silver hair, cyberpunk hoodie); Kade (20, spiky green hair, tactical vest); Sethra (30, hooded black coat, glowing eyes)",
+  "visual_style": "2D vector animation with neon-glow outlines, dynamic camera pans, and glitch-style transitions, reminiscent of cyber-noir meets retro-futurism.",
+  "character_bible": "Protagonist (Rizal, 27, short black hair, cybernetic eye implant, wears a reflective trench coat with hidden data pads); Support (Sari, 24, teal hair in a braid, agile, sports a modular exosuit with luminescent veins); Nemesis (Kravos, 38, gaunt, scarred skin, draped in a tattered obsidian cloak that absorbs light, wields a resonant pulse gauntlet)",
   "total_planned_parts": 6,
   "current_part": 1,
   "story_summary": "",
@@ -23,7 +23,8 @@
     "season_9_kurir_paket_nyasar_yang_anta",
     "season_10_kurir_paket_fosil_matahari",
     "season_11_kunci_dimensi_di_balik_layar",
-    "season_12_penjaga_bayangan_di_stasiun_"
+    "season_12_penjaga_bayangan_di_stasiun_",
+    "season_13_kunci_cahaya_misteri_waktu_k"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
@@ -37,6 +38,7 @@
     "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan",
     "Kurir Paket Fosil Matahari",
     "Kunci Dimensi di Balik Layar",
-    "Penjaga Bayangan di Stasiun Luar Angkasa"
+    "Penjaga Bayangan di Stasiun Luar Angkasa",
+    "Kunci Cahaya: Misteri Waktu Kecil"
   ]
 }

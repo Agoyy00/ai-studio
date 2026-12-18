@@ -97,7 +97,12 @@
     "ai_narrator_third_portal_di_lobi_terlarang",
     "season_12_penjaga_bayangan_di_stasiun__part_1",
     "season_12_penjaga_bayangan_di_stasiun__part_2",
-    "season_12_penjaga_bayangan_di_stasiun__part_3"
+    "season_12_penjaga_bayangan_di_stasiun__part_3",
+    "ai_pov_first_gue_di_batas_janji_pilih_r",
+    "ai_narrator_third_lelang_tengah_malam_patung",
+    "season_13_kunci_cahaya_misteri_waktu_k_part_1",
+    "season_13_kunci_cahaya_misteri_waktu_k_part_2",
+    "season_13_kunci_cahaya_misteri_waktu_k_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -169,7 +174,9 @@
     "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
     "Warung Nasi Goreng yang Menagih Utang Dosa",
     "Gue Ditagih Pajak Senyum di Lobi Kantor",
-    "Labirin Geometris Lobi Terlarang"
+    "Labirin Geometris Lobi Terlarang",
+    "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
+    "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi"
   ],
   "fingerprints": [
     {
@@ -1085,6 +1092,81 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "stasiun_rel",
         "beat_signature": "76e005b1f9"
+      }
+    },
+    {
+      "title": "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
+      "idea_id": "ai_pov_first_gue_di_batas_janji_pilih_r",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "paket_usia",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "umum",
+        "beat_signature": "4557efdc32"
+      }
+    },
+    {
+      "title": "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi",
+      "idea_id": "ai_narrator_third_lelang_tengah_malam_patung",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "442b986322"
+      }
+    },
+    {
+      "title": "Kunci Cahaya: Misteri Waktu Kecil: Awal Aturan Mustahil & Harga Pertama",
+      "idea_id": "season_13_kunci_cahaya_misteri_waktu_k_part_1",
+      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "8bc2c48757"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Kunci Cahaya: Misteri Waktu Kecil: Kunci Cahaya: Misteri Waktu Kecil - Part 2",
+      "idea_id": "season_13_kunci_cahaya_misteri_waktu_k_part_2",
+      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "9d8579954b"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Kunci Cahaya: Misteri Waktu Kecil: Konfrontasi Terakhir & Harga Sebenarnya",
+      "idea_id": "season_13_kunci_cahaya_misteri_waktu_k_part_3",
+      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "bef526e39d"
       }
     }
   ],
@@ -2064,11 +2146,91 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Galih, 19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
+      "visual_fingerprint": {
+        "name": "galih",
+        "age_group": "remaja",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
+      }
+    },
+    {
+      "title": "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Mira, 34, ahli restorasi patung kuno",
+      "visual_fingerprint": {
+        "name": "mira",
+        "age_group": "pekerja_muda",
+        "hair": "rambut panjang bergelombang cokelat diikat rendah",
+        "outfit": "blazer abu-abu, kemeja putih",
+        "accessory": "id card kantor di leher",
+        "physique": "tegap profesional, sorot tajam",
+        "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
+      }
+    },
+    {
+      "title": "Kunci Cahaya: Misteri Waktu Kecil: Awal Aturan Mustahil & Harga Pertama",
+      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Lira (17, long silver hair, cyberpunk hoodie)",
+      "visual_fingerprint": {
+        "name": "lira (17",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "army_hoodie",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Kunci Cahaya: Misteri Waktu Kecil: Kunci Cahaya: Misteri Waktu Kecil - Part 2",
+      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Lira (17, long silver hair, cyberpunk hoodie)",
+      "visual_fingerprint": {
+        "name": "lira (17",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "army_hoodie",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Kunci Cahaya: Misteri Waktu Kecil: Konfrontasi Terakhir & Harga Sebenarnya",
+      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Lira (17, long silver hair, cyberpunk hoodie)",
+      "visual_fingerprint": {
+        "name": "lira (17",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "army_hoodie",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
   "last_sent_wib": "2026-12-18",
   "last_duration_variant": "B",
-  "last_motif_index": 1,
-  "last_promise_index": 39,
-  "standalone_counter": 16
+  "last_motif_index": -1,
+  "last_promise_index": 44,
+  "standalone_counter": 18
 }
