@@ -92,7 +92,12 @@
     "ai_narrator_third_warung_nasi_goreng_yang_me",
     "season_11_kunci_dimensi_di_balik_layar_part_1",
     "season_11_kunci_dimensi_di_balik_layar_part_2",
-    "season_11_kunci_dimensi_di_balik_layar_part_3"
+    "season_11_kunci_dimensi_di_balik_layar_part_3",
+    "ai_pov_first_gue_ditagih_pajak_senyum_d",
+    "ai_narrator_third_portal_di_lobi_terlarang",
+    "season_12_penjaga_bayangan_di_stasiun__part_1",
+    "season_12_penjaga_bayangan_di_stasiun__part_2",
+    "season_12_penjaga_bayangan_di_stasiun__part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -162,7 +167,9 @@
     "Gue Jadi Penjaga Lelang Tengah Malam",
     "Rekaman Kaset dari Stasiun Selatan Episode 85",
     "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
-    "Warung Nasi Goreng yang Menagih Utang Dosa"
+    "Warung Nasi Goreng yang Menagih Utang Dosa",
+    "Gue Ditagih Pajak Senyum di Lobi Kantor",
+    "Labirin Geometris Lobi Terlarang"
   ],
   "fingerprints": [
     {
@@ -1003,6 +1010,81 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "bef526e39d"
+      }
+    },
+    {
+      "title": "Gue Ditagih Pajak Senyum di Lobi Kantor",
+      "idea_id": "ai_pov_first_gue_ditagih_pajak_senyum_d",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "kantor",
+        "trigger": "umum",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "4557efdc32"
+      }
+    },
+    {
+      "title": "Labirin Geometris Lobi Terlarang",
+      "idea_id": "ai_narrator_third_portal_di_lobi_terlarang",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "jam_waktu",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "da89790f3f"
+      }
+    },
+    {
+      "title": "Penjaga Bayangan di Stasiun Luar Angkasa: Penjaga Bayangan di Stasiun Luar Angkasa",
+      "idea_id": "season_12_penjaga_bayangan_di_stasiun__part_1",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "stasiun",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "stasiun_rel",
+        "beat_signature": "7721a07a3f"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Penjaga Bayangan di Stasiun Luar Angkasa: Harga Naik & Pembalikan Fakta",
+      "idea_id": "season_12_penjaga_bayangan_di_stasiun__part_2",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "stasiun",
+        "trigger": "brankas_sandi",
+        "key_figure": "bos",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "stasiun_rel",
+        "beat_signature": "ea8c7c7675"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Penjaga Bayangan di Stasiun Luar Angkasa: Konfrontasi Terakhir & Harga Sebenarnya",
+      "idea_id": "season_12_penjaga_bayangan_di_stasiun__part_3",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "is_series": true,
+      "date": "2026-12-18",
+      "fingerprint": {
+        "setting": "stasiun",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "stasiun_rel",
+        "beat_signature": "76e005b1f9"
       }
     }
   ],
@@ -1902,11 +1984,91 @@
         "physique": "umum",
         "personality_voice": "male"
       }
+    },
+    {
+      "title": "Gue Ditagih Pajak Senyum di Lobi Kantor",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "alya",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "Labirin Geometris Lobi Terlarang",
+      "series_id": "",
+      "is_series": false,
+      "date": "2026-12-18",
+      "character_sheet": "Pak Haji Usman, 63-year-old dignified Indonesian elder man, crisp black velvet peci cap, neatly trimmed short white beard, clean white koko tunic and dark checkered sarong, carved wooden walking cane",
+      "visual_fingerprint": {
+        "name": "pak haji usman",
+        "age_group": "tua",
+        "hair": "peci hitam dan jenggot putih pendek",
+        "outfit": "baju koko putih bersih, sarung kotak gelap",
+        "accessory": "tongkat kayu berukir",
+        "physique": "kurus teguh, tatapan dalam",
+        "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
+      }
+    },
+    {
+      "title": "Penjaga Bayangan di Stasiun Luar Angkasa: Penjaga Bayangan di Stasiun Luar Angkasa",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Protagonist (Rizal, 28, lean build, short black hair, neon-patched jumpsuit)",
+      "visual_fingerprint": {
+        "name": "protagonist (rizal",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Penjaga Bayangan di Stasiun Luar Angkasa: Harga Naik & Pembalikan Fakta",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Protagonist (Rizal, 28, lean build, short black hair, neon-patched jumpsuit)",
+      "visual_fingerprint": {
+        "name": "protagonist (rizal",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Penjaga Bayangan di Stasiun Luar Angkasa: Konfrontasi Terakhir & Harga Sebenarnya",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "is_series": true,
+      "date": "2026-12-18",
+      "character_sheet": "Protagonist (Rizal, 28, lean build, short black hair, neon-patched jumpsuit)",
+      "visual_fingerprint": {
+        "name": "protagonist (rizal",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
   "last_sent_wib": "2026-12-18",
   "last_duration_variant": "B",
-  "last_motif_index": 2,
-  "last_promise_index": 34,
-  "standalone_counter": 14
+  "last_motif_index": 1,
+  "last_promise_index": 39,
+  "standalone_counter": 16
 }

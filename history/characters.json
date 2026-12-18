@@ -104,7 +104,7 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Gue Jadi Penjaga Lelang Tengah Malam",
+      "series_title": "Gue Ditagih Pajak Senyum di Lobi Kantor",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
@@ -174,11 +174,11 @@
       "name": "Pak Haji Usman",
       "first_name": "Haji",
       "series_id": "",
-      "series_title": "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua",
+      "series_title": "Labirin Geometris Lobi Terlarang",
       "role": "63-year-old dignified Indonesian elder man, crisp black velvet peci cap, neatly trimmed short white beard, clean white koko tunic and dark checkered sarong, carved wooden walking cane",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-14"
+      "last_used": "2026-12-18"
     },
     "maya": {
       "name": "Maya",
@@ -469,6 +469,26 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-18"
+    },
+    "companion": {
+      "name": "Companion",
+      "first_name": "Companion",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "series_title": "[MINI-ARC Part 3/3] Penjaga Bayangan di Stasiun Luar Angkasa: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "Luna, 22, cybernetic eye, sleek silver suit, agile",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
+    },
+    "antagonist": {
+      "name": "Antagonist",
+      "first_name": "Antagonist",
+      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
+      "series_title": "[MINI-ARC Part 3/3] Penjaga Bayangan di Stasiun Luar Angkasa: Konfrontasi Terakhir & Harga Sebenarnya",
+      "role": "Kronos, ageless, shifting shadow form, fragmented armor, voice that sounds like static",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-18"
     }
   },
   "series_casts": {
@@ -522,6 +542,13 @@
       }
     },
     "season_11_kunci_dimensi_di_balik_layar": {
+      "narator": {
+        "gender": "male",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_12_penjaga_bayangan_di_stasiun_": {
       "narator": {
         "gender": "male",
         "age": "young",
