@@ -104,11 +104,11 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Gue Ditagih Pajak Senyum di Lobi Kantor",
+      "series_title": "Midnight Auction: The Dream-Box",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-18"
+      "last_used": "2026-12-20"
     },
     "nara": {
       "name": "Nara",
@@ -224,11 +224,11 @@
       "name": "Rania",
       "first_name": "Rania",
       "series_id": "",
-      "series_title": "Rekaman Kaset dari Stasiun Selatan Episode 85",
+      "series_title": "The Last Breath of the Tower",
       "role": "26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-18"
+      "last_used": "2026-12-20"
     },
     "dani": {
       "name": "Dani",
@@ -363,32 +363,32 @@
     "hero": {
       "name": "Hero",
       "first_name": "Hero",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
-      "role": "24, messy dark hair, neon orange courier vest with reflective straps",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "series_title": "[MINI-ARC Part 3/3] Bayang di Balik Lensa: Bayang di Balik Lensa - Part 3",
+      "role": "Rex Valen, 28, short black hair, cybernetic eye, sleek gray jumpsuit with neon accents",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-18"
+      "last_used": "2026-12-20"
     },
     "ally": {
       "name": "Ally",
       "first_name": "Ally",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
-      "role": "21, tech-savvy punk mechanic with cybernetic visor",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "series_title": "[MINI-ARC Part 3/3] Bayang di Balik Lensa: Bayang di Balik Lensa - Part 3",
+      "role": "Mira Solace, 26, long teal hair, goggles, leather jacket with hidden pockets",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-18"
+      "last_used": "2026-12-20"
     },
     "villain": {
       "name": "Villain",
       "first_name": "Villain",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "series_title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
-      "role": "40, sleek corporate logistics syndicate boss in a charcoal trench coat).",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "series_title": "[MINI-ARC Part 3/3] Bayang di Balik Lensa: Bayang di Balik Lensa - Part 3",
+      "role": "Dr. Kallus Vorn, 45, bald with a scar across left eye, dark trench coat, carries a holo-tablet",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-18"
+      "last_used": "2026-12-20"
     },
     "zaki": {
       "name": "Zaki",
@@ -586,6 +586,13 @@
       }
     },
     "season_13_kunci_cahaya_misteri_waktu_k": {
+      "narator": {
+        "gender": "male",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_15_bayang_di_balik_lensa": {
       "narator": {
         "gender": "male",
         "age": "young",

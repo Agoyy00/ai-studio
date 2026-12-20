@@ -61,7 +61,12 @@
     "season_12_penjaga_bayangan_di_stasiun__part_1",
     "ai_pov_first_gue_di_batas_janji_pilih_r",
     "ai_narrator_third_lelang_tengah_malam_patung",
-    "season_13_kunci_cahaya_misteri_waktu_k_part_2"
+    "season_13_kunci_cahaya_misteri_waktu_k_part_2",
+    "ai_pov_first_midnight_auction_the_dream",
+    "ai_narrator_third_the_last_breath_of_the_tow",
+    "season_15_bayang_di_balik_lensa_part_1",
+    "season_15_bayang_di_balik_lensa_part_2",
+    "season_15_bayang_di_balik_lensa_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -127,7 +132,9 @@
     "Gue Ditagih Pajak Senyum di Lobi Kantor",
     "Labirin Geometris Lobi Terlarang",
     "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
-    "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi"
+    "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi",
+    "Midnight Auction: The Dream-Box",
+    "The Last Breath of the Tower"
   ],
   "fingerprints": [
     {
@@ -657,6 +664,86 @@
         "beat_signature": "9d8579954b"
       },
       "source": "ai"
+    },
+    {
+      "title": "Midnight Auction: The Dream-Box",
+      "idea_id": "ai_pov_first_midnight_auction_the_dream",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "pelanggan",
+        "climax_mechanism": "pusaran_ledakan",
+        "climax_location": "umum",
+        "beat_signature": "2b41b94c2c"
+      }
+    },
+    {
+      "title": "The Last Breath of the Tower",
+      "idea_id": "ai_narrator_third_the_last_breath_of_the_tow",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "segel_kakek",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "lapangan_sekolah",
+        "beat_signature": "09bc56507a"
+      }
+    },
+    {
+      "title": "Bayang di Balik Lensa: Bayang di Balik Lensa",
+      "idea_id": "season_15_bayang_di_balik_lensa_part_1",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "jam_waktu",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "54d6992dd8"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Bayang di Balik Lensa: Retakan Realitas",
+      "idea_id": "season_15_bayang_di_balik_lensa_part_2",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "29f39e9168"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Bayang di Balik Lensa: Bayang di Balik Lensa - Part 3",
+      "idea_id": "season_15_bayang_di_balik_lensa_part_3",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "4bccdf507a"
+      }
     }
   ],
   "visual_fingerprints": [
@@ -1220,11 +1307,96 @@
         "personality_voice": "neutral"
       },
       "source": "ai"
+    },
+    {
+      "title": "Midnight Auction: The Dream-Box",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "alya",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "The Last Breath of the Tower",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Rania, 26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
+      "visual_fingerprint": {
+        "name": "rania",
+        "age_group": "pekerja_muda",
+        "hair": "rambut panjang bergelombang cokelat diikat rendah",
+        "outfit": "blazer abu-abu, kemeja putih",
+        "accessory": "id card kantor di leher",
+        "physique": "tegap profesional, sorot tajam",
+        "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
+      }
+    },
+    {
+      "title": "Bayang di Balik Lensa: Bayang di Balik Lensa",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Hero (Rex Valen, 28, short black hair, cybernetic eye, sleek gray jumpsuit with neon accents)",
+      "visual_fingerprint": {
+        "name": "hero (rex valen",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Bayang di Balik Lensa: Retakan Realitas",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Hero (Rex Valen, 28, short black hair, cybernetic eye, sleek gray jumpsuit with neon accents)",
+      "visual_fingerprint": {
+        "name": "hero (rex valen",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Bayang di Balik Lensa: Bayang di Balik Lensa - Part 3",
+      "series_id": "season_15_bayang_di_balik_lensa",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Hero (Rex Valen, 28, short black hair, cybernetic eye, sleek gray jumpsuit with neon accents)",
+      "visual_fingerprint": {
+        "name": "hero (rex valen",
+        "age_group": "remaja",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
   "last_sent_wib": "2026-12-20",
   "last_duration_variant": "B",
-  "last_motif_index": 2,
-  "last_promise_index": 49,
-  "standalone_counter": 20
+  "last_motif_index": 1,
+  "last_promise_index": 54,
+  "standalone_counter": 22
 }
