@@ -1,11 +1,11 @@
 {
-  "catalog_index": 13,
-  "series_id": "season_14_jelajah_bayangan_antarbintan",
-  "title": "Jelajah Bayangan Antarbintang",
-  "niche": "Serial misteri sci-fi thriller pendek",
+  "catalog_index": 14,
+  "series_id": "season_15_bayang_di_balik_lensa",
+  "title": "Bayang di Balik Lensa",
+  "niche": "Serial misteri sci-fi thriller",
   "default_voice": "male_energetic",
-  "visual_style": "2D vector animation with neon-glow outlines, dynamic camera pans, and glitch-style transitions, reminiscent of cyber-noir meets retro-futurism.",
-  "character_bible": "Protagonist (Rizal, 27, short black hair, cybernetic eye implant, wears a reflective trench coat with hidden data pads); Support (Sari, 24, teal hair in a braid, agile, sports a modular exosuit with luminescent veins); Nemesis (Kravos, 38, gaunt, scarred skin, draped in a tattered obsidian cloak that absorbs light, wields a resonant pulse gauntlet)",
+  "visual_style": "Neon cyberpunk aesthetic with high-contrast shadows, stylized low-poly models, rapid cuts, kinetic camera angles, and a vibrant palette of electric blues, magentas, and neon greens",
+  "character_bible": "Hero (Rex Valen, 28, short black hair, cybernetic eye, sleek gray jumpsuit with neon accents); Ally (Mira Solace, 26, long teal hair, goggles, leather jacket with hidden pockets); Villain (Dr. Kallus Vorn, 45, bald with a scar across left eye, dark trench coat, carries a holo-tablet)",
   "total_planned_parts": 6,
   "current_part": 1,
   "story_summary": "",
@@ -24,7 +24,8 @@
     "season_10_kurir_paket_fosil_matahari",
     "season_11_kunci_dimensi_di_balik_layar",
     "season_12_penjaga_bayangan_di_stasiun_",
-    "season_13_kunci_cahaya_misteri_waktu_k"
+    "season_13_kunci_cahaya_misteri_waktu_k",
+    "season_14_jelajah_bayangan_antarbintan"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
@@ -39,6 +40,7 @@
     "Kurir Paket Fosil Matahari",
     "Kunci Dimensi di Balik Layar",
     "Penjaga Bayangan di Stasiun Luar Angkasa",
-    "Kunci Cahaya: Misteri Waktu Kecil"
+    "Kunci Cahaya: Misteri Waktu Kecil",
+    "Jelajah Bayangan Antarbintang"
   ]
 }

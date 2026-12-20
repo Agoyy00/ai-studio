@@ -1222,9 +1222,9 @@
       "source": "ai"
     }
   ],
-  "last_sent_wib": "2026-12-18",
+  "last_sent_wib": "2026-12-20",
   "last_duration_variant": "B",
-  "last_motif_index": -1,
-  "last_promise_index": 44,
-  "standalone_counter": 18
+  "last_motif_index": 2,
+  "last_promise_index": 49,
+  "standalone_counter": 20
 }
