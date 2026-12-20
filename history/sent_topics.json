@@ -66,7 +66,12 @@
     "ai_narrator_third_the_last_breath_of_the_tow",
     "season_15_bayang_di_balik_lensa_part_1",
     "season_15_bayang_di_balik_lensa_part_2",
-    "season_15_bayang_di_balik_lensa_part_3"
+    "season_15_bayang_di_balik_lensa_part_3",
+    "ai_pov_first_frekuensi_gagal_lolos",
+    "ai_narrator_third_warung_kaki_lima_sinyal_ra",
+    "season_16_sirkus_nebula_misteri_kegela_part_1",
+    "season_16_sirkus_nebula_misteri_kegela_part_2",
+    "season_16_sirkus_nebula_misteri_kegela_part_3"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -134,7 +139,9 @@
     "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
     "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi",
     "Midnight Auction: The Dream-Box",
-    "The Last Breath of the Tower"
+    "The Last Breath of the Tower",
+    "Frekuensi Gagal Lolos CPNS",
+    "Warung Kaki Lima: Sinyal Rahasia"
   ],
   "fingerprints": [
     {
@@ -743,6 +750,86 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "4bccdf507a"
+      }
+    },
+    {
+      "title": "Frekuensi Gagal Lolos CPNS",
+      "idea_id": "ai_pov_first_frekuensi_gagal_lolos",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "sekolah",
+        "trigger": "jam_waktu",
+        "key_figure": "mandiri",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "umum",
+        "beat_signature": "fc1646f2db"
+      }
+    },
+    {
+      "title": "Warung Kaki Lima: Sinyal Rahasia",
+      "idea_id": "ai_narrator_third_warung_kaki_lima_sinyal_ra",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "warteg",
+        "trigger": "aplikasi",
+        "key_figure": "pelanggan",
+        "climax_mechanism": "pusaran_ledakan",
+        "climax_location": "umum",
+        "beat_signature": "eeb8d629ad"
+      }
+    },
+    {
+      "title": "Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Misteri Kegelapan",
+      "idea_id": "season_16_sirkus_nebula_misteri_kegela_part_1",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "1786e4161b"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Sandi Terlarang",
+      "idea_id": "season_16_sirkus_nebula_misteri_kegela_part_2",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "lapangan_sekolah",
+        "beat_signature": "3ce4e99c69"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Akhir Kegelapan",
+      "idea_id": "season_16_sirkus_nebula_misteri_kegela_part_3",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "brankas_sandi",
+        "key_figure": "mandiri",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "umum",
+        "beat_signature": "b98462b80b"
       }
     }
   ],
@@ -1392,11 +1479,96 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Frekuensi Gagal Lolos CPNS",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Galih, 19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
+      "visual_fingerprint": {
+        "name": "galih",
+        "age_group": "remaja",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
+      }
+    },
+    {
+      "title": "Warung Kaki Lima: Sinyal Rahasia",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "alya",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Misteri Kegelapan",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Rexon (27yo ex-cybernetic engineer)",
+      "visual_fingerprint": {
+        "name": "rexon (27yo ex-cybernetic engineer)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Sandi Terlarang",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Rexon (27yo ex-cybernetic engineer)",
+      "visual_fingerprint": {
+        "name": "rexon (27yo ex-cybernetic engineer)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 3/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Akhir Kegelapan",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Rexon (27yo ex-cybernetic engineer)",
+      "visual_fingerprint": {
+        "name": "rexon (27yo ex-cybernetic engineer)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
   "last_sent_wib": "2026-12-20",
   "last_duration_variant": "B",
-  "last_motif_index": 1,
-  "last_promise_index": 54,
-  "standalone_counter": 22
+  "last_motif_index": -1,
+  "last_promise_index": 59,
+  "standalone_counter": 24
 }

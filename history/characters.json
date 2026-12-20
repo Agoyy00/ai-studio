@@ -104,7 +104,7 @@
       "name": "Alya",
       "first_name": "Alya",
       "series_id": "",
-      "series_title": "Midnight Auction: The Dream-Box",
+      "series_title": "Warung Kaki Lima: Sinyal Rahasia",
       "role": "20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
       "is_series": false,
       "active_series": false,
@@ -164,11 +164,11 @@
       "name": "Galih",
       "first_name": "Galih",
       "series_id": "",
-      "series_title": "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
+      "series_title": "Frekuensi Gagal Lolos CPNS",
       "role": "19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-18"
+      "last_used": "2026-12-20"
     },
     "haji": {
       "name": "Pak Haji Usman",
@@ -519,6 +519,56 @@
       "is_series": true,
       "active_series": true,
       "last_used": "2026-12-18"
+    },
+    "rexon": {
+      "name": "Rexon",
+      "first_name": "Rexon",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "series_title": "[MINI-ARC Part 3/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Akhir Kegelapan",
+      "role": "27yo ex-cybernetic engineer",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-20"
+    },
+    "lyra": {
+      "name": "Lyra",
+      "first_name": "Lyra",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "series_title": "[MINI-ARC Part 3/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Akhir Kegelapan",
+      "role": "23yo data archivist",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-20"
+    },
+    "vesper": {
+      "name": "Vesper",
+      "first_name": "Vesper",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "series_title": "[MINI-ARC Part 3/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Akhir Kegelapan",
+      "role": "30yo rogue android",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-20"
+    },
+    "mara": {
+      "name": "Mara",
+      "first_name": "Mara",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "series_title": "[MINI-ARC Part 3/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Akhir Kegelapan",
+      "role": "19yo street artist",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-20"
+    },
+    "kairo": {
+      "name": "Kairo",
+      "first_name": "Kairo",
+      "series_id": "season_16_sirkus_nebula_misteri_kegela",
+      "series_title": "[MINI-ARC Part 3/3] Sirkus Nebula: Misteri Kegelapan: Sirkus Nebula: Akhir Kegelapan",
+      "role": "33yo quantum physicist",
+      "is_series": true,
+      "active_series": true,
+      "last_used": "2026-12-20"
     }
   },
   "series_casts": {
@@ -593,6 +643,13 @@
       }
     },
     "season_15_bayang_di_balik_lensa": {
+      "narator": {
+        "gender": "male",
+        "age": "young",
+        "tone": "narator utama sinematik"
+      }
+    },
+    "season_16_sirkus_nebula_misteri_kegela": {
       "narator": {
         "gender": "male",
         "age": "young",

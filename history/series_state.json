@@ -1,11 +1,11 @@
 {
-  "catalog_index": 15,
-  "series_id": "season_16_sirkus_nebula_misteri_kegela",
-  "title": "Sirkus Nebula: Misteri Kegelapan",
-  "niche": "Serial animasi misteri/sci-fi/thriller",
+  "catalog_index": 16,
+  "series_id": "season_17_labirin_kode_misteri_kota_ne",
+  "title": "Labirin Kode: Misteri Kota Neon",
+  "niche": "Serial Animasi Mystery/Sci-Fi/Thriller",
   "default_voice": "male_energetic",
-  "visual_style": "futuristic noir with neon-lit rain-soaked streets",
-  "character_bible": "Rexon (27yo ex-cybernetic engineer); Lyra (23yo data archivist); Vesper (30yo rogue android); Mara (19yo street artist); Kairo (33yo quantum physicist)",
+  "visual_style": "High-contrast neon noir dengan overlay glitch art",
+  "character_bible": "Vega (23yo cyber hacker dengan bekas luka di mata kiri); Roux (29yo mantan insinyur militer menjadi penukar barang); Nix (17yo anak jalanan dengan implant neural); Sable (31yo arkeolog data dengan kecenderungan teka-teki); Quill (28yo jurnalis dengan lidah perak)",
   "total_planned_parts": 6,
   "current_part": 1,
   "story_summary": "",
@@ -26,7 +26,8 @@
     "season_12_penjaga_bayangan_di_stasiun_",
     "season_13_kunci_cahaya_misteri_waktu_k",
     "season_14_jelajah_bayangan_antarbintan",
-    "season_15_bayang_di_balik_lensa"
+    "season_15_bayang_di_balik_lensa",
+    "season_16_sirkus_nebula_misteri_kegela"
   ],
   "completed_series_titles": [
     "Pemilik Aura Nol: Rahasia di Bawah Sekolah",
@@ -43,6 +44,7 @@
     "Penjaga Bayangan di Stasiun Luar Angkasa",
     "Kunci Cahaya: Misteri Waktu Kecil",
     "Jelajah Bayangan Antarbintang",
-    "Bayang di Balik Lensa"
+    "Bayang di Balik Lensa",
+    "Sirkus Nebula: Misteri Kegelapan"
   ]
 }
