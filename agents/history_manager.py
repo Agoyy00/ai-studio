@@ -1312,11 +1312,8 @@ class HistoryManager:
             json.dump(clean, f, ensure_ascii=False, indent=2)
 
     def next_experiment_context(self, data: dict, offset: int = 0, is_series: bool = False) -> dict:
-        """Menyiapkan varian durasi A/B bergantian, motif berulang, janji besok & cameo opsional (§10C/10E)."""
-        base_var = str((data or {}).get("last_duration_variant") or "B").upper()
-        # Offset 0 berlawanan dengan last_duration_variant; offset 1 berlawanan lagi agar batch A/B selang-seling
-        first_var = "A" if base_var == "B" else "B"
-        variant = first_var if (offset % 2 == 0) else ("B" if first_var == "A" else "A")
+        """Menyiapkan varian durasi standar padat 55-65s (8-10 adegan, 130-155 kata), motif berulang, janji besok & cameo opsional."""
+        variant = "B"
 
         m_idx = (int((data or {}).get("last_motif_index", -1) or -1) + 1 + offset) % max(1, len(RECURRING_MOTIFS))
         p_idx = int((data or {}).get("last_promise_index", -1) or -1) + 1 + offset

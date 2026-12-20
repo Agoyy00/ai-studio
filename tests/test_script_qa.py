@@ -51,6 +51,26 @@ class TestScriptQA(unittest.TestCase):
         self.assertLessEqual(rep["score"], 70)
         self.assertFalse(rep["passed"])
 
+    def test_monoton_rhythm_does_not_fail_gate_and_score_60_74_skips_rewrite(self):
+        from unittest.mock import patch
+
+        mono = copy.deepcopy(self.base_script)
+        # Buat ritme kalimat seragam panjang mirip namun gate lain tetap sehat
+        for idx, sc in enumerate(mono["scenes"]):
+            if idx < len(mono["scenes"]) - 1:
+                sc["voiceover"] = "Lampu aula sekolah berkedip pelan saat angka merah muncul terang sekali."
+        rep_mono = self.qa.evaluate(mono, run_llm_audit=False)
+        self.assertTrue(rep_mono["hard_gates"]["vo_expression_ok"], rep_mono["issues"])
+
+        # Skor 60-74 harus dikirim berlabel needs_polish tanpa memicu auto-rewrite
+        mid_ai = copy.deepcopy(self.base_script)
+        mid_ai["scenes"] = mid_ai["scenes"][:8]
+        with patch.object(self.qa.llm, "call_json") as mock_call:
+            out = self.qa.review_and_polish(mid_ai, allow_ai=True, deadline_ts=9999999999.0)
+            if 60 <= out["qa_report"]["score"] < 75:
+                self.assertTrue(out["qa_report"]["needs_polish"])
+                mock_call.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

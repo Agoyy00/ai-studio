@@ -1,4 +1,5 @@
 import re
+import time
 from config import (
     DURATION_VARIANTS,
     EXPRESSION_DICTIONARY,
@@ -6,6 +7,7 @@ from config import (
     MINI_ARC_DURATION,
     MIN_QA_PASS_SCORE,
     MOOD_PRESETS,
+    QA_REWRITE_MIN_REMAINING_SEC,
     STANDALONE_FORMAT_NARRATOR,
     STANDALONE_FORMAT_POV,
     TARGET_MAX_DURATION_SEC,
@@ -1112,7 +1114,7 @@ class ScriptQAAgent:
                         f"Gate 5h Adegan klimaks (Adegan {hl_peak_sid}) harus ber-intensity tertinggi (klimaks={max(peak_vals)}, non-klimaks={max(other_vals)})."
                     )
 
-            # Cek variasi ritme panjang kalimat (§6.4)
+            # Cek variasi ritme panjang kalimat (§6.4) — gaya ringan/non-blokir agar tidak memicu rewrite sendirian
             if not vo_expr_issues and (script_data.get("source") == "AI" or script_data.get("check_vo_rhythm")):
                 sent_lens = [
                     len(st.strip().split())
@@ -1126,9 +1128,10 @@ class ScriptQAAgent:
                         if max(sent_lens[r_i : r_i + 3]) - min(sent_lens[r_i : r_i + 3]) <= 1
                     )
                     if flat_3 >= 3:
-                        vo_expr_issues.append(
-                            "Gate 5h Ritme kalimat terlalu monoton (terlalu banyak urutan 3 kalimat dengan panjang mirip; variasikan panjang-pendek)."
+                        issues.append(
+                            "Peringatan gaya: ritme kalimat agak monoton (variasikan panjang-pendek)."
                         )
+                        penalty_log.append({"gate": "VO-Ritme", "severity": "minor", "deduction": 2, "reason": "ritme kalimat mirip berturut-turut"})
 
         hard_gate_vo_expression = len(vo_expr_issues) == 0
         if vo_expr_issues:
@@ -1296,8 +1299,8 @@ class ScriptQAAgent:
             cleaned_script["hook_3s"] = _strip_foreign_leak(hook_clean)
         return cleaned_script
 
-    def review_and_polish(self, script_data: dict, allow_ai: bool = True) -> dict:
-        """Audit 4 Hard Gate (minimal skor 85/100) + auto-rewrite maks 2 kali + pembersihan TTS sebelum voiceover."""
+    def review_and_polish(self, script_data: dict, allow_ai: bool = True, deadline_ts: float = None) -> dict:
+        """Audit 4 Hard Gate + auto-rewrite maks 1x (hanya jika skor <60 & sisa budget >90s); 60-74 dikirim label PERLU POLISH."""
         working = self._apply_tts_cleaning(script_data)
         is_compact = self.llm.uses_compact_json()
         run_llm = allow_ai and (working.get("source") == "AI") and (not is_compact)
@@ -1325,9 +1328,17 @@ class ScriptQAAgent:
         is_series = bool(working.get("is_series"))
         is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
 
-        needs_ai_polish = not report["passed"]
+        # Rule #8 timeout: skor 60-74 langsung kirim berlabel PERLU POLISH tanpa rewrite berulang;
+        # rewrite maks 1x hanya jika skor < 60 DAN sisa budget naskah > 90 detik
+        remaining_budget = (deadline_ts - time.time()) if deadline_ts else 9999.0
+        needs_ai_polish = (not report["passed"]) and (report["score"] < 60) and (remaining_budget > QA_REWRITE_MIN_REMAINING_SEC)
+        if report.get("needs_polish"):
+            print(f"   📝 [Script QA]: Skor {report['score']}/100 (60-74) — lewati rewrite, kirim dengan label PERLU POLISH.", flush=True)
         if needs_ai_polish and allow_ai and working.get("source") != "Fallback" and (not is_compact):
-            for rewrite_idx in range(1, MAX_QA_REWRITES + 1):
+            for rewrite_idx in range(1, min(1, MAX_QA_REWRITES) + 1):
+                if deadline_ts and (deadline_ts - time.time()) <= QA_REWRITE_MIN_REMAINING_SEC:
+                    print("   ⏱️ [Script QA]: Lewati rewrite QA karena sisa budget naskah <= 90s.", flush=True)
+                    break
                 issues_str = "; ".join(report["issues"][:6])
                 print(
                     f"   🛠️ [Script QA]: Gagal syarat lolos ({report['score']}/100 < {MIN_QA_PASS_SCORE}), "
@@ -1363,6 +1374,7 @@ class ScriptQAAgent:
                         polish_prompt,
                         system_role="Indonesian script doctor fixing QA issues in valid JSON only.",
                         task="scriptwriter",
+                        deadline_ts=deadline_ts,
                     )
                 else:
                     expr_list = ", ".join(EXPRESSION_DICTIONARY.keys())

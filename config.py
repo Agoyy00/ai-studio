@@ -32,6 +32,10 @@ MAX_QA_REWRITES = 1
 MAX_LLM_SANITIZER_RETRIES = 2  # retry setelah generasi pertama; batasi kuota agar cegah 429
 MAX_PROVIDER_RETRIES = 1  # retry transport per model untuk 5xx/timeout
 MAX_LLM_REQUESTS_PER_CALL = 60  # budget request cukup luas untuk rotasi lintas provider gratis
+LLM_HTTP_TIMEOUT_SEC = 45  # timeout keras per panggilan HTTP LLM (detik)
+SCRIPT_BUDGET_SEC = 240  # budget waktu keras per naskah (4 menit)
+BATCH_BUDGET_SEC = 720  # budget waktu keras per batch (12 menit)
+QA_REWRITE_MIN_REMAINING_SEC = 90  # auto-rewrite hanya jika sisa budget naskah > 90s
 INTER_SCRIPT_DELAY_SEC = 2  # jeda antar naskah dalam satu batch (anti rate limit)
 
 SERIES_FORMAT_CHOICES = ("per_part", "full_arc", "mini_arc_3")
@@ -46,30 +50,30 @@ DURATION_VARIANTS = {
         "min_scenes": 11,
         "scene_count": 12,
         "rehook_detik": [5, 12, 20, 35, 50, 65],
-        "label": "Varian A (Kontrol 75-90s)",
+        "label": "Varian A (Kontrol Vault 75-90s)",
     },
     "B": {
         "target_sec": 60,
-        "min_sec": 50.0,
-        "max_sec": 74.0,
+        "min_sec": 48.0,
+        "max_sec": 72.0,
         "target_words": "130-155",
-        "min_words": 110,
+        "min_words": 115,
         "min_scenes": 8,
-        "scene_count": 10,
+        "scene_count": 9,
         "rehook_detik": [5, 12, 20, 35, 48],
-        "label": "Varian B (Uji Padat 55-65s)",
+        "label": "Varian B (Standar Padat 55-65s)",
     },
 }
 
 MINI_ARC_DURATION = {
-    "target_sec": 65,
-    "min_sec": 52.0,
-    "max_sec": 80.0,
-    "target_words": "140-175",
-    "min_words": 125,
-    "min_scenes": 10,
-    "scene_count": 11,
-    "rehook_detik": [5, 12, 20, 35, 50],
+    "target_sec": 60,
+    "min_sec": 48.0,
+    "max_sec": 72.0,
+    "target_words": "130-155",
+    "min_words": 115,
+    "min_scenes": 8,
+    "scene_count": 9,
+    "rehook_detik": [5, 12, 20, 35, 48],
 }
 
 RECURRING_MOTIFS = (

@@ -13,29 +13,29 @@ def build_mini_arc_prompt(
     part1_context: dict = None,
     is_compact: bool = False,
 ) -> str:
-    """Susun prompt Mini-Arc Part 1/2/3 durasi 55-75s (11 adegan, 140-170 kata)."""
+    """Susun prompt Mini-Arc Part 1/2/3 durasi 55-65s (9 adegan, 130-155 kata)."""
     if part_num == 1:
         arc_instruction = (
-            "Buat MINI-ARC PART 1/3 durasi 55-75 detik (tepat 11 adegan, total WAJIB 140-170 kata VO bersih). "
-            "WAJIB ramah penonton baru (hook mustahil + aturan main + taruhan personal, NO kata 'subscribe' di awal), "
-            "payoff mini di tengah, lalu akhiri CLIFFHANGER PERTANYAAN SPESIFIK (bukan potong tengah adegan/bukan 'bersambung') + 'Part dua besok jam sepuluh'."
+            "Buat MINI-ARC PART 1/3 durasi 55-65 detik (tepat 9 adegan, total WAJIB 130-155 kata VO bersih). "
+            "WAJIB ramah penonton baru (hook akibat aneh + aturan main + taruhan personal, NO 'subscribe' di awal), "
+            "payoff mini di tengah, lalu akhiri CLIFFHANGER PERTANYAAN A/B SPESIFIK + 'Part dua besok jam sepuluh'."
         )
     elif part_num == 2:
         p1_ctx_line = ""
         if isinstance(part1_context, dict) and part1_context.get("premise"):
-            p1_ctx_line = f"Premis Part 1: {part1_context['premise']} | Blueprint Part 1: {str(part1_context.get('story_blueprint', {}))[:240]}\n"
+            p1_ctx_line = f"Premis P1: {part1_context['premise']} | BP P1: {str(part1_context.get('story_blueprint', {}))[:180]}\n"
         arc_instruction = (
-            "Buat MINI-ARC PART 2/3 durasi 55-75 detik (tepat 11 adegan, total WAJIB 140-170 kata VO bersih).\n"
-            f"Ringkasan Part 1: {summary}\nCliffhanger Part 1: {last_cliff}\n{p1_ctx_line}"
-            "Adegan 1 WAJIB recap maks 1 kalimat menyatu dengan hook ('Kemarin gue ..., sekarang ...'; DILARANG 'di episode sebelumnya' / 'Melanjutkan detik tadi'), "
-            "eskalasi harga naik + pihak lain ikut campur + aturan punya pengecualian, dan akhiri titik terendah/pembalikan fakta + CLIFFHANGER PERTANYAAN SPESIFIK + 'Part tiga besok jam sepuluh'."
+            "Buat MINI-ARC PART 2/3 durasi 55-65 detik (tepat 9 adegan, total WAJIB 130-155 kata VO bersih).\n"
+            f"Ringkasan P1: {summary}\nCliffhanger P1: {last_cliff}\n{p1_ctx_line}"
+            "A1 recap maks 1 kalimat menyatu hook ('Kemarin gue ..., sekarang ...'), "
+            "eskalasi harga naik + pihak lain ikut campur + pilihan sulit, tutup CLIFFHANGER PERTANYAAN A/B + 'Part tiga besok jam sepuluh'."
         )
     else:
         arc_instruction = (
-            "Buat MINI-ARC PART 3/3 (TAMAT) durasi 55-75 detik (tepat 11 adegan, total WAJIB 140-170 kata VO bersih).\n"
-            f"Ringkasan Part 1-2: {summary}\nCliffhanger Part 2: {last_cliff}\nOpen loops WAJIB dijawab tuntas: {open_loops}\n"
-            "Adegan 1 recap maks 1 kalimat menyatu hook ('Kemarin ..., malam ini ...'), konfrontasi klimaks + jawab tuntas SEMUA pertanyaan Part 1-2, "
-            "tutup ending 3 lapis: payoff -> pertanyaan komentar spesifik -> janji besok jam sepuluh malam."
+            "Buat MINI-ARC PART 3/3 (TAMAT) durasi 55-65 detik (tepat 9 adegan, total WAJIB 130-155 kata VO bersih).\n"
+            f"Ringkasan P1-2: {summary}\nCliffhanger P2: {last_cliff}\nOpen loops WAJIB terjawab: {open_loops}\n"
+            "A1 recap 1 kalimat ('Kemarin ..., malam ini ...'), konfrontasi pilihan sulit + payoff berbayar + jawab `want`, "
+            "tutup pertanyaan debat A/B 'Lu pilih X atau Y?' + janji besok jam sepuluh malam."
         )
 
     is_climax = part_num >= 3
@@ -43,22 +43,22 @@ def build_mini_arc_prompt(
 
     if is_compact:
         end_line = (
-            "A11 jawab `want` dengan pilihan sulit & payoff berbayar + tanya A/B 'Lu pilih X atau Y?' + janji besok jam sepuluh malam."
+            "A9 jawab `want` dengan pilihan sulit & payoff berbayar + tanya A/B 'Lu pilih X atau Y?' + janji besok jam sepuluh malam."
             if is_climax
-            else f"A11 tutup kejanggalan + tanya A/B + 'Part {next_w} besok jam sepuluh malam'."
+            else f"A9 tutup kejanggalan + tanya A/B + 'Part {next_w} besok jam sepuluh malam'."
         )
         return (
             f"{arc_instruction}\n"
             f"Arc: {title} ({niche}) | Tokoh: {char_bible[:120]}\n"
-            "Aturan imperatif: tepat 11 objek `scenes` (`id` 1..11), total 140-165 kata. POV 'gue'/'lu' konsisten, kalimat <=14 kata (<=2 koma), angka ditulis kata. "
+            "Aturan imperatif: tepat 9 objek `scenes` (`id` 1..9), total 130-155 kata (maks 165). POV 'gue'/'lu' konsisten, kalimat <=14 kata (<=2 koma), angka ditulis kata. "
             "P1 A1 langsung akibat aneh, 1 mekanisme konsisten, tanam `twist_seed` di A2-4, wajib 1 pilihan sulit, tokoh VO=visual. "
             f"`emo` beda tiap adegan (NO 3x tegang berurut), `pose`(4-6w EN 1 aksi sesuai VO, NO pose berulang) & `loc`(3-4w EN spesifik cerita). {end_line}\n"
             "❌G: 'Baru lima menit... lima ribu orang panik tanpa korban dekat'\n"
             "✅L: 'Gigi belakang Raka ngilu tiap kode diketik! Ia memilih membakar kartu atau melanggar janji.'\n"
             "JSON saja:\n"
             "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=5w\",\"fear\":\"<=5w\",\"stakes\":\"<=5w\",\"twist_seed\":\"<=6w\",\"obj\":\"<=7w\",\"mys\":\"<=7w\",\"sec\":\"<=7w\",\"clues\":[\"A2:...\",\"A5:...\"],\"anomaly\":\"<=8w\"},"
-            "\"scenes\":[{\"id\":1,\"vo\":\"12-15 kata, <=14w/kalimat\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "
-            "(ULANGI tepat `id` 1..11)"
+            "\"scenes\":[{\"id\":1,\"vo\":\"12-16 kata, <=14w/kalimat\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "
+            "(ULANGI tepat `id` 1..9)"
         )
 
     return (

@@ -362,6 +362,7 @@ class ScriptwriterAgent:
         recent_visual_fingerprints: list = None,
         duration_variant: str = "",
         experiment_ctx: dict = None,
+        deadline_ts: float = None,
     ) -> dict:
         """Membuat 1 naskah standalone lengkap (Varian A 75-90s atau Varian B 50-65s; Dual-Scope POV/Narator)."""
         exp_c = dict(experiment_ctx) if isinstance(experiment_ctx, dict) else {}
@@ -433,7 +434,7 @@ class ScriptwriterAgent:
                     is_series=False, enforce_structural_fields=True,
                     recent_visual_fps=recent_visual_fingerprints,
                     min_words=dur_cfg["min_words"], min_scenes=dur_cfg["min_scenes"],
-                    max_words=240 if dur_var == "A" else 175,
+                    max_words=170 if allow_ai else (240 if dur_var == "A" else 170),
                     expected_protagonist=rot_char["name"],
                     story_format=story_format,
                     cooldown_details=cooldown_details,
@@ -444,8 +445,11 @@ class ScriptwriterAgent:
                 system_role="Indonesian YouTube Shorts screenwriter. Follow exact scene/word counts, natural ID VO, and EN visual cues. Valid JSON only.",
                 task="scriptwriter",
                 validate_fn=_validate_fresh_script,
+                deadline_ts=deadline_ts,
             )
-            min_accept = max(6, dur_cfg["min_scenes"] - 3)
+            winner_model = self.llm._last_model_used
+            regen_count = self.llm._last_regen_count
+            min_accept = max(6, dur_cfg["min_scenes"] - 2)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= min_accept:
                 mood_key = self._resolve_mood_preset(fb_env_pick, niche, str(ai_res.get("mood_preset", "")).strip())
                 char_sheet = str(ai_res.get("character_sheet") or rot_char["character_sheet"]).strip()
@@ -453,6 +457,8 @@ class ScriptwriterAgent:
                     char_sheet = rot_char["character_sheet"]
                 scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, char_sheet, fb_env_pick, style_desc, mood_key=mood_key)
                 scenes = _pad_short_scenes(scenes, min_count=dur_cfg["min_scenes"])
+                if sum(len(strip_speech_markers(s.get("voiceover", "")).split()) for s in scenes) > 170:
+                    scenes = _trim_beats_for_variant_b(scenes, target_n=max(8, min(10, len(scenes))))
                 final_title = str(ai_res.get("title") or title).strip()
                 derived_premise = derive_premise_from_vo(scenes, title=final_title, fallback=premise)
                 blueprint = _build_story_blueprint(
@@ -477,6 +483,7 @@ class ScriptwriterAgent:
                         "story_blueprint": blueprint, "voice_preset": voice_preset,
                         "character_sheet": char_sheet, "scenes": scenes, "is_series": False,
                         "source": "AI", "duration_variant": dur_var,
+                        "llm_meta": {"winner_model": winner_model, "regen_count": regen_count},
                         "recent_fingerprints": recent_fingerprints,
                         "recent_visual_fingerprints": recent_visual_fingerprints,
                     },
@@ -574,6 +581,7 @@ class ScriptwriterAgent:
         sent_titles: list = None,
         recent_visual_fingerprints: list = None,
         experiment_ctx: dict = None,
+        deadline_ts: float = None,
     ) -> dict:
         """Membuat 1 Naskah SERIAL (per_part / full_arc / mini_arc_3) dengan Open Loop, Cliffhanger, Tempo & VO 2 Arah."""
         exp_c = dict(experiment_ctx) if isinstance(experiment_ctx, dict) else {}
@@ -615,9 +623,9 @@ class ScriptwriterAgent:
         is_climax_part = is_full_arc or (part_num >= total_parts)
         _next_part_word = {2: "dua", 3: "tiga", 4: "empat", 5: "lima", 6: "enam", 7: "tujuh", 8: "delapan"}.get(part_num + 1, str(part_num + 1))
 
-        ser_min_words = MINI_ARC_DURATION["min_words"] if is_mini_arc else 170
-        ser_max_words = 195 if is_mini_arc else 260
-        ser_min_scenes = MINI_ARC_DURATION["min_scenes"] if is_mini_arc else 10
+        ser_min_words = MINI_ARC_DURATION["min_words"] if is_mini_arc else 115
+        ser_max_words = 170
+        ser_min_scenes = MINI_ARC_DURATION["min_scenes"] if is_mini_arc else 8
 
         if allow_ai:
             is_compact = self.llm.uses_compact_json() or self.llm.uses_concise_script_schema()
@@ -659,8 +667,11 @@ class ScriptwriterAgent:
                 system_role="Indonesian animated series screenwriter. Follow exact scene/word counts, continuity, natural ID VO, and EN visual cues. Valid JSON only.",
                 task="scriptwriter",
                 validate_fn=_validate_series_ai,
+                deadline_ts=deadline_ts,
             )
-            min_accept_s = max(6, ser_min_scenes - 3)
+            winner_model_s = self.llm._last_model_used
+            regen_count_s = self.llm._last_regen_count
+            min_accept_s = max(6, ser_min_scenes - 2)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= min_accept_s:
                 mood_key = self._resolve_mood_preset("school_aura", niche, str(ai_res.get("mood_preset", "")).strip())
                 ep_title = str(ai_res.get("episode_title") or ("Awal Kejanggalan" if is_mini_arc and part_num == 1 else f"Part {part_num}")).strip()
@@ -672,6 +683,8 @@ class ScriptwriterAgent:
                 lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_ai, flags=re.IGNORECASE).strip()
                 scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, lead_char, "school_aura", style_desc, mood_key=mood_key)
                 scenes = _pad_short_scenes(scenes, min_count=ser_min_scenes)
+                if sum(len(strip_speech_markers(s.get("voiceover", "")).split()) for s in scenes) > 170:
+                    scenes = _trim_beats_for_variant_b(scenes, target_n=max(8, min(10, len(scenes))))
                 if (not is_climax_part) and (not is_mini_arc) and scenes and not re.search(r"\blanjut\s+(?:ke\s+)?part\b", scenes[-1].get("voiceover", "").lower()):
                     scenes[-1]["voiceover"] = scenes[-1]["voiceover"].rstrip() + f" Lanjut Part {_next_part_word}?"
                 if is_full_arc:
@@ -714,6 +727,7 @@ class ScriptwriterAgent:
                         "cliffhanger": str(ai_res.get("cliffhanger") or scenes[-1]["voiceover"]).strip(),
                         "voice_preset": s_voice, "character_sheet": lead_char,
                         "scenes": scenes, "is_series": True, "source": "AI",
+                        "llm_meta": {"winner_model": winner_model_s, "regen_count": regen_count_s},
                         "recent_fingerprints": recent_fingerprints,
                         "recent_visual_fingerprints": recent_visual_fingerprints,
                     },

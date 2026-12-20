@@ -6,10 +6,12 @@ import time
 from datetime import datetime, date, timezone, timedelta
 
 from config import (
+    BATCH_BUDGET_SEC,
     DEFAULT_BATCH_COUNT,
     INTER_SCRIPT_DELAY_SEC,
     SCHEDULE_ANCHOR_WIB,
     SCHEDULE_INTERVAL_DAYS,
+    SCRIPT_BUDGET_SEC,
     SERIES_FORMAT_CHOICES,
 )
 from agents.llm_client import LLMClient
@@ -76,6 +78,11 @@ def main():
 
     llm_client = LLMClient()
     allow_ai = not args.no_ai
+    batch_start_ts = time.time()
+    batch_deadline_ts = batch_start_ts + BATCH_BUDGET_SEC
+    if allow_ai:
+        llm_client.probe_model_pool_health()
+
     ideator = IdeatorAgent(llm_client=llm_client)
     scriptwriter = ScriptwriterAgent(llm_client=llm_client)
     qa_agent = ScriptQAAgent(llm_client=llm_client)
@@ -132,11 +139,37 @@ def main():
     produced_mini_arc_parts = []
     compilation_final = None
     sent_ok_count = 0
+    stopped_by_budget = False
+    batch_obs_rows = []
+    run_date_str = now_wib.date().isoformat()
 
-    # 1. Produksi Naskah Standalone (1..standalone_count, selang-seling Varian A/B §10C)
+    def _record_obs(slot_lbl: str, script_pkg: dict, start_ts: float):
+        end_ts = time.time()
+        elapsed_s = round(end_ts - start_ts, 1)
+        qa_r = script_pkg.get("qa_report") or {}
+        l_meta = script_pkg.get("llm_meta") or {}
+        w_mod = l_meta.get("winner_model")
+        mod_str = f"{w_mod[0]}/{w_mod[1]}" if isinstance(w_mod, (tuple, list)) and len(w_mod) == 2 else str(w_mod or script_pkg.get("source", "-"))
+        regen_n = int(l_meta.get("regen_count", 0) or 0)
+        sc_score = qa_r.get("score", "-")
+        vo_dur = script_pkg.get("total_duration", qa_r.get("est_duration_sec", 0))
+        row = (
+            f"[{slot_lbl}] '{script_pkg.get('title', '-')[:42]}' | src={script_pkg.get('source', '-')} | "
+            f"model={mod_str} | regen={regen_n} | QA={sc_score}/100 | VO={vo_dur}s | waktu={elapsed_s}s"
+        )
+        batch_obs_rows.append(row)
+        print(f"   📈 [Observabilitas] {row}", flush=True)
+
+    # 1. Produksi Naskah Standalone DULU (checkpoint langsung kirim + catat history per naskah)
     for idx, idea in enumerate(standalone_ideas, start=1):
+        if time.time() >= batch_deadline_ts:
+            stopped_by_budget = True
+            print(f"⏱️ Budget batch ({BATCH_BUDGET_SEC}s) tercapai sebelum Standalone {idx}; hentikan batch dengan aman.", flush=True)
+            break
+        slot_start_ts = time.time()
+        script_deadline = min(batch_deadline_ts, slot_start_ts + SCRIPT_BUDGET_SEC)
         exp_ctx = history_mgr.next_experiment_context(history_data, offset=idx - 1, is_series=False)
-        print(f"\n--- 📦 Memproduksi Standalone {idx}/{total_delivery} [Varian {exp_ctx['duration_variant']}]: {idea['title']} ---", flush=True)
+        print(f"\n--- 📦 Memproduksi Standalone {idx}/{total_delivery} [Varian {exp_ctx['duration_variant']}] mulai={datetime.now(WIB_TZ).strftime('%H:%M:%S')} ---", flush=True)
         raw_script = scriptwriter.write_standalone_script(
             idea,
             sent_titles=history_data.get("sent_titles", []),
@@ -144,15 +177,16 @@ def main():
             recent_fingerprints=recent_fps,
             recent_visual_fingerprints=recent_vis_fps,
             experiment_ctx=exp_ctx,
+            deadline_ts=script_deadline,
         )
         raw_script["recent_fingerprints"] = recent_fps
         raw_script["recent_visual_fingerprints"] = recent_vis_fps
         raw_script["check_character_registry"] = True
         raw_script["_history_manager"] = history_mgr
-        qa_script = qa_agent.review_and_polish(raw_script, allow_ai=allow_ai)
+        qa_script = qa_agent.review_and_polish(raw_script, allow_ai=allow_ai, deadline_ts=script_deadline)
         if not qa_script["qa_report"]["passed"] and qa_script["qa_report"]["score"] < 60 and raw_script.get("source") == "AI":
             print(
-                f"   ⚠️ Naskah AI gagal lolos Hard Gate QA ({qa_script['qa_report']['score']}/100) setelah 2x rewrite; "
+                f"   ⚠️ Naskah AI gagal lolos Hard Gate QA ({qa_script['qa_report']['score']}/100) — "
                 "beralih ke naskah terkurasi yang terverifikasi...",
                 flush=True,
             )
@@ -176,9 +210,11 @@ def main():
             script_index=idx,
             voice_override=args.voice,
         )
+        _record_obs(f"Standalone {idx}/{total_delivery}", voiced_script, slot_start_ts)
         if telegram.send_script_package(voiced_script, idx=idx, total=total_delivery):
             sent_ok_count += 1
             produced_standalone.append(voiced_script)
+            history_mgr.record_batch(history_data, [voiced_script], run_date_str)
             if voiced_script.get("character_sheet"):
                 recent_vis_fps = list(recent_vis_fps) + [{
                     "title": voiced_script.get("title", ""),
@@ -187,144 +223,185 @@ def main():
                     "visual_fingerprint": voiced_script.get("visual_fingerprint"),
                 }]
         if allow_ai and INTER_SCRIPT_DELAY_SEC > 0 and (idx < standalone_count or include_series):
-            print(f"   ⏳ Jeda pacing API {INTER_SCRIPT_DELAY_SEC}s antar naskah (anti 429)...", flush=True)
-            time.sleep(INTER_SCRIPT_DELAY_SEC)
+            if (batch_deadline_ts - time.time()) > INTER_SCRIPT_DELAY_SEC:
+                print(f"   ⏳ Jeda pacing API {INTER_SCRIPT_DELAY_SEC}s antar naskah (anti 429)...", flush=True)
+                time.sleep(INTER_SCRIPT_DELAY_SEC)
 
-    # 2. Produksi Slot Spesial: 1 Naskah SERIES (per_part / full_arc) ATAU 1 Paket Mini-Arc 3 Part + Kompilasi Long-Form
-    if include_series and series_state and is_mini_arc:
+    # 2. Produksi Slot Spesial TERAKHIR (Mini-Arc 3 Part checkpoint kirim PER PART, atau Series)
+    if (not stopped_by_budget) and include_series and series_state and is_mini_arc:
         ser_exp_ctx = history_mgr.next_experiment_context(history_data, offset=standalone_count, is_series=True)
         locked_cast = history_mgr.get_series_voice_cast(series_state.get("series_id", ""))
-        print(f"\n--- 🎬 Memproduksi MINI-ARC 3 PART + KOMPILASI: {series_state['title']} ---", flush=True)
-        mini_parts, _ = scriptwriter.write_mini_arc_package(
-            series_state,
-            allow_ai=allow_ai,
-            recent_fingerprints=recent_fps,
-            sent_titles=history_data.get("sent_titles", []),
-            recent_visual_fingerprints=recent_vis_fps,
-            experiment_ctx=ser_exp_ctx,
-        )
-        voiced_parts = []
-        sim_state_fb = dict(series_state)
-        sim_state_fb["total_planned_parts"] = 3
-        for p_offset, raw_part in enumerate(mini_parts, start=1):
+        print(f"\n--- 🎬 Memproduksi MINI-ARC 3 PART (Checkpoint Per Part): {series_state['title']} ---", flush=True)
+        sim_state = dict(series_state)
+        sim_state["total_planned_parts"] = 3
+        running_fps = list(recent_fps)
+        running_vis_fps = list(recent_vis_fps)
+
+        for p_offset in (1, 2, 3):
+            if time.time() >= batch_deadline_ts:
+                stopped_by_budget = True
+                print(f"⏱️ Budget batch ({BATCH_BUDGET_SEC}s) tercapai sebelum Mini-Arc Part {p_offset}; part selesai sudah terkirim.", flush=True)
+                break
+            part_start_ts = time.time()
+            part_deadline = min(batch_deadline_ts, part_start_ts + SCRIPT_BUDGET_SEC)
             pkg_idx = standalone_count + p_offset
-            raw_part["recent_fingerprints"] = recent_fps
-            raw_part["recent_visual_fingerprints"] = recent_vis_fps
+            sim_state["current_part"] = p_offset
+            p_ctx = dict(ser_exp_ctx)
+            p_ctx["promise_index"] = int(ser_exp_ctx.get("promise_index", 0) or 0) + (p_offset - 1)
+
+            raw_part = scriptwriter.write_series_script(
+                sim_state,
+                series_format="mini_arc_3",
+                allow_ai=allow_ai,
+                recent_fingerprints=running_fps,
+                sent_titles=history_data.get("sent_titles", []),
+                recent_visual_fingerprints=running_vis_fps,
+                experiment_ctx=p_ctx,
+                deadline_ts=part_deadline,
+            )
+            raw_part["recent_fingerprints"] = running_fps
+            raw_part["recent_visual_fingerprints"] = running_vis_fps
             raw_part["check_character_registry"] = True
             raw_part["_history_manager"] = history_mgr
             if locked_cast and isinstance(raw_part.get("voice_cast"), dict):
                 for spk, prof in locked_cast.items():
                     if spk in raw_part["voice_cast"]:
                         raw_part["voice_cast"][spk] = prof
-            qa_part = qa_agent.review_and_polish(raw_part, allow_ai=allow_ai)
+            qa_part = qa_agent.review_and_polish(raw_part, allow_ai=allow_ai, deadline_ts=part_deadline)
             if not qa_part["qa_report"]["passed"] and qa_part["qa_report"]["score"] < 60 and raw_part.get("source") == "AI":
                 print(
                     f"   ⚠️ Mini-Arc Part {p_offset}/3 gagal lolos QA ({qa_part['qa_report']['score']}/100); beralih ke fallback terverifikasi...",
                     flush=True,
                 )
-                sim_state_fb["current_part"] = p_offset
                 fb_part = scriptwriter.write_series_script(
-                    sim_state_fb,
+                    sim_state,
                     series_format="mini_arc_3",
                     allow_ai=False,
-                    recent_fingerprints=recent_fps,
+                    recent_fingerprints=running_fps,
                     sent_titles=history_data.get("sent_titles", []),
-                    recent_visual_fingerprints=recent_vis_fps,
-                    experiment_ctx=ser_exp_ctx,
+                    recent_visual_fingerprints=running_vis_fps,
+                    experiment_ctx=p_ctx,
                 )
-                fb_part["recent_fingerprints"] = recent_fps
-                fb_part["recent_visual_fingerprints"] = recent_vis_fps
+                fb_part["recent_fingerprints"] = running_fps
+                fb_part["recent_visual_fingerprints"] = running_vis_fps
                 fb_part["check_character_registry"] = True
                 fb_part["_history_manager"] = history_mgr
                 qa_part = qa_agent.review_and_polish(fb_part, allow_ai=False)
+
             qa_part.pop("_history_manager", None)
             voiced_part = voice_agent.generate_script_voiceover(
                 qa_part,
                 script_index=pkg_idx,
                 voice_override=args.voice,
             )
-            sim_state_fb["last_cliffhanger"] = voiced_part.get("cliffhanger", "")
-            voiced_parts.append(voiced_part)
-
-        compilation_final = build_mini_arc_compilation(voiced_parts, series_state)
-        for p_offset, vp in enumerate(voiced_parts, start=1):
-            vp["mini_arc_compilation"] = compilation_final
-            pkg_idx = standalone_count + p_offset
-            if telegram.send_script_package(vp, idx=pkg_idx, total=total_delivery):
+            _record_obs(f"Mini-Arc P{p_offset}/3", voiced_part, part_start_ts)
+            if telegram.send_script_package(voiced_part, idx=pkg_idx, total=total_delivery):
                 sent_ok_count += 1
-                produced_mini_arc_parts.append(vp)
-        if voiced_parts:
-            telegram.send_mini_arc_compilation_package(compilation_final, idx=total_delivery, total=total_delivery)
-            produced_series = produced_mini_arc_parts[-1] if produced_mini_arc_parts else None
+                produced_mini_arc_parts.append(voiced_part)
+                history_mgr.record_batch(history_data, [voiced_part], run_date_str)
 
-    elif include_series and series_state:
-        s_idx = total_delivery
-        ser_exp_ctx = history_mgr.next_experiment_context(history_data, offset=standalone_count, is_series=True)
-        print(f"\n--- 📺 Memproduksi SERIES {s_idx}/{total_delivery}: {series_state['title']} (Part {series_state.get('current_part', 1)}) ---", flush=True)
-        raw_series = scriptwriter.write_series_script(
-            series_state,
-            series_format=args.series_format,
-            allow_ai=allow_ai,
-            recent_fingerprints=recent_fps,
-            sent_titles=history_data.get("sent_titles", []),
-            recent_visual_fingerprints=recent_vis_fps,
-            experiment_ctx=ser_exp_ctx,
-        )
-        raw_series["recent_fingerprints"] = recent_fps
-        raw_series["recent_visual_fingerprints"] = recent_vis_fps
-        raw_series["check_character_registry"] = True
-        raw_series["_history_manager"] = history_mgr
-        locked_cast = history_mgr.get_series_voice_cast(series_state.get("series_id", ""))
-        if locked_cast and isinstance(raw_series.get("voice_cast"), dict):
-            for spk, prof in locked_cast.items():
-                if spk in raw_series["voice_cast"]:
-                    raw_series["voice_cast"][spk] = prof
-        qa_series = qa_agent.review_and_polish(raw_series, allow_ai=allow_ai)
-        if not qa_series["qa_report"]["passed"] and qa_series["qa_report"]["score"] < 60 and raw_series.get("source") == "AI":
-            print(
-                f"   ⚠️ Series AI gagal lolos Hard Gate QA ({qa_series['qa_report']['score']}/100) setelah 2x rewrite; "
-                "beralih ke Series terkurasi yang terverifikasi...",
-                flush=True,
-            )
-            fallback_series = scriptwriter.write_series_script(
+            # Update state kontinuitas ke Part berikutnya
+            part_sum = voiced_part.get("part_summary") or voiced_part.get("premise", "")
+            prev_sum = sim_state.get("story_summary", "").strip()
+            entry = f"[Part {p_offset} - {voiced_part.get('episode_title', '')}]: {part_sum}"
+            sim_state["story_summary"] = f"{prev_sum}\n{entry}".strip() if prev_sum else entry
+            sim_state["last_cliffhanger"] = voiced_part.get("cliffhanger", "")
+            if voiced_part.get("open_loop"):
+                loops = list(sim_state.get("open_loops", []))
+                if voiced_part["open_loop"] not in loops:
+                    loops.append(voiced_part["open_loop"])
+                sim_state["open_loops"] = loops[-5:]
+            if allow_ai and INTER_SCRIPT_DELAY_SEC > 0 and p_offset < 3 and (batch_deadline_ts - time.time()) > INTER_SCRIPT_DELAY_SEC:
+                time.sleep(INTER_SCRIPT_DELAY_SEC)
+
+        if produced_mini_arc_parts:
+            compilation_final = build_mini_arc_compilation(produced_mini_arc_parts, series_state)
+            if len(produced_mini_arc_parts) >= 3:
+                telegram.send_mini_arc_compilation_package(compilation_final, idx=total_delivery, total=total_delivery)
+            produced_series = produced_mini_arc_parts[-1]
+
+    elif (not stopped_by_budget) and include_series and series_state:
+        if time.time() >= batch_deadline_ts:
+            stopped_by_budget = True
+        else:
+            s_idx = total_delivery
+            ser_start_ts = time.time()
+            ser_deadline = min(batch_deadline_ts, ser_start_ts + SCRIPT_BUDGET_SEC)
+            ser_exp_ctx = history_mgr.next_experiment_context(history_data, offset=standalone_count, is_series=True)
+            print(f"\n--- 📺 Memproduksi SERIES {s_idx}/{total_delivery}: {series_state['title']} (Part {series_state.get('current_part', 1)}) ---", flush=True)
+            raw_series = scriptwriter.write_series_script(
                 series_state,
                 series_format=args.series_format,
-                allow_ai=False,
+                allow_ai=allow_ai,
                 recent_fingerprints=recent_fps,
                 sent_titles=history_data.get("sent_titles", []),
                 recent_visual_fingerprints=recent_vis_fps,
                 experiment_ctx=ser_exp_ctx,
+                deadline_ts=ser_deadline,
             )
-            fallback_series["recent_fingerprints"] = recent_fps
-            fallback_series["recent_visual_fingerprints"] = recent_vis_fps
-            fallback_series["check_character_registry"] = True
-            fallback_series["_history_manager"] = history_mgr
-            if locked_cast and isinstance(fallback_series.get("voice_cast"), dict):
+            raw_series["recent_fingerprints"] = recent_fps
+            raw_series["recent_visual_fingerprints"] = recent_vis_fps
+            raw_series["check_character_registry"] = True
+            raw_series["_history_manager"] = history_mgr
+            locked_cast = history_mgr.get_series_voice_cast(series_state.get("series_id", ""))
+            if locked_cast and isinstance(raw_series.get("voice_cast"), dict):
                 for spk, prof in locked_cast.items():
-                    if spk in fallback_series["voice_cast"]:
-                        fallback_series["voice_cast"][spk] = prof
-            qa_series = qa_agent.review_and_polish(fallback_series, allow_ai=False)
+                    if spk in raw_series["voice_cast"]:
+                        raw_series["voice_cast"][spk] = prof
+            qa_series = qa_agent.review_and_polish(raw_series, allow_ai=allow_ai, deadline_ts=ser_deadline)
+            if not qa_series["qa_report"]["passed"] and qa_series["qa_report"]["score"] < 60 and raw_series.get("source") == "AI":
+                print(
+                    f"   ⚠️ Series AI gagal lolos Hard Gate QA ({qa_series['qa_report']['score']}/100) — "
+                    "beralih ke Series terkurasi yang terverifikasi...",
+                    flush=True,
+                )
+                fallback_series = scriptwriter.write_series_script(
+                    series_state,
+                    series_format=args.series_format,
+                    allow_ai=False,
+                    recent_fingerprints=recent_fps,
+                    sent_titles=history_data.get("sent_titles", []),
+                    recent_visual_fingerprints=recent_vis_fps,
+                    experiment_ctx=ser_exp_ctx,
+                )
+                fallback_series["recent_fingerprints"] = recent_fps
+                fallback_series["recent_visual_fingerprints"] = recent_vis_fps
+                fallback_series["check_character_registry"] = True
+                fallback_series["_history_manager"] = history_mgr
+                if locked_cast and isinstance(fallback_series.get("voice_cast"), dict):
+                    for spk, prof in locked_cast.items():
+                        if spk in fallback_series["voice_cast"]:
+                            fallback_series["voice_cast"][spk] = prof
+                qa_series = qa_agent.review_and_polish(fallback_series, allow_ai=False)
 
-        qa_series.pop("_history_manager", None)
-        voiced_series = voice_agent.generate_script_voiceover(
-            qa_series,
-            script_index=s_idx,
-            voice_override=args.voice,
-        )
-        if telegram.send_script_package(voiced_series, idx=s_idx, total=total_delivery):
-            sent_ok_count += 1
-            produced_series = voiced_series
+            qa_series.pop("_history_manager", None)
+            voiced_series = voice_agent.generate_script_voiceover(
+                qa_series,
+                script_index=s_idx,
+                voice_override=args.voice,
+            )
+            _record_obs(f"Series {s_idx}/{total_delivery}", voiced_series, ser_start_ts)
+            if telegram.send_script_package(voiced_series, idx=s_idx, total=total_delivery):
+                sent_ok_count += 1
+                produced_series = voiced_series
+                history_mgr.record_batch(history_data, [voiced_series], run_date_str)
+
+    if stopped_by_budget:
+        budget_msg = f"⏱️ Batch berhenti karena budget waktu ({BATCH_BUDGET_SEC // 60} menit), {sent_ok_count} dari {total_delivery} naskah terkirim."
+        print(budget_msg, flush=True)
+        try:
+            telegram.send_html(budget_msg)
+        except Exception:
+            pass
 
     if sent_ok_count == 0:
         print("❌ Tidak ada paket naskah + voice yang berhasil dikirim.", flush=True)
         sys.exit(1)
 
-    # Simpan histori standalone + series (fingerprints & karakter) & majukan episode series bila sukses terkirim
-    run_date_str = now_wib.date().isoformat()
+    # Kumpulkan output + simpan final seri bila perlu (standalone & mini-arc sudah checkpoint per naskah)
     series_entries = produced_mini_arc_parts if produced_mini_arc_parts else ([produced_series] if produced_series else [])
     all_produced = list(produced_standalone) + series_entries
 
-    # Kumpulkan naskah .md + VO .mp3 + kompilasi mini-arc ke output/<YYYY-MM-DD>/
     dated_dir = os.path.join("output", run_date_str)
     os.makedirs(dated_dir, exist_ok=True)
     for sc_item in all_produced:
@@ -337,8 +414,7 @@ def main():
         if comp_md and os.path.exists(comp_md):
             shutil.copy2(comp_md, os.path.join(dated_dir, os.path.basename(comp_md)))
 
-    history_mgr.record_batch(history_data, all_produced, run_date_str)
-    if produced_series and series_state:
+    if produced_series and series_state and (not is_mini_arc or len(produced_mini_arc_parts) >= 3):
         history_mgr.advance_series_state(
             series_state,
             produced_series,
@@ -346,6 +422,12 @@ def main():
             llm_client=llm_client,
             allow_ai=allow_ai,
         )
+
+    print("\n" + "=" * 68, flush=True)
+    print(f"📊 RINGKASAN BATCH ({sent_ok_count}/{total_delivery} terkirim | total={round(time.time() - batch_start_ts, 1)}s):", flush=True)
+    for r_line in batch_obs_rows:
+        print(f"  - {r_line}", flush=True)
+    print("=" * 68, flush=True)
 
     print(f"\n🎉 SELESAI! {sent_ok_count}/{total_delivery} naskah lolos QA & audio MP3 terkirim ke Telegram!", flush=True)
 
