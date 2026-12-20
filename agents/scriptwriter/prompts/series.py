@@ -43,19 +43,22 @@ def build_series_prompt(
         )
 
     if is_compact:
+        end_line = (
+            "A12 tuntaskan semua misteri dengan bukti nyata."
+            if is_climax_part
+            else f"A12 tutup kejanggalan membekas+tanya+'Lanjut Part {next_part_word}?'."
+        )
         return (
             f"{arc_instruction}\n"
-            "ATURAN MUTLAK JUMLAH ADEGAN: Array `scenes` WAJIB berisi TEPAT 12 objek (`id` 1 sampai 12, DILARANG kurang!), total ~185-215 kata.\n"
-            f"Judul Serial: {title} ({niche}) | Tokoh: {char_bible[:140]}\n"
-            "Checklist:\n"
-            "1. POV 'gue', 100% Bahasa Indonesia alami (nol singkatan/typo/kata asing). Kata kunci judul Serial wajib muncul di VO.\n"
-            "2. Variasi `tempo` (`fast`/`moderate`/`slow`/`pause`) & `emo` (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`), `[jeda 0.45s]` sebelum kejutan.\n"
-            + ("3. Adegan terakhir menuntaskan konflik dengan bukti nyata.\n" if is_climax_part else f"3. Adegan terakhir kejanggalan pembekas + pertanyaan + 'Lanjut Part {next_part_word}?'.\n")
-            + "4. `pose` (4-7 kata) & `loc` (3-5 kata) WAJIB BAHASA INGGRIS murni.\n"
-            "Kembalikan JSON valid padat:\n"
-            "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=6 kata\",\"fear\":\"<=6 kata\",\"stakes\":\"<=6 kata\",\"obj\":\"<=8 kata\",\"mys\":\"<=8 kata\",\"sec\":\"<=8 kata\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"],\"anomaly\":\"<=10 kata\"},"
-            "\"scenes\":[{\"id\":1,\"vo\":\"15-17 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "
-            "(ULANGI objek scene untuk seluruh `id` 1..12!)"
+            f"WAJIB TEPAT 12 objek di `scenes` (`id` 1..12), total 185-215 kata VO.\n"
+            f"Serial: {title} ({niche}) | Tokoh: {char_bible[:120]}\n"
+            "Syarat: POV 'gue', 100% ID alami (nol singkatan/typo/asing), kata kunci judul wajib muncul di VO, `[jeda 0.45s]` sebelum kejutan, "
+            f"variasi `tempo`(fast/moderate/slow/pause) & `emo`(penasaran/waspada/tegang/kaget/takut/sedih/haru/lega/marah/sinis/ceria/netral), "
+            f"`pose`(4-6w EN) & `loc`(3-4w EN). {end_line}\n"
+            "JSON saja:\n"
+            "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=5w\",\"fear\":\"<=5w\",\"stakes\":\"<=5w\",\"obj\":\"<=7w\",\"mys\":\"<=7w\",\"sec\":\"<=7w\",\"clues\":[\"A2:...\",\"A5:...\"],\"anomaly\":\"<=8w\"},"
+            "\"scenes\":[{\"id\":1,\"vo\":\"15-17 kata\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "
+            "(ULANGI tepat `id` 1..12)"
         )
 
     return (

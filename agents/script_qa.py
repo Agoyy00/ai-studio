@@ -196,49 +196,32 @@ class ScriptQAAgent:
     def _audit_language_with_llm(self, script_data: dict) -> list:
         """Audit kata-per-kata bahasa Indonesia & 5 aturan cerita/produksi QA pada temperature 0.2."""
         scenes_vo = [
-            (
-                f"Adegan {sc.get('scene_id', i + 1)} | Shot: {sc.get('camera_shot', '-')} | "
-                f"VO: {strip_speech_markers(sc.get('voiceover', ''))} | "
-                f"Visual: {str(sc.get('visual_prompt', ''))[:160]}"
-            )
+            f"A{sc.get('scene_id', i + 1)} ({sc.get('camera_shot', '-')}): {strip_speech_markers(sc.get('voiceover', ''))}"
             for i, sc in enumerate(script_data.get("scenes", []))
         ]
         if not scenes_vo:
             return ["Adegan 1: Naskah kosong (\"\")."]
 
         bp = script_data.get("story_blueprint") or {}
-        recent_fps = (script_data.get("recent_fingerprints") or [])[-3:]
-        recent_summary = [
-            {
-                "title": item.get("title", ""),
-                "fingerprint": item.get("fingerprint", {}),
-            }
-            for item in recent_fps
-            if isinstance(item, dict)
-        ]
+        bp_brief = {
+            "obj": bp.get("main_objective", ""),
+            "mys": bp.get("central_mystery", ""),
+            "sec": (bp.get("ending_secret") or {}).get("secret", ""),
+        }
         audit_prompt = (
-            "Lakukan AUDIT KETAT Bahasa Indonesia & 7 Aturan Cerita/Produksi pada naskah berikut.\n"
-            f"Judul: {script_data.get('title', '')}\n"
-            f"Premis: {script_data.get('premise', '')}\n"
-            f"Blueprint: {bp}\n"
-            f"Ringkasan 3 Sidik Jari Cerita Terakhir (untuk cek pengulangan kerangka): {recent_summary}\n"
-            "Daftar Adegan:\n" + "\n".join(scenes_vo) + "\n\n"
-            "Periksa poin-poin berikut:\n"
-            "0. Bahasa Indonesia: gaul wajar ('gue', 'lu', 'nggak', 'kaget') BOLEH. Tandai hanya typo parah, kata asing/gibberish, atau kalimat rancu.\n"
-            "1. Ada informasi tanpa sumber (tokoh tiba-tiba tahu tanpa dijelaskan sumbernya)?\n"
-            "2. Twist akhir belum punya minimal 2 petunjuk yang ditanam sebelumnya?\n"
-            "3. Ada tokoh bernama tanpa fungsi nyata?\n"
-            "4. Ada teks isian, kalimat terpotong, atau sisa template?\n"
-            "5. Ada lokasi, cuaca, jumlah tokoh, atau shot (misal two-shot saat subjek tunggal) yang bertentangan?\n"
-            "6. Apakah VO menepati judul dan premis? Sebutkan kata kunci judul/premis yang tidak muncul atau melenceng dari isi VO.\n"
-            "7. Apakah kerangka cerita ini berbeda dari ringkasan/sidik jari 3 naskah terakhir?\n"
-            "WAJIB: Setiap temuan HARUS menyebut nomor adegan ('Adegan X') dan kutipan buktinya ('\"...\"')!\n"
-            "Kembalikan JSON strictly:\n"
+            "AUDIT KETAT naskah ID (gaul wajar boleh).\n"
+            f"Judul: {script_data.get('title', '')} | Premis: {script_data.get('premise', '')}\n"
+            f"BP: {bp_brief}\n"
+            "Adegan:\n" + "\n".join(scenes_vo) + "\n\n"
+            "Cek: (0) typo/asing/kalimat rancu; (1) info tanpa sumber; (2) twist tanpa <2 clue sebelumnya; "
+            "(3) tokoh tak berfungsi; (4) teks terpotong/template; (5) two-shot pada subjek tunggal / kontradiksi; "
+            "(6) judul & premis wajib ditepati VO.\n"
+            "Setiap temuan WAJIB sebut 'Adegan X' & kutipan '\"...\"'. JSON:\n"
             "{\"language_ok\": true, \"qa_rules_ok\": true, \"glitches_found\": [], \"rule_violations\": []}"
         )
         res = self.llm.call_json(
             audit_prompt,
-            system_role="You are a strict Indonesian linguistic and story-continuity QA auditor. Cite scene numbers and exact quoted evidence for every issue. Reply strictly with valid JSON only.",
+            system_role="Strict Indonesian QA auditor. Cite 'Adegan X' and quoted evidence. Valid JSON only.",
             task="script_qa",
             sanitize=False,
         )
@@ -1243,32 +1226,53 @@ class ScriptQAAgent:
                     if (is_series and working.get("series_format", "per_part") == "per_part")
                     else "Pastikan ending punya plot twist & pertanyaan pancing komentar."
                 )
-                expr_list = ", ".join(EXPRESSION_DICTIONARY.keys())
-                polish_prompt = (
-                    f"Tulis ulang dan perbaiki naskah video pendek berikut agar LOLOS semua 4 Hard Gate QA (target skor >= 92/100):\n"
-                    f"Temuan Masalah QA: {issues_str}\n"
-                    f"Judul: {title}\n"
-                    f"Preset Mood: {working.get('mood_preset', 'misteri_malam')}\n"
-                    f"Character Sheet: {working.get('character_sheet', '')}\n"
-                    f"Konsep Visual: {working.get('visual_concept', '')}\n"
-                    f"Roadmap Saat Ini: {working.get('story_blueprint', {})}\n"
-                    f"Draf saat ini (JSON): {working.get('scenes', [])}\n\n"
-                    "ATURAN MUTLAK KEJELASAN CERITA, BLUEPRINT SUTRADARA 5-LAPIS & SINEMATOGRAFI TERUKUR:\n"
-                    f"1. Total 11-13 adegan, masing-masing VO bersih 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat) dengan kedalaman sensorik, subteks emosional, dan `[jeda 0.45s]` sebelum fakta kejutan. {pov_style_rule} Durasi total target 1:20-1:50.\n"
-                    "2. KEJELASAN OBJEKTIF, PETUNJUK TWIST & ANTI PLOT-HOLE: Buat 'story_blueprint' berisi 'protagonist_profile' ('want', 'fear', 'stakes'), 'ending_secret' ('secret', minimal 2 'planted_clues'), 'scene_causal_chain', 'main_objective', 'central_mystery', & 4 'plot_progression'. Setiap info wajib jelas sumbernya; tokoh bernama harus berfungsi; hubungan penting dikenalkan maksimal Adegan 4; emosi lewat pilihan/tindakan.\n"
-                    f"3. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] berisi aksi spesifik & kalimat utuh, serta `[jeda 0.35s]`/`...` pada setiap pergantian gerakan fisik dalam 1 adegan. Field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] dan TANPA kalimat terpotong/sisa template.\n"
-                    "4. Field 'acting_beats' WAJIB disusun 1-to-1 MENGIKUTI JUMLAH GERAKAN DI VO (2, 3, atau 4 gerak spesifik: bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + durasi bicara + `+HOLD/DELAY VO 0.XXs` menyamai jeda VO).\n"
-                    "5. Pilih shot, ekspresi, & SFX SESUAI KEJADIAN (tidak wajib bervariasi), two-shot HANYA jika dua subjek. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', dan 'transition_cut'.\n"
-                    "6. Setiap 'visual_prompt' disusun HANYA dari lokasi, waktu, cuaca, tokoh, & properti adegan itu (jangan bawa detail adegan lain), 100% BAHASA INGGRIS (NO hex #RRGGBB!) + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
-                    f"7. {series_rule}\n"
-                    "Kembalikan HANYA JSON object dengan key 'mood_preset', 'hook_3s', 'visual_concept', 'story_blueprint', 'scenes'."
-                )
-                polished = self.llm.call_json(
-                    polish_prompt,
-                    system_role="You are a strict director-level script doctor fixing Indonesian VO glitches, tightening narrative objective and causal plot clarity, enforcing measurable 60-30-10 cinematography + 5-layer animation acting/cue blueprints, and upgrading visual prompts to 100% English 3D cinema prompts. Valid JSON only.",
-                    task="scriptwriter",
-                )
-                if not polished or not isinstance(polished.get("scenes"), list) or len(polished["scenes"]) < 9:
+                use_concise_rewrite = self.llm.uses_concise_script_schema()
+                if use_concise_rewrite:
+                    compact_draft = [
+                        {"id": idx_s, "vo": strip_speech_markers(s.get("voiceover", ""))}
+                        for idx_s, s in enumerate(working.get("scenes", []), start=1)
+                    ]
+                    polish_prompt = (
+                        f"Perbaiki naskah ini agar LOLOS QA (skor >=90): {issues_str}\n"
+                        f"Judul: {title} | Premis: {working.get('premise', '')}\n"
+                        f"Draf VO: {compact_draft}\n"
+                        f"Syarat: {pov_style_rule} {series_rule} Jumlah adegan minimal {max(9, len(compact_draft))}, 12-17 kata/adegan ID alami (nol typo/asing), `[jeda 0.45s]` sebelum kejutan, "
+                        "penuhi kata kunci judul & premis.\n"
+                        "JSON saja:\n"
+                        "{\"mood_preset\":\"misteri_malam\",\"hook_3s\":\"...\",\"scenes\":[{\"id\":1,\"voiceover\":\"...\"}]}"
+                    )
+                    polished = self.llm.call_json(
+                        polish_prompt,
+                        system_role="Indonesian script doctor fixing QA issues in valid JSON only.",
+                        task="scriptwriter",
+                    )
+                else:
+                    expr_list = ", ".join(EXPRESSION_DICTIONARY.keys())
+                    polish_prompt = (
+                        f"Tulis ulang dan perbaiki naskah video pendek berikut agar LOLOS semua 4 Hard Gate QA (target skor >= 92/100):\n"
+                        f"Temuan Masalah QA: {issues_str}\n"
+                        f"Judul: {title}\n"
+                        f"Preset Mood: {working.get('mood_preset', 'misteri_malam')}\n"
+                        f"Character Sheet: {working.get('character_sheet', '')}\n"
+                        f"Konsep Visual: {working.get('visual_concept', '')}\n"
+                        f"Roadmap Saat Ini: {working.get('story_blueprint', {})}\n"
+                        f"Draf saat ini (JSON): {working.get('scenes', [])}\n\n"
+                        "ATURAN MUTLAK KEJELASAN CERITA, BLUEPRINT SUTRADARA 5-LAPIS & SINEMATOGRAFI TERUKUR:\n"
+                        f"1. Total 11-13 adegan, masing-masing VO bersih 12-18 kata Bahasa Indonesia 100% alami (NO typo, NO kata asing/gibberish, NO singkatan chat) dengan kedalaman sensorik, subteks emosional, dan `[jeda 0.45s]` sebelum fakta kejutan. {pov_style_rule} Durasi total target 1:20-1:50.\n"
+                        "2. KEJELASAN OBJEKTIF, PETUNJUK TWIST & ANTI PLOT-HOLE: Buat 'story_blueprint' berisi 'protagonist_profile' ('want', 'fear', 'stakes'), 'ending_secret' ('secret', minimal 2 'planted_clues'), 'scene_causal_chain', 'main_objective', 'central_mystery', & 4 'plot_progression'. Setiap info wajib jelas sumbernya; tokoh bernama harus berfungsi; hubungan penting dikenalkan maksimal Adegan 4; emosi lewat pilihan/tindakan.\n"
+                        f"3. Field 'vo_cues' wajib menyisipkan 1 tag kamus ekspresi ([EXPR: {expr_list}]) + MINIMAL 2 inline [CUE] berisi aksi spesifik & kalimat utuh, serta `[jeda 0.35s]`/`...` pada setiap pergantian gerakan fisik dalam 1 adegan. Field 'voiceover' HARUS 100% bersih TANPA tanda kurung siku [...] dan TANPA kalimat terpotong/sisa template.\n"
+                        "4. Field 'acting_beats' WAJIB disusun 1-to-1 MENGIKUTI JUMLAH GERAKAN DI VO (2, 3, atau 4 gerak spesifik: bahu putar 15-25 derajat pose 3/4 + detail mata/pupil/alis/bibir/tangan + durasi bicara + `+HOLD/DELAY VO 0.XXs` menyamai jeda VO).\n"
+                        "5. Pilih shot, ekspresi, & SFX SESUAI KEJADIAN (tidak wajib bervariasi), two-shot HANYA jika dua subjek. Wajib isi 'camera_shot', 'camera_angle', 'camera_lens', 'camera_motion', 'env_specs', 'lighting_specs', 'shadow_specs', 'lighting_props_env', 'sfx_beats', dan 'transition_cut'.\n"
+                        "6. Setiap 'visual_prompt' disusun HANYA dari lokasi, waktu, cuaca, tokoh, & properti adegan itu (jangan bawa detail adegan lain), 100% BAHASA INGGRIS (NO hex #RRGGBB!) + '3D stylized cinematic animation, vertical 9:16 portrait video'.\n"
+                        f"7. {series_rule}\n"
+                        "Kembalikan HANYA JSON object dengan key 'mood_preset', 'hook_3s', 'visual_concept', 'story_blueprint', 'scenes'."
+                    )
+                    polished = self.llm.call_json(
+                        polish_prompt,
+                        system_role="You are a strict director-level script doctor fixing Indonesian VO glitches, tightening narrative objective and causal plot clarity, enforcing measurable 60-30-10 cinematography + 5-layer animation acting/cue blueprints, and upgrading visual prompts to 100% English 3D cinema prompts. Valid JSON only.",
+                        task="scriptwriter",
+                    )
+                if not polished or not isinstance(polished.get("scenes"), list) or len(polished["scenes"]) < 8:
                     continue
 
                 char_sheet = working.get("character_sheet", "an expressive young Indonesian protagonist")
@@ -1276,15 +1280,15 @@ class ScriptQAAgent:
                 orig_scenes = working.get("scenes", [])
                 updated_scenes = []
                 for idx, sc in enumerate(polished["scenes"][:15], start=1):
-                    orig_sc = orig_scenes[idx - 1] if idx - 1 < len(orig_scenes) else {}
+                    orig_sc = orig_scenes[idx - 1] if idx - 1 < len(orig_scenes) else (orig_scenes[-1] if orig_scenes else {})
                     vo_cues_val = str(sc.get("vo_cues") or "").strip()
-                    vo_raw = str(sc.get("voiceover", "")).strip()
+                    vo_raw = str(sc.get("voiceover") or sc.get("vo") or "").strip()
                     if not vo_cues_val and "[" in vo_raw and "]" in vo_raw:
                         vo_cues_val = vo_raw
-                    vo_clean = strip_speech_markers(vo_raw or vo_cues_val)
+                    vo_clean = strip_speech_markers(vo_raw or vo_cues_val) or strip_speech_markers(orig_sc.get("voiceover", ""))
 
-                    vp = str(sc.get("visual_prompt", "")).strip()
-                    if lead_name and lead_name not in vp.lower():
+                    vp = str(sc.get("visual_prompt", "")).strip() or str(orig_sc.get("visual_prompt", "")).strip()
+                    if lead_name and vp and lead_name not in vp.lower():
                         vp = f"{char_sheet}, {vp}"
                     sc_obj = {"scene_id": idx, "voiceover": vo_clean, "visual_prompt": vp}
                     if vo_cues_val:
@@ -1340,7 +1344,7 @@ class ScriptQAAgent:
                     candidate["visual_concept"] = polished["visual_concept"]
 
                 candidate = self._apply_tts_cleaning(candidate)
-                new_report = self.evaluate(candidate, run_llm_audit=True)
+                new_report = self.evaluate(candidate, run_llm_audit=run_llm)
                 if new_report["score"] >= report["score"] or new_report["passed"]:
                     working = candidate
                     report = new_report

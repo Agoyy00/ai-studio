@@ -421,11 +421,7 @@ class ScriptwriterAgent:
 
             ai_res = self.llm.call_json(
                 prompt,
-                system_role=(
-                    "You are an expert Indonesian YouTube Shorts screenwriter and technical 3D lighting director. "
-                    "Write original causal plots strictly tailored to the prompt premise, natural Indonesian VO, "
-                    "measurable 60-30-10 cinematography, and 100% English render prompts. Output valid JSON only."
-                ),
+                system_role="Indonesian YouTube Shorts screenwriter. Follow exact scene/word counts, natural ID VO, and EN visual cues. Valid JSON only.",
                 task="scriptwriter",
                 validate_fn=_validate_fresh_script,
             )
@@ -631,11 +627,7 @@ class ScriptwriterAgent:
 
             ai_res = self.llm.call_json(
                 prompt,
-                system_role=(
-                    "You are a viral Indonesian animated series screenwriter and technical 3D lighting director. "
-                    "Write natural Indonesian VO with clear episode objective and causal transitions, "
-                    "measurable 60-30-10 color, multi-speaker casts, and 100% English render prompts. Output valid JSON only."
-                ),
+                system_role="Indonesian animated series screenwriter. Follow exact scene/word counts, continuity, natural ID VO, and EN visual cues. Valid JSON only.",
                 task="scriptwriter",
                 validate_fn=_validate_series_ai,
             )

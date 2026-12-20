@@ -1480,14 +1480,14 @@ class HistoryManager:
         taken_names = self.get_taken_series_first_names()
 
         if allow_ai and llm_client is not None:
-            avoid_ctx = ", ".join(avoid_list[-25:])
+            avoid_ctx = ", ".join(avoid_list[-15:])
             taken_ctx = ", ".join(sorted(taken_names))
             prompt = (
-                f"Rancang 1 KONSEP SERIAL ANIMASI PENDEK BARU (Season {season_num}, fleksibel 5 sampai 7 Part bersambung — pilih jumlah terbaik 5/6/7 agar klimaks tak terburu-buru) untuk YouTube Shorts / TikTok!\n"
-                + (f"WAJIB 100% BERBEDA dan dilarang meniru serial/judul lama ini: {avoid_ctx}\n" if avoid_ctx else "")
-                + (f"DILARANG memakai nama depan tokoh yang sudah dipakai serial lain: {taken_ctx}\n" if taken_ctx else "")
-                + "Kembalikan HANYA JSON valid (Bahasa Indonesia lisan natural untuk title/niche/premise_hook; Bahasa Inggris bersih untuk character_bible & visual_style):\n"
-                "{\"title\":\"...\",\"niche\":\"Serial ...\",\"premise_hook\":\"1 kalimat premis & mekanik dunia utama serial\",\"total_planned_parts\":6,\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
+                f"Buat 1 KONSEP SERIAL ANIMASI BARU (Season {season_num}, 5-7 Part bersambung)!\n"
+                + (f"Beda total dari: {avoid_ctx}\n" if avoid_ctx else "")
+                + (f"NO nama tokoh: {taken_ctx}\n" if taken_ctx else "")
+                + "JSON saja (ID natural untuk title/niche/premise_hook; EN untuk character_bible & visual_style):\n"
+                "{\"title\":\"...\",\"niche\":\"Serial ...\",\"premise_hook\":\"1 kalimat premis\",\"total_planned_parts\":6,\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
                 "\"visual_style\":\"...\",\"character_bible\":\"Arga (21yo night guard in olive jacket); Tari (20yo reporter in cream trench); Sosok Nol (tall hooded figure holding lantern)\"}"
             )
 

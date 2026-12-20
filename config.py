@@ -31,8 +31,8 @@ MIN_QA_PASS_SCORE = 75
 MAX_QA_REWRITES = 1
 MAX_LLM_SANITIZER_RETRIES = 2  # retry setelah generasi pertama; batasi kuota agar cegah 429
 MAX_PROVIDER_RETRIES = 1  # retry transport per model untuk 5xx/timeout
-MAX_LLM_REQUESTS_PER_CALL = 40  # budget request per call_json
-INTER_SCRIPT_DELAY_SEC = 3  # jeda antar naskah dalam satu batch (anti Groq 429)
+MAX_LLM_REQUESTS_PER_CALL = 60  # budget request cukup luas untuk rotasi lintas provider gratis
+INTER_SCRIPT_DELAY_SEC = 2  # jeda antar naskah dalam satu batch (anti rate limit)
 
 SERIES_FORMAT_CHOICES = ("per_part", "full_arc", "mini_arc_3")
 

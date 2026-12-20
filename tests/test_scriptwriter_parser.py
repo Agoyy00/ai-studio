@@ -60,7 +60,8 @@ class TestScriptwriterParser(unittest.TestCase):
             is_compact=True, is_narrator=False, rot_char={"name": "Arga", "character_sheet": "Arga", "character_sheet_id": "Arga", "personality": "kalem", "voice_profile": {"desc": "tegas"}},
             recent_char_names="", taken_series_names=set(), blocked_motifs="", avoid_ctx="", archetype_pick="object_anomaly", motif_hint="amplop", idea={},
         )
-        self.assertIn("Checklist wajib", p_standalone)
+        self.assertIn("WAJIB TEPAT 12 objek", p_standalone)
+        self.assertLess(len(p_standalone), 1150)
         p_mini = build_mini_arc_prompt(title="Arc Tes", niche="Misteri", char_bible="Bima (20yo)", part_num=2, summary="P1", last_cliff="Ada surat?", open_loops=[])
         self.assertIn("MINI-ARC PART 2/3", p_mini)
         comp = build_mini_arc_compilation([], {"series_id": "s1", "title": "Arc Tes", "niche": "Misteri"})

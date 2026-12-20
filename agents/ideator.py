@@ -486,39 +486,34 @@ class IdeatorAgent:
             if is_narrator
             else "POV ORANG PERTAMA ('gue': cepat, imajinatif, high-concept sci-fi/komedi absurd/thriller psikologis/kuliner aneh/profesi sampingan)"
         )
-        avoid_ctx = ", ".join((seen_titles or [])[-40:])
+        avoid_ctx = ", ".join((seen_titles or [])[-15:])
         blocked_motifs = describe_recent_concept_blocks(seen_titles, recent_window=12, extra_batch_texts=batch_texts)
         angle_offset = (len(seen_titles or []) + slot_idx * 5) % len(_FRESH_HIGH_CONCEPT_ANGLES)
         angle_hint = _FRESH_HIGH_CONCEPT_ANGLES[angle_offset]
 
         fresh_trends = self._filter_fresh_trends(trend_signals or [], seen_titles, batch_texts=batch_texts)
-        # Slot berbeda mendapat pemicu tren berbeda (atau murni fiksi orisinal bila tren kurang relevan)
         trend_slice = fresh_trends[slot_idx::2][:2] if fresh_trends else []
         trend_ctx = "; ".join(trend_slice)
 
         batch_avoid = " | ".join(batch_texts or [])
-        school_rule_txt = "" if allow_school else "BATAS LATAR SEKOLAH: Slot lain sudah berlatar sekolah/kampus; konsep ini WAJIB NON-SEKOLAH/NON-KAMPUS.\n"
+        school_rule_txt = "" if allow_school else "Wajib NON-SEKOLAH/NON-KAMPUS.\n"
         prompt = (
-            f"Buat 1 KONSEP IDE CERITA PENDEK FIKSI/SEMI-FIKSI PALING SEGAR, UNIK, & BERBEDA JAUH untuk YouTube Shorts (durasi 1:20-1:50).\n"
+            f"Buat 1 IDE CERITA FIKSI/SEMI-FIKSI UNIK untuk YouTube Shorts (1:20-1:50).\n"
             f"Format: {fmt_desc}\n"
-            f"Arah & Dunia Cerita Wajib: {angle_hint}\n"
+            f"Dunia: {angle_hint}\n"
             + school_rule_txt
-            + (
-                f"Referensi Tren Tambahan (hanya pakai sebagai pemantik latar bila cocok dengan dunia cerita di atas, BUKAN berita datar): {trend_ctx}\n"
-                if trend_ctx
-                else ""
-            )
-            + (f"SLOT LAIN DALAM PAKET HARI INI (WAJIB 100% BEDA DUNIA, BEDA BENDA, BEDA KONFLIK): {batch_avoid}\n" if batch_avoid else "")
-            + (f"BLOKIR RUMPUN KONSEP TERAKHIR (DILARANG KERAS mengambil benda, profesi, latar, atau gimmick yang mirip dengan elemen ini): {blocked_motifs}\n" if blocked_motifs else "")
-            + (f"DILARANG mengulang ide atau pola judul lama ini: {avoid_ctx}\n" if avoid_ctx else "")
-            + "ANTI-KLISE KERAS: Jangan pakai 'papan skor/klasemen/stadion/peluit', 'angka/aura di atas kepala', 'jam mundur/henti waktu', 'brankas kakek/gedung arsip', 'aplikasi pengubah nasib', atau 'cermin/bayangan'. Ciptakan mekanik cerita BARU yang mengejutkan di 3 detik pertama!\n"
-            + "Pastikan 'premise' secara eksplisit menjelaskan: (1) siapa tokohnya, (2) apa mekanik unik/misterinya, (3) apa OBJEKTIF/tujuan aksinya, dan (4) apa taruhan jika gagal.\n"
-            + "Kembalikan HANYA JSON valid (strict ASCII Bahasa Indonesia untuk title/niche/premise/protagonist; Bahasa Inggris untuk visual_style & setting_hint):\n"
+            + (f"Tren pemicu: {trend_ctx}\n" if trend_ctx else "")
+            + (f"Beda total dengan slot hari ini: {batch_avoid}\n" if batch_avoid else "")
+            + (f"Blokir motif lama: {blocked_motifs}\n" if blocked_motifs else "")
+            + (f"Hindari judul lama: {avoid_ctx}\n" if avoid_ctx else "")
+            + "ANTI-KLISE: NO papan skor/stadion, NO angka/aura kepala, NO henti waktu, NO brankas/arsip, NO app pengubah nasib, NO cermin.\n"
+            "Premis wajib memuat: tokoh, mekanik unik, objektif, dan taruhan.\n"
+            "JSON saja (strict ASCII ID untuk title/niche/premise/protagonist; EN untuk visual_style & setting_hint):\n"
             "{\"title\":\"...\",\"niche\":\"...\",\"premise\":\"...\",\"protagonist\":\"Nama, usia & peran singkat\","
             "\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
             "\"visual_style\":\"cinematic 3D animation style, vibrant atmospheric mood\","
-            "\"visual_concept\":\"1 kalimat konsep warna & gaya visual 9:16\","
-            "\"setting_hint\":\"english short scene setting description\"}"
+            "\"visual_concept\":\"1 kalimat konsep warna 9:16\","
+            "\"setting_hint\":\"english short setting description\"}"
         )
 
         def _validate_idea(data):

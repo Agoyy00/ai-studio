@@ -36,27 +36,60 @@ def log_validator_rejection(task: str, title: str, reasons: list, attempt: int =
 
 
 # Daftar model prioritas tetap (tanpa pemilihan acak)
+# Google AI Studio free tier (RPM/RPD terpisah per model + Gemma open-weights)
 GEMINI_PRIORITY_MODELS = (
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-3-flash",
+    "gemma-3-27b-it",
+    "gemma-3-12b-it",
 )
 
-# Provider utama: Groq free tier (1.000 req/hari, 200K token/hari per model, reset harian)
+# Provider utama: Groq free tier (non-reasoning cepat di atas agar JSON lengkap tak terpotong <think>)
 GROQ_PRIORITY_MODELS = (
     "llama-3.3-70b-versatile",
-    "openai/gpt-oss-120b",
-    "qwen/qwen3.8-27b",
+    "llama-3.1-8b-instant",
     "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
 )
 
-# Cadangan terakhir sebelum template: OpenRouter model gratis (50 req/hari, reset 00:00 UTC)
+# Provider opsional gratis: Cerebras Inference free tier (1M token/hari via CEREBRAS_API_KEY)
+CEREBRAS_PRIORITY_MODELS = (
+    "qwen-3.8-27b",
+    "gpt-oss-120b",
+    "inkling-2-small",
+)
+
+# Provider opsional gratis: Mistral Free mode (via MISTRAL_API_KEY)
+MISTRAL_PRIORITY_MODELS = (
+    "mistral-small-latest",
+)
+
+# Cadangan OpenRouter: router otomatis + seluruh model :free aktif terverifikasi
 OPENROUTER_PRIORITY_MODELS = (
     "openrouter/free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "z-ai/glm-5.3:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "prime-intellect/intellect-4:free",
+    "recursive/flint-v1.1:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "liquid/lfm-3-1.7b:free",
 )
 
-# Model Pollinations yang dikunci berurutan (tier gratis anonim aktif: openai-fast)
+_NO_RESPONSE_FORMAT_MODELS = {
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-lightning:free",
+}
+
+# Model Pollinations gratis (anonim / via POLLINATIONS_API_KEY opsional)
 POLLINATIONS_PRIORITY_MODELS = (
     "openai-fast",
+    "openai",
 )
 
 # Token bahasa asing yang kerap bocor saat model kecil menghasilkan bahasa Indonesia
@@ -301,6 +334,7 @@ class LLMClient:
         self._disabled_providers = set()
         self._request_count = 0
         self._trace_id = "-"
+        self._last_model_used = None
 
     def _log(self, msg):
         print(f"   [LLM][trace={self._trace_id}] {msg}", flush=True)
@@ -338,11 +372,15 @@ class LLMClient:
         return round(eff_t, 2), round(eff_p, 2)
 
     def extract_json(self, raw_text: str):
+        text = str(raw_text or "")
+        # Buang blok <think>...</think> dari model reasoning agar tidak mengganggu ekstraksi JSON
+        text = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"<think>[\s\S]*?(?=\{|\[|$)", "", text, flags=re.IGNORECASE).strip()
         try:
-            cleaned = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip(), flags=re.MULTILINE)
+            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.MULTILINE | re.IGNORECASE)
             return json.loads(cleaned)
         except (json.JSONDecodeError, ValueError, TypeError):
-            match = re.search(r"(\{.*\}|\[.*\])", raw_text, re.DOTALL)
+            match = re.search(r"(\{.*\}|\[.*\])", text, re.DOTALL)
             if match:
                 try:
                     return json.loads(match.group(1))
@@ -360,11 +398,14 @@ class LLMClient:
             return False
         return True
 
-    def _call_gemini_once(self, prompt, system_role, temperature, top_p, gemini_key):
-        if not self._provider_ready("gemini"):
+    def _call_gemini_once(self, prompt, system_role, temperature, top_p, gemini_key, skip_models=None):
+        if not gemini_key or not self._provider_ready("gemini"):
             return None
+        skip_set = skip_models or set()
+        candidates = [m for m in GEMINI_PRIORITY_MODELS if ("gemini", m) not in skip_set] or list(GEMINI_PRIORITY_MODELS)
         rate_limited = 0
-        for model_name in GEMINI_PRIORITY_MODELS:
+        for idx, model_name in enumerate(candidates):
+            has_next = idx < len(candidates) - 1
             for transport_try in range(1 + max(0, int(MAX_PROVIDER_RETRIES))):
                 if self._request_count >= MAX_LLM_REQUESTS_PER_CALL:
                     self._log("action=BUDGET_HABIS")
@@ -372,64 +413,91 @@ class LLMClient:
                 self._request_count += 1
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-                    payload = {"systemInstruction": {"parts": [{"text": system_role}]},
-                               "contents": [{"parts": [{"text": prompt}]}],
-                               "generationConfig": {"responseMimeType": "application/json",
-                                                    "temperature": temperature, "topP": top_p}}
+                    is_gemma = model_name.startswith("gemma-")
+                    gen_cfg = {"temperature": temperature, "topP": top_p}
+                    if not is_gemma:
+                        gen_cfg["responseMimeType"] = "application/json"
+                    payload = {
+                        "contents": [{"parts": [{"text": f"{system_role}\n\n{prompt}" if is_gemma else prompt}]}],
+                        "generationConfig": gen_cfg,
+                    }
+                    if not is_gemma:
+                        payload["systemInstruction"] = {"parts": [{"text": system_role}]}
                     res = requests.post(url, json=payload, headers={"x-goog-api-key": gemini_key}, timeout=60)
                     self._log(f"provider=gemini model={model_name} status={res.status_code}")
                     if res.status_code == 200:
                         parsed = self.extract_json(res.json()["candidates"][0]["content"]["parts"][0]["text"])
                         if isinstance(parsed, dict):
+                            self._last_model_used = ("gemini", model_name)
                             return self._normalize(parsed)
                         break
                     if res.status_code in (401, 403):
                         self._disabled_providers.add("gemini"); return None
                     if res.status_code == 429:
                         rate_limited += 1
+                        if has_next:
+                            # Cepat lompat ke model Gemini berikutnya daripada tidur panjang
+                            time.sleep(1)
+                            break
                         if transport_try == 0:
-                            backoff_s = min(30, 4 * (2 ** transport_try))
+                            backoff_s = min(6, 3 * (2 ** transport_try))
                             self._log(f"provider=gemini model={model_name} status=429 backoff={backoff_s}s")
                             time.sleep(backoff_s)
                             continue
                         break
                     if res.status_code in (500, 502, 503, 504) and transport_try == 0:
-                        time.sleep(15); continue
+                        time.sleep(5); continue
+                    if res.status_code >= 400:
+                        self._log(f"provider=gemini model={model_name} err={res.text[:200]}")
                     break
                 except (requests.RequestException, ValueError, KeyError, IndexError) as e:
                     self._log(f"provider=gemini model={model_name} category=TIMEOUT/NETWORK {type(e).__name__}")
                     if transport_try == 0:
-                        time.sleep(5); continue
+                        time.sleep(3); continue
                     break
-        if rate_limited:
-            self._cooldown_until["gemini"] = time.time() + 60
+        if rate_limited >= len(candidates):
+            self._cooldown_until["gemini"] = time.time() + 45
         return None
 
-    def _call_openai_compat_once(self, base_url, api_key, models, label, prompt, system_role, temperature, top_p):
+    def _call_openai_compat_once(self, base_url, api_key, models, label, prompt, system_role, temperature, top_p, skip_models=None):
         if not api_key:
             self._log(f"provider={label} action=SKIP reason=KEY_MISSING")
             return None
         if not self._provider_ready(label):
             return None
+        label_low = label.lower()
+        skip_set = skip_models or set()
+        candidates = [m for m in models if (label_low, m) not in skip_set] or list(models)
         rate_limited = 0
-        for model_name in models:
+        for idx, model_name in enumerate(candidates):
+            has_next = idx < len(candidates) - 1
+            allow_rf = model_name not in _NO_RESPONSE_FORMAT_MODELS
             for transport_try in range(1 + max(0, int(MAX_PROVIDER_RETRIES))):
                 if self._request_count >= MAX_LLM_REQUESTS_PER_CALL:
                     self._log("action=BUDGET_HABIS")
                     return None
                 self._request_count += 1
                 try:
-                    payload = {"model": model_name,
-                               "messages": [{"role": "system", "content": system_role},
-                                            {"role": "user", "content": prompt}],
-                               "temperature": temperature, "top_p": top_p,
-                               "response_format": {"type": "json_object"}}
-                    res = requests.post(base_url, json=payload,
-                                        headers={"Authorization": f"Bearer {api_key}"}, timeout=90)
+                    payload = {
+                        "model": model_name,
+                        "messages": [
+                            {"role": "system", "content": system_role},
+                            {"role": "user", "content": prompt},
+                        ],
+                        "temperature": temperature,
+                        "top_p": top_p,
+                    }
+                    if allow_rf:
+                        payload["response_format"] = {"type": "json_object"}
+                    res = requests.post(
+                        base_url, json=payload,
+                        headers={"Authorization": f"Bearer {api_key}"}, timeout=75,
+                    )
                     self._log(f"provider={label} model={model_name} status={res.status_code}")
                     if res.status_code == 200:
                         parsed = self.extract_json(res.json()["choices"][0]["message"]["content"])
                         if isinstance(parsed, dict):
+                            self._last_model_used = (label_low, model_name)
                             self._log(f"provider={label} model={model_name} final=ACCEPT")
                             return self._normalize(parsed)
                         break
@@ -437,39 +505,56 @@ class LLMClient:
                         self._disabled_providers.add(label); return None
                     if res.status_code == 429:
                         rate_limited += 1
+                        if has_next:
+                            # Lompat cepat ke model lain (bucket limit berbeda) daripada menunggu 20-30s
+                            time.sleep(1)
+                            break
                         ra = res.headers.get("Retry-After", "")
-                        if transport_try < max(1, int(MAX_PROVIDER_RETRIES)):
-                            backoff_s = int(ra) if (ra.isdigit() and int(ra) <= 30) else min(30, 4 * (2 ** transport_try))
+                        if transport_try == 0:
+                            backoff_s = int(ra) if (ra.isdigit() and int(ra) <= 10) else 4
                             self._log(f"provider={label} model={model_name} status=429 backoff={backoff_s}s")
                             time.sleep(backoff_s)
                             continue
                         break
+                    if res.status_code == 400 and allow_rf and any(k in res.text.lower() for k in ("response_format", "json_object", "structured")):
+                        allow_rf = False
+                        continue
                     if res.status_code in (500, 502, 503, 504) and transport_try == 0:
-                        time.sleep(15); continue
+                        time.sleep(5); continue
                     if res.status_code >= 400:
                         self._log(f"provider={label} model={model_name} err={res.text[:220]}")
                     break  # 400/404/413: jangan retry identik
                 except (requests.RequestException, ValueError, KeyError, IndexError) as e:
                     self._log(f"provider={label} model={model_name} category=TIMEOUT/NETWORK {type(e).__name__}")
                     if transport_try == 0:
-                        time.sleep(5); continue
+                        time.sleep(3); continue
                     break
-        if rate_limited:
-            self._cooldown_until[label] = time.time() + 60
+        if rate_limited >= len(candidates):
+            self._cooldown_until[label] = time.time() + 45
             self._log(f"provider={label} action=COOLDOWN reason=RATE_LIMITED")
         return None
 
-    def _call_pollinations_once(self, prompt: str, system_role: str, temperature: float, top_p: float):
+    def _call_pollinations_once(self, prompt: str, system_role: str, temperature: float, top_p: float, skip_models=None):
         active_prompt = prompt
-        for model_name in POLLINATIONS_PRIORITY_MODELS:
+        pol_key = os.getenv("POLLINATIONS_API_KEY", "").strip()
+        endpoint = "https://gen.pollinations.ai/" if pol_key else "https://text.pollinations.ai/"
+        headers = {"Authorization": f"Bearer {pol_key}"} if pol_key else {}
+        skip_set = skip_models or set()
+        candidates = [m for m in POLLINATIONS_PRIORITY_MODELS if ("pollinations", m) not in skip_set] or list(POLLINATIONS_PRIORITY_MODELS)
+        for idx, model_name in enumerate(candidates):
+            has_next = idx < len(candidates) - 1
             for rate_try in range(2):
-                if self._last_pollinations_ts > 0:
+                if self._request_count >= MAX_LLM_REQUESTS_PER_CALL:
+                    self._log("action=BUDGET_HABIS")
+                    return None
+                if self._last_pollinations_ts > 0 and not pol_key:
                     elapsed = time.time() - self._last_pollinations_ts
-                    wait_needed = LLM_COOLDOWN_SECONDS - elapsed
+                    wait_needed = min(LLM_COOLDOWN_SECONDS, LLM_COOLDOWN_SECONDS - elapsed)
                     if wait_needed > 1:
                         print(f"   ⏳ Menjaga jeda kuota gratis LLM ({int(wait_needed)}s)...", flush=True)
                         time.sleep(wait_needed + 1.0)
 
+                self._request_count += 1
                 self._last_pollinations_ts = time.time()
                 try:
                     payload = {
@@ -482,24 +567,29 @@ class LLMClient:
                         "top_p": top_p,
                         "jsonMode": True,
                     }
-                    res = requests.post("https://text.pollinations.ai/", json=payload, timeout=75)
+                    res = requests.post(endpoint, json=payload, headers=headers, timeout=65)
                     if res.status_code == 200 and len(res.text) > 50:
                         parsed = self.extract_json(res.text)
                         if parsed:
+                            self._last_model_used = ("pollinations", model_name)
+                            self._log(f"provider=pollinations model={model_name} final=ACCEPT")
                             return parsed
                         print(
                             f"   ⚠️ Pollinations '{model_name}' JSON tidak valid/terpotong (len={len(res.text)}): {res.text[:140]}",
                             flush=True,
                         )
                         if rate_try == 0:
-                            active_prompt += "\nRINGKASKAN: JSON terlalu panjang/terpotong. Tulis field sepadat mungkin agar <900 output token!"
+                            active_prompt += "\nPADATKAN: Tulis VO/field sepadat mungkin agar JSON utuh!"
                             continue
                         break
                     elif res.status_code in (402, 429):
-                        wait_sec = LLM_COOLDOWN_SECONDS
+                        if has_next:
+                            time.sleep(1)
+                            break
+                        wait_sec = min(15, LLM_COOLDOWN_SECONDS)
                         match = re.search(r"Retry after (\d+)s", res.text)
                         if match:
-                            wait_sec = int(match.group(1)) + 3
+                            wait_sec = min(20, int(match.group(1)) + 2)
                         print(f"   ⏳ Cooldown LLM '{model_name}' {wait_sec}s...", flush=True)
                         time.sleep(wait_sec)
                         continue
@@ -509,7 +599,7 @@ class LLMClient:
                             flush=True,
                         )
                         if rate_try == 0:
-                            active_prompt += "\nCRITICAL: Previous output exceeded 1500 tokens! Keep every field ultra-short (<900 total JSON tokens): 1-phrase blueprint values, 4-5 word pose/loc, no extra commentary."
+                            active_prompt += "\nULTRA-RINGKAS: Output <900 token JSON total!"
                             continue
                         break
                     else:
@@ -520,8 +610,48 @@ class LLMClient:
                         break
                 except (requests.RequestException, ValueError, KeyError, IndexError) as e:
                     print(f"   ⚠️ Pollinations '{model_name}' error: {e}", flush=True)
-                    time.sleep(3)
+                    time.sleep(2)
                     break
+        return None
+
+    def _call_provider_slot(self, pname: str, prompt: str, system_role: str, eff_temp: float, eff_top_p: float, skip_models: set):
+        if pname == "groq":
+            return self._call_openai_compat_once(
+                "https://api.groq.com/openai/v1/chat/completions",
+                os.getenv("GROQ_API_KEY", "").strip(),
+                GROQ_PRIORITY_MODELS, "Groq",
+                prompt, system_role, eff_temp, eff_top_p, skip_models=skip_models,
+            )
+        if pname == "gemini":
+            return self._call_gemini_once(
+                prompt, system_role, eff_temp, eff_top_p,
+                os.getenv("GEMINI_API_KEY", "").strip(), skip_models=skip_models,
+            )
+        if pname == "cerebras":
+            return self._call_openai_compat_once(
+                "https://api.cerebras.ai/v1/chat/completions",
+                os.getenv("CEREBRAS_API_KEY", "").strip(),
+                CEREBRAS_PRIORITY_MODELS, "Cerebras",
+                prompt, system_role, eff_temp, eff_top_p, skip_models=skip_models,
+            )
+        if pname == "mistral":
+            return self._call_openai_compat_once(
+                "https://api.mistral.ai/v1/chat/completions",
+                os.getenv("MISTRAL_API_KEY", "").strip(),
+                MISTRAL_PRIORITY_MODELS, "Mistral",
+                prompt, system_role, eff_temp, eff_top_p, skip_models=skip_models,
+            )
+        if pname == "openrouter":
+            return self._call_openai_compat_once(
+                "https://openrouter.ai/api/v1/chat/completions",
+                os.getenv("OPENROUTER_API_KEY", "").strip(),
+                OPENROUTER_PRIORITY_MODELS, "OpenRouter",
+                prompt, system_role, eff_temp, eff_top_p, skip_models=skip_models,
+            )
+        if pname == "pollinations":
+            return self._call_pollinations_once(
+                prompt, system_role, eff_temp, eff_top_p, skip_models=skip_models,
+            )
         return None
 
     def call_json(
@@ -534,38 +664,38 @@ class LLMClient:
         validate_fn=None,
         sanitize: bool = True,
     ) -> dict:
-        """Panggil LLM terprioritas dengan kontrol temperature/top_p per tugas & sanitizer retry maks 2 kali."""
+        """Panggil LLM terprioritas dengan rotasi lintas provider gratis & sanitizer retry maks 2 kali."""
         import uuid as _uuid
         self._trace_id = _uuid.uuid4().hex[:8]
         self._request_count = 0
+        self._last_model_used = None
         eff_temp, eff_top_p = self.get_sampling_params(task=task, temperature=temperature, top_p=top_p)
-        gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
         active_prompt = prompt
+
+        provider_orders = (
+            ("groq", "gemini", "cerebras", "openrouter", "mistral", "pollinations"),
+            ("gemini", "openrouter", "cerebras", "mistral", "groq", "pollinations"),
+            ("openrouter", "cerebras", "gemini", "groq", "mistral", "pollinations"),
+        )
+        rejected_models = set()
 
         max_attempts = 1 + MAX_LLM_SANITIZER_RETRIES
         best_parsed, best_issues = None, []
         for attempt in range(1, max_attempts + 1):
             parsed = None
-            # Chain: Groq (utama, limit terlebar) -> Gemini -> OpenRouter -> Pollinations -> template darurat
-            parsed = self._call_openai_compat_once(
-                "https://api.groq.com/openai/v1/chat/completions",
-                os.getenv("GROQ_API_KEY", "").strip(),
-                GROQ_PRIORITY_MODELS, "Groq",
-                active_prompt, system_role, eff_temp, eff_top_p,
-            )
-            if not parsed and gemini_key:
-                parsed = self._call_gemini_once(active_prompt, system_role, eff_temp, eff_top_p, gemini_key)
-            if not parsed:
-                parsed = self._call_openai_compat_once(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    os.getenv("OPENROUTER_API_KEY", "").strip(),
-                    OPENROUTER_PRIORITY_MODELS, "OpenRouter",
-                    active_prompt, system_role, eff_temp, eff_top_p,
+            order = provider_orders[(attempt - 1) % len(provider_orders)]
+            for pname in order:
+                self._last_model_used = None
+                parsed = self._call_provider_slot(
+                    pname, active_prompt, system_role, eff_temp, eff_top_p, rejected_models,
                 )
-            if not parsed:
-                parsed = self._call_pollinations_once(active_prompt, system_role, eff_temp, eff_top_p)
+                if parsed:
+                    break
 
             if not parsed:
+                if best_parsed is not None:
+                    print(f"   ⚠️ [LLM Sanitizer] Lanjutkan hasil AI terbaik sebelumnya (sisa isu: {'; '.join(best_issues[:3])}).", flush=True)
+                    return best_parsed
                 return None
 
             glitch_issues = sanitize_script_payload(parsed) if sanitize else []
@@ -584,6 +714,8 @@ class LLMClient:
                         flush=True,
                     )
                 return parsed
+            if self._last_model_used:
+                rejected_models.add(self._last_model_used)
             if isinstance(parsed, dict) and ((not best_issues) or len(glitch_issues) < len(best_issues)):
                 best_parsed, best_issues = parsed, list(glitch_issues)
 
@@ -599,14 +731,11 @@ class LLMClient:
             if task == "script_qa":
                 eff_temp = max(0.15, round(eff_temp - 0.05, 2))
             else:
-                # Retry kreativitas NAIKKAN temperature (+0.10, maks 0.85) agar tidak terjebak klise deterministik yang sama
                 eff_temp = min(0.85, round(eff_temp + 0.10, 2))
             active_prompt = (
                 f"{prompt}\n\n"
-                f"PERINGATAN KETAT RETRY ({attempt}/{MAX_LLM_SANITIZER_RETRIES}): "
-                f"Output sebelumnya ditolak karena: {summary}. "
-                "Ubah sudut & mekanik cerita agar 100% segar dan menepati premis, "
-                "gunakan 100% ASCII Bahasa Indonesia natural untuk VO (nol diakritik asing/kata acak) dan 100% Bahasa Inggris bersih untuk visual_prompt!"
+                f"FIX WAJIB ({attempt}/{MAX_LLM_SANITIZER_RETRIES}): Hindari kesalahan ini -> {summary}. "
+                "Patuhi jumlah adegan, panjang kata VO, 100% Bahasa Indonesia alami (tanpa klise/typo/asing), & `pose`/`loc` Inggris bersih."
             )
 
         if best_parsed is not None:
