@@ -73,17 +73,23 @@ def _ensure_retention_vo_guards(
 
     if requires_3layer_ending:
         has_question = "?" in last_vo
-        has_generic_q = "gimana menurut kalian" in last_low or "bagaimana menurut kalian" in last_low
-        if has_generic_q or not has_question:
-            if has_generic_q:
+        has_yes_no_filler = bool(re.search(
+            r"\b(?:mau\s+(?:gue|aku|kami)\s+bocor|setuju\s+(?:nggak|tidak)|benarkah|bener\s+nggak|gimana\s+menurut\s+kalian|bagaimana\s+menurut\s+kalian)\b",
+            last_low,
+        ))
+        has_ab_choice = ("atau" in last_low or "pilih" in last_low) and has_question
+        if has_yes_no_filler or not has_ab_choice:
+            if has_yes_no_filler:
                 last_vo = re.sub(
-                    r"(?:gimana|bagaimana)\s+menurut\s+kalian[^.!?]*[.!?]?",
-                    "Kalau kejadian ini menimpa lu malam ini, lu pilih hadapi atau kabur?",
+                    r"(?:mau\s+(?:gue|aku|kami)\s+bocor[^?.!]*\??|(?:gimana|bagaimana)\s+menurut\s+kalian[^.!?]*[.!?]?|setuju\s+(?:nggak|tidak)\??)",
+                    "Lu pilih bongkar rahasia itu atau tutup rapat demi orang terdekat?",
                     last_vo,
                     flags=re.IGNORECASE,
                 ).strip()
+            elif not has_question:
+                last_vo = last_vo.rstrip(".!") + " Lu pilih selamatkan warisan atau bongkar kebenaran?"
             else:
-                last_vo = last_vo.rstrip(".!") + " Kalau itu terjadi di depan lu, berani ambil atau mundur?"
+                last_vo = re.sub(r"\?\s*$", " atau diam menunggu hancur?", last_vo).strip()
         has_tomorrow_promise = any(tok in last_vo.lower() for tok in ("jam sepuluh", "pukul sepuluh", "22.00"))
         if not has_tomorrow_promise:
             p_idx = int((exp_ctx or {}).get("promise_index", 0) or 0) % len(IN_WORLD_TOMORROW_PROMISES)

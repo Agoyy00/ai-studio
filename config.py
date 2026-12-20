@@ -50,14 +50,14 @@ DURATION_VARIANTS = {
     },
     "B": {
         "target_sec": 60,
-        "min_sec": 48.0,
+        "min_sec": 50.0,
         "max_sec": 74.0,
-        "target_words": "130-160",
+        "target_words": "130-155",
         "min_words": 110,
         "min_scenes": 8,
         "scene_count": 10,
         "rehook_detik": [5, 12, 20, 35, 48],
-        "label": "Varian B (Uji Padat 50-65s)",
+        "label": "Varian B (Uji Padat 55-65s)",
     },
 }
 
@@ -76,7 +76,7 @@ RECURRING_MOTIFS = (
     "amplop segel merah",
     "lubang kunci kuningan",
     "jarum jam pukul sepuluh",
-    "cahaya emas tipis",
+    "stempel tinta biru",
 )
 
 IN_WORLD_TOMORROW_PROMISES = (

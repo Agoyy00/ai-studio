@@ -159,6 +159,93 @@ _TTS_LOANWORD_PHONETICS = {
 }
 
 _TTS_ACRONYM_RE = re.compile(r"\b(" + "|".join(re.escape(k) for k in _TTS_ACRONYM_MAP) + r")\b")
+
+_TTS_DIFFICULT_WORDS = {
+    "geraham": "gigi belakang",
+    "skizofrenia": "gangguan realitas",
+    "klaustrofobia": "ketakutan ruang sempit",
+    "ekstrakurikuler": "kegiatan sekolah",
+    "mengimplementasikan": "menerapkan",
+    "sinkronisasi": "penyelarasan",
+}
+
+_TTS_ONES = ("nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan")
+
+
+def _indonesian_number_to_words(n: int) -> str:
+    """Konversi bilangan bulat 0..999.999.999 ke pelafalan kata Bahasa Indonesia untuk TTS."""
+    if n < 0:
+        return f"minus {_indonesian_number_to_words(-n)}"
+    if n < 10:
+        return _TTS_ONES[n]
+    if n == 10:
+        return "sepuluh"
+    if n == 11:
+        return "sebelas"
+    if n < 20:
+        return f"{_TTS_ONES[n - 10]} belas"
+    if n < 100:
+        tens, rem = divmod(n, 10)
+        return f"{_TTS_ONES[tens]} puluh" + (f" {_indonesian_number_to_words(rem)}" if rem else "")
+    if n < 200:
+        rem = n - 100
+        return "seratus" + (f" {_indonesian_number_to_words(rem)}" if rem else "")
+    if n < 1000:
+        hundreds, rem = divmod(n, 100)
+        return f"{_TTS_ONES[hundreds]} ratus" + (f" {_indonesian_number_to_words(rem)}" if rem else "")
+    if n < 2000:
+        rem = n - 1000
+        return "seribu" + (f" {_indonesian_number_to_words(rem)}" if rem else "")
+    if n < 1_000_000:
+        thousands, rem = divmod(n, 1000)
+        return f"{_indonesian_number_to_words(thousands)} ribu" + (f" {_indonesian_number_to_words(rem)}" if rem else "")
+    if n < 1_000_000_000:
+        millions, rem = divmod(n, 1_000_000)
+        return f"{_indonesian_number_to_words(millions)} juta" + (f" {_indonesian_number_to_words(rem)}" if rem else "")
+    return str(n)
+
+
+def _convert_numbers_for_tts(text: str) -> str:
+    """Ubah jam & angka numerik ('22.00', '5.000', '7') ke pelafalan kata penuh untuk Edge-TTS."""
+    out = re.sub(
+        r"\b(?:jam|pukul)\s*22[:.]00(?:\s*WIB)?\b",
+        "jam sepuluh malam",
+        text,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(r"\b22[:.]00(?:\s*WIB)?\b", "jam sepuluh malam", out, flags=re.IGNORECASE)
+
+    def _rep_clock(m):
+        hh, mm = int(m.group(1)), int(m.group(2))
+        if mm == 0:
+            return f"pukul {_indonesian_number_to_words(hh)}"
+        return f"pukul {_indonesian_number_to_words(hh)} lewat {_indonesian_number_to_words(mm)}"
+
+    out = re.sub(r"\b(?:jam|pukul)\s*(\d{1,2})[:.](\d{2})(?:\s*WIB)?\b", _rep_clock, out, flags=re.IGNORECASE)
+
+    def _rep_thousands(m):
+        raw_num = m.group(0).replace(".", "")
+        try:
+            val = int(raw_num)
+            return _indonesian_number_to_words(val)
+        except ValueError:
+            return m.group(0)
+
+    out = re.sub(r"\b\d{1,3}(?:\.\d{3})+\b", _rep_thousands, out)
+
+    def _rep_plain_int(m):
+        try:
+            val = int(m.group(0))
+            if val <= 999999:
+                return _indonesian_number_to_words(val)
+        except ValueError:
+            pass
+        return m.group(0)
+
+    out = re.sub(r"\b\d+\b", _rep_plain_int, out)
+    return out
+
+
 _TTS_LOANWORD_RE = re.compile(
     r"\b("
     + "|".join(sorted((re.escape(k) for k in _TTS_LOANWORD_PHONETICS), key=len, reverse=True))
@@ -168,10 +255,13 @@ _TTS_LOANWORD_RE = re.compile(
 
 
 def format_tts_speech_pronunciation(text: str) -> str:
-    """Sesuaikan ejaan fonetik kata/akronim asing agar Edge-TTS Indonesia melafalkan natural (teks MD/subtitle tetap asli)."""
+    """Sesuaikan kata sulit, angka ke kata, & ejaan fonetik asing agar Edge-TTS Indonesia melafalkan natural."""
     out = strip_speech_markers(re.sub(r"[\r\n\t]+", " ", str(text or "")))
     if not out:
         return ""
+    for hard_w, easy_w in _TTS_DIFFICULT_WORDS.items():
+        out = re.sub(rf"\b{re.escape(hard_w)}\b", easy_w, out, flags=re.IGNORECASE)
+    out = _convert_numbers_for_tts(out)
     out = _TTS_ACRONYM_RE.sub(lambda m: _TTS_ACRONYM_MAP.get(m.group(1), m.group(0)), out)
 
     def _rep_loan(match):
@@ -727,15 +817,21 @@ def _segment_scene_text(text: str, scene_idx: int, total_scenes: int, base_tone:
 
     # Pastikan elemen terakhir menyimpan info jeda akhir eksplisit bila ada (mis. [jeda 0.6s] di akhir adegan)
     is_last_scene = scene_idx >= total_scenes - 1
+    is_hook_scene = scene_idx == 0
     trailing_pause_override = macro_blocks[-1][1] if macro_blocks else 0.0
     structured = []
     for idx_m, (c_text, c_pause) in enumerate(merged):
         is_last_c = idx_m == len(merged) - 1
         c_tone = _classify_clause_tone(c_text, base_tone, is_last_scene, is_last_c)
+        # Rule #10: Hook 3 detik pertama (Adegan 1) mengalir tanpa jeda intra-klause kecuali ada tag [jeda ...]
+        eff_pause = 0.0 if (is_hook_scene and not is_last_c) else round(c_pause, 3)
+        if (not is_hook_scene) and (not is_last_c) and (idx_m % 2 == 1) and eff_pause < PAUSE_CLAUSE_BREATH:
+            # Jeda napas terukur tiap 2 ketukan kalimat
+            eff_pause = PAUSE_CLAUSE_BREATH
         structured.append({
             "text": c_text,
             "tone": c_tone,
-            "pause_after": round(trailing_pause_override, 3) if (is_last_c and trailing_pause_override > 0) else (round(c_pause, 3) if not is_last_c else 0.0),
+            "pause_after": round(trailing_pause_override, 3) if (is_last_c and trailing_pause_override > 0) else (eff_pause if not is_last_c else 0.0),
             "explicit_end_pause": bool(is_last_c and trailing_pause_override > 0),
         })
     return structured
@@ -1362,6 +1458,34 @@ class VoiceoverAgent:
                         out_f.write(in_f.read())
             success = os.path.exists(final_mp3) and os.path.getsize(final_mp3) > 2000
 
+        # Rule #19: Edge-TTS gagal -> antre ulang 1x dengan jeda 5 detik (jangan kirim tanpa suara diam-diam)
+        if not success and plan["scenes"]:
+            print(f"   🔄 [{self.role}]: Edge-TTS Naskah {script_index} gagal, antre ulang 1x setelah jeda 5s...", flush=True)
+            time.sleep(5)
+            retry_mp3s = []
+            for r_idx, p_scene in enumerate(plan["scenes"], start=1):
+                r_mp3 = os.path.join(temp_dir, f"retry_scene_{r_idx:02d}.mp3")
+                r_wav = os.path.join(temp_dir, f"retry_scene_{r_idx:02d}.wav")
+                r_text = format_tts_speech_pronunciation(p_scene["clean_voiceover"])
+                try:
+                    asyncio.run(self._generate_voice_async(r_text, r_mp3, preset["voice"], preset["rate"], "+0Hz"))
+                    if os.path.exists(r_mp3) and os.path.getsize(r_mp3) > 400:
+                        if has_ffmpeg and self._trim_mp3_to_wav(r_mp3, r_wav):
+                            retry_mp3s.append(r_wav)
+                        else:
+                            retry_mp3s.append(r_mp3)
+                except _EDGE_TTS_ERRORS as e:
+                    print(f"   ⚠️ Antre ulang adegan {r_idx} gagal: {e}", flush=True)
+            if retry_mp3s:
+                if has_ffmpeg and all(p.endswith(".wav") for p in retry_mp3s):
+                    success = self._master_concat_wav_to_mp3(retry_mp3s, final_mp3, temp_dir)
+                else:
+                    with open(final_mp3, "wb") as out_f:
+                        for cp in retry_mp3s:
+                            with open(cp, "rb") as in_f:
+                                out_f.write(in_f.read())
+                    success = os.path.exists(final_mp3) and os.path.getsize(final_mp3) > 2000
+
         total_duration = self._get_audio_duration(final_mp3, fallback_text="") if success else round(cursor, 2)
         shutil.rmtree(temp_dir, ignore_errors=True)
 
@@ -1371,11 +1495,12 @@ class VoiceoverAgent:
         result["voice_label"] = preset["label"]
         result["resolved_voice_cast"] = plan.get("resolved_cast") or {}
         result["audio_path"] = final_mp3 if success else None
+        result["vo_status"] = "ok" if success else "failed_after_retry"
         result["total_duration"] = round(total_duration, 1)
         result["prosody_segments"] = seg_global_idx
 
         if success:
             print(f"   ✅ Audio dinamis selesai: {os.path.basename(final_mp3)} ({total_duration:.1f}s / {seg_global_idx} segmen)", flush=True)
         else:
-            print(f"   ❌ Gagal membuat audio untuk Naskah {script_index}", flush=True)
+            print(f"   ❌ Gagal membuat audio untuk Naskah {script_index} setelah antre ulang 1x", flush=True)
         return result

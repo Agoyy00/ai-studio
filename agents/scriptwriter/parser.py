@@ -1,6 +1,7 @@
 import re
 from config import CHANNEL_DESCRIPTION_PROMISE
 from agents.history_manager import (
+    DEFAULT_COOLDOWN_DETAIL_PHRASES,
     extract_concept_motifs,
     extract_content_keywords,
     extract_story_fingerprint,
@@ -48,8 +49,10 @@ def _validate_ai_script_payload(
     series_format: str = "per_part",
     expected_protagonist: str = "",
     supporting_names: list = None,
+    story_format: str = "pov_first",
+    cooldown_details: list = None,
 ) -> list:
-    """Validator cerita + anti-klise + 8 aturan kualitas cerita (hook, mekanisme, nama, taruhan, payoff, penutup, tokoh VO=visual)."""
+    """Validator cerita + anti-klise + aturan up-level (taruhan personal, mau, pilihan, debat A/B, twist seed, VO <=14w, emosi, cooldown 14 hari)."""
     errs = []
     if not isinstance(data, dict):
         return ["output JSON tidak valid"]
@@ -117,18 +120,126 @@ def _validate_ai_script_payload(
             errs.append(f"Nama tempat/instansi spesifik '{ent}' cuma muncul 1x tanpa alasan; pakai sebutan umum")
             break
 
-    # Rule 4: Taruhan masuk akal & terhubung ke tempat/orang/benda di Adegan 1-3
+    # Rule 4: Taruhan personal terhubung A1-3 & larang taruhan tempelan (pasal fiktif / hukuman fisik acak / ujian polisi)
     prem_title_low = f"{source_title} {source_premise}".lower()
-    absurd_stakes = re.search(r"\b(?:ujian\s+kepolisian|tes\s+cpns|ujian\s+dinas|tilang\s+sim)\b", vo_all)
+    absurd_stakes = re.search(
+        r"\b(?:ujian\s+kepolisian|tes\s+cpns|ujian\s+dinas|tilang\s+sim|"
+        r"pasal\s+(?:\d+|fiktif)|hukuman\s+(?:cambuk|fisik)|denda\s+pidana)\b",
+        vo_all,
+    )
     if absurd_stakes and absurd_stakes.group(0) not in prem_title_low:
-        errs.append(f"Taruhan acak tidak masuk akal ('{absurd_stakes.group(0)}'); harus terhubung ke tokoh/tempat cerita")
+        errs.append(f"Taruhan tempelan/acak tidak masuk akal ('{absurd_stakes.group(0)}'); harus kehilangan hal di Adegan 1-3")
     if len(vo_list) >= 6:
         early_anchor_kws = extract_content_keywords(" ".join(vo_list[:3]), max_keywords=8)
         later_vo = " ".join(vo_list[3:]).lower()
         if len(early_anchor_kws) >= 3 and not any(keyword_in_text(k, later_vo) for k in early_anchor_kws):
             errs.append("Taruhan tidak terhubung dengan tempat/orang/benda yang dikenalkan di Adegan 1-3")
 
-    # Rule 5 & Rule 6: Payoff berbayar & Penutup standalone wajib 2 lapis (tanya spesifik + janji jam sepuluh)
+    # Rule #17 (Cooldown 14 hari): blokir frasa berulang lintas batch (mis. 'polisi bangka belitung', 'cahaya emas tipis', 'frekuensi radio')
+    active_cd = [str(p).strip().lower() for p in (cooldown_details if cooldown_details is not None else DEFAULT_COOLDOWN_DETAIL_PHRASES) if str(p).strip()]
+    vp_blob = " ".join(str(sc.get("visual_prompt") or "") for sc in scenes_raw if isinstance(sc, dict)).lower()
+    full_check_blob = f"{source_title.lower()} {vo_all} {vp_blob}"
+    for cd_phrase in active_cd:
+        if cd_phrase in full_check_blob and cd_phrase not in prem_title_low:
+            errs.append(f"Detail dalam cooldown 14 hari terulang ('{cd_phrase}'); ganti detail segar baru")
+            break
+
+    # Up-level #2 (Mau dibayar di ending) & #5 (Twist seed ditanam Adegan 2-4) & #3 (Pilihan sulit) & #6 (Skala emosi bertahap)
+    bp_dict = data.get("story_blueprint") if isinstance(data.get("story_blueprint"), dict) else {}
+    bp_compact = data.get("bp") or data.get("blueprint") or {}
+    if not isinstance(bp_compact, dict):
+        bp_compact = {}
+    want_str = str(
+        (bp_dict.get("protagonist_profile") or {}).get("want")
+        or bp_compact.get("want")
+        or ""
+    ).strip()
+    if want_str and len(vo_list) >= 4:
+        want_kws = extract_content_keywords(want_str, max_keywords=5)
+        end_window_want = " ".join(vo_list[-3:]).lower()
+        if want_kws and not any(keyword_in_text(k, end_window_want) for k in want_kws):
+            errs.append(f"Mau tokoh ('{want_str}') belum dijawab/dibayar di 2-3 adegan terakhir")
+
+    twist_str = str(
+        bp_dict.get("twist_seed")
+        or bp_compact.get("twist_seed")
+        or (((bp_dict.get("ending_secret") or {}).get("planted_clues") or [""])[0] if isinstance((bp_dict.get("ending_secret") or {}).get("planted_clues"), list) else "")
+        or ((bp_compact.get("clues") or [""])[0] if isinstance(bp_compact.get("clues"), list) else "")
+    ).strip()
+    if twist_str and len(vo_list) >= 6:
+        # Abaikan awalan label 'A2:' / 'Adegan 2:'
+        twist_clean = re.sub(r"^(?:adegan\s*\d+|a\d+)\s*:\s*", "", twist_str, flags=re.IGNORECASE).strip()
+        twist_kws = extract_content_keywords(twist_clean, max_keywords=5)
+        early_seed_win = " ".join(vo_list[1:4]).lower()
+        if twist_kws and not any(keyword_in_text(k, early_seed_win) for k in twist_kws):
+            errs.append(f"Twist seed ('{twist_clean}') belum ditanam di Adegan 2-4")
+
+    if len(vo_list) >= 6:
+        mid_choice_vo = " ".join(vo_list[3:-1]).lower()
+        if not any(cw in mid_choice_vo for cw in ("pilih", "memilih", "antara", "atau", "korban", "tukar", "demi")):
+            errs.append("Pilihan sulit belum terlihat; tokoh harus memilih antara 2 hal berharga sebelum klimaks")
+
+    if len(vo_list) >= 4:
+        early_scale = " ".join(vo_list[:3]).lower()
+        if re.search(
+            r"\b(?:(?:\d+(?:\.\d+)?|(?:se)?(?:satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|seribu|sejuta|puluhan|ratusan|ribuan|jutaan))\s*(?:ribu|juta)?)\s+(?:orang|warga|korban|manusia|penduduk)\b",
+            early_scale,
+        ) and re.search(r"\b(?:ribu|juta|ribuan|jutaan)\b", early_scale):
+            errs.append("Skala emosi langsung meloncat ke ribuan publik di Adegan 1-3; naikkan bertahap dari pribadi/orang dekat")
+
+    # Up-level #7 (Kalimat VO <=14 kata & <=2 koma) & #11 (Suara tokoh konsisten)
+    for sc_i, sc_txt in enumerate(vo_list, start=1):
+        sents = [s.strip() for s in re.split(r"[.!?]+", sc_txt) if s.strip()]
+        hit_len, hit_comma = False, False
+        for sent in sents:
+            w_cnt = len(sent.split())
+            if (not hit_len) and w_cnt > 14:
+                errs.append(f"Kalimat VO Adegan {sc_i} terlalu panjang ({w_cnt} > 14 kata): \"{sent[:48]}...\"")
+                hit_len = True
+            if (not hit_comma) and sent.count(",") > 2:
+                errs.append(f"Kalimat VO Adegan {sc_i} bertumpuk koma (>2 koma): \"{sent[:48]}...\"")
+                hit_comma = True
+
+    if (not is_series) and story_format == "narrator_third":
+        outer_nar = re.sub(r"'[^']*'|\"[^\"]*\"", " ", vo_all)
+        if re.search(r"\b(gue|aku|lu)\b", outer_nar):
+            errs.append("Naskah Narator orang ketiga mencampur kata ganti 'gue'/'aku'/'lu'")
+    else:
+        outer_pov = re.sub(r"'[^']*'|\"[^\"]*\"", " ", vo_all)
+        has_gue = bool(re.search(r"\b(?:gue|lu)\b", outer_pov))
+        has_aku_saya = bool(re.search(r"\b(?:aku|saya)\b", outer_pov))
+        if has_gue and has_aku_saya:
+            errs.append("Suara tokoh campur antara 'gue/lu' dan 'aku/saya' dalam satu naskah; pilih satu POV konsisten")
+
+    # Up-level #12 (Emosi berbeda antar adegan & larang 3 adegan tegang beruntun)
+    emos = [
+        str(sc.get("emo") or sc.get("emotion") or "").strip().lower()
+        for sc in scenes_raw if isinstance(sc, dict) and (sc.get("emo") or sc.get("emotion"))
+    ]
+    if len(emos) >= 4:
+        for ei in range(1, len(emos)):
+            if emos[ei] == emos[ei - 1]:
+                errs.append(f"Emosi adegan {ei} dan {ei + 1} sama berturut ('{emos[ei]}'); wajib ubah emosi tiap adegan")
+                break
+        _TENSE_EMOS = {"tegang", "takut", "kaget", "marah", "waspada"}
+        for ei in range(2, len(emos)):
+            if emos[ei] in _TENSE_EMOS and emos[ei - 1] in _TENSE_EMOS and emos[ei - 2] in _TENSE_EMOS:
+                errs.append("Tiga adegan tegang beruntun tanpa jeda emosi lega/haru/penasaran")
+                break
+
+    # Up-level #14 (Background spesifik cerita, larang kafe/hologram generik di cerita non-sci-fi/non-kafe & larang loc sama >=3x)
+    locs = [str(sc.get("loc") or sc.get("loc_en") or "").strip().lower() for sc in scenes_raw if isinstance(sc, dict) and (sc.get("loc") or sc.get("loc_en"))]
+    if locs:
+        loc_counts = {}
+        for lval in locs:
+            loc_counts[lval] = loc_counts.get(lval, 0) + 1
+        if any(cnt >= 3 for cnt in loc_counts.values()):
+            errs.append("Background/lokasi (`loc`) berulang sama >=3 adegan; beri latar spesifik per adegan")
+        is_tech_or_cafe = bool(re.search(r"\b(?:kafe|cafe|hologram|futuristik|aplikasi|cyber|digital|ai)\b", prem_title_low))
+        if not is_tech_or_cafe and any(("hologram" in lv or "cyber cafe" in lv or "futuristic cafe" in lv) for lv in locs):
+            errs.append("Background memakai latar generik kafe/hologram yang tidak cocok dengan cerita")
+
+    # Rule 5 & Rule 6: Payoff berbayar & Penutup standalone wajib 2 lapis (debat A/B spesifik + janji jam sepuluh)
     if (not is_series) and len(vo_list) >= 4:
         ending_win = " ".join(vo_list[-3:]).lower()
         _PAYOFF_COST = (
@@ -147,10 +258,14 @@ def _validate_ai_script_payload(
 
         last_clean = vo_list[-1]
         last_low = last_clean.lower()
-        has_spec_q = ("?" in last_clean) and ("gimana menurut kalian" not in last_low) and ("bagaimana menurut kalian" not in last_low)
+        has_yes_no_filler = bool(re.search(
+            r"\b(?:mau\s+(?:gue|aku|kami)\s+bocor|setuju\s+(?:nggak|tidak)|benarkah|bener\s+nggak|gimana\s+menurut\s+kalian|bagaimana\s+menurut\s+kalian)\b",
+            last_low,
+        ))
+        has_ab_q = ("?" in last_clean) and (not has_yes_no_filler) and any(k in last_low for k in ("atau", "pilih", "antara"))
         has_10pm = any(tok in last_low for tok in ("jam sepuluh", "pukul sepuluh", "22.00"))
-        if not (has_spec_q and has_10pm):
-            errs.append("Penutup standalone wajib 2 lapis: pertanyaan komentar spesifik + janji besok jam sepuluh")
+        if not (has_ab_q and has_10pm):
+            errs.append("Penutup standalone wajib 2 lapis: pertanyaan komentar A/B ('Lu pilih X atau Y?') + janji besok jam sepuluh")
 
     # 1. Blokir pengulangan >=2 klaster motif dari 8 kiriman terakhir (ganti daftar 3 frasa literal lama)
     cand_motifs = extract_concept_motifs(vo_all)

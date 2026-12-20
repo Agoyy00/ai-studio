@@ -17,6 +17,7 @@ from agents.history_manager import (
     extract_visual_fingerprint,
     filter_active_fingerprints,
     find_roster_character,
+    get_active_cooldown_details,
     pick_rotated_protagonist,
 )
 from agents.llm_client import LLMClient
@@ -109,6 +110,7 @@ class ScriptwriterAgent:
                     "planted_clues": mini_bp.get("clues") or [],
                 },
                 "lingering_anomaly": mini_bp.get("anomaly") or mini_bp.get("anom") or "",
+                "twist_seed": mini_bp.get("twist_seed") or ((mini_bp.get("clues") or [""])[0] if isinstance(mini_bp.get("clues"), list) else ""),
                 "plot_progression": mini_bp.get("plot_progression") or [],
                 "scene_causal_chain": mini_bp.get("causal_chain") or [],
             }
@@ -380,11 +382,13 @@ class ScriptwriterAgent:
         avoid_ctx = ", ".join((sent_titles or [])[-15:])
         blocked_motifs = describe_recent_concept_blocks(sent_titles, recent_window=12)
         taken_series_names = set()
+        cooldown_details = get_active_cooldown_details()
         if recent_fingerprints is None or recent_visual_fingerprints is None:
             try:
                 hm_ref = HistoryManager()
                 if allow_ai:
                     hm_loaded = hm_ref.load()
+                    cooldown_details = get_active_cooldown_details(hm_loaded)
                     if recent_fingerprints is None:
                         recent_fingerprints = hm_loaded.get("fingerprints", [])
                     if recent_visual_fingerprints is None:
@@ -393,6 +397,9 @@ class ScriptwriterAgent:
             except (OSError, ValueError, TypeError, KeyError):
                 recent_fingerprints = recent_fingerprints or []
                 recent_visual_fingerprints = recent_visual_fingerprints or []
+        if cooldown_details:
+            extra_cd = ", ".join(cooldown_details[:6])
+            blocked_motifs = f"{blocked_motifs}; {extra_cd}".strip("; ") if blocked_motifs else extra_cd
         recent_fingerprints = filter_active_fingerprints(recent_fingerprints or [])
         recent_visual_fingerprints = recent_visual_fingerprints or []
 
@@ -428,6 +435,8 @@ class ScriptwriterAgent:
                     min_words=dur_cfg["min_words"], min_scenes=dur_cfg["min_scenes"],
                     max_words=240 if dur_var == "A" else 175,
                     expected_protagonist=rot_char["name"],
+                    story_format=story_format,
+                    cooldown_details=cooldown_details,
                 )
 
             ai_res = self.llm.call_json(
@@ -641,6 +650,8 @@ class ScriptwriterAgent:
                     min_words=ser_min_words, min_scenes=ser_min_scenes,
                     max_words=ser_max_words, series_format=series_format,
                     expected_protagonist=lead_first, supporting_names=[n for n in sup_names if n],
+                    story_format="pov_first",
+                    cooldown_details=get_active_cooldown_details(),
                 )
 
             ai_res = self.llm.call_json(

@@ -28,22 +28,21 @@ def build_standalone_prompt(
     if is_compact:
         n_req = int(dur_cfg.get("scene_count", 12))
         return (
-            f"Buat naskah short {dur_cfg['label']}.\n"
-            f"WAJIB TEPAT {n_req} objek di `scenes` (`id` 1..{n_req}), total {dur_cfg['target_words']} kata VO (~13-16 kata/adegan).\n"
+            f"Buat naskah short {dur_cfg['label']} ({n_req} `scenes`, {dur_cfg['target_words']} kata; ideal 130-155w/55-65s jika pendek).\n"
             f"Tema: {title} ({niche}) — {premise}\n"
-            f"Tokoh utama: {rot_char['name']} (WAJIB nama sama di VO & visual; NO Nadia/Raka/Bimo/{recent_char_names or '-'}; pendukung HANYA disebut di adegannya).\n"
-            + (f"Blokir: {blocked_motifs}\n" if blocked_motifs else "")
-            + f"Syarat: {pov_rule} 100% Bahasa Indonesia (NO judul/VO Inggris/singkatan/typo/klise); "
-            f"A1 HOOK langsung akibat paling aneh (NO 'Malam itu'/'Awalnya'/'Namaku'); "
-            f"1 mekanisme konsisten dari akibat A1-2 ke sebab tengah; NO nama mal/kota/instansi acak 1x pakai (pakai tetangga sebelah/petugas ketertiban/grup warga); "
-            f"taruhan kehilangan nyata dari A1-3 (NO taruhan acak); motif '{motif_hint}'; "
-            "ending A_akhir WAJIB PAYOFF BERBAYAR/BERKORBAN (NO solusi gratis 'tinggal matikan selesai') + tanya komen spesifik cerita + janji besok jam sepuluh; "
-            "variasi `tempo`(fast/moderate/slow/pause) & `emo`(penasaran/waspada/tegang/kaget/takut/sedih/haru/lega/marah/sinis/ceria/netral); "
-            "`pose`(4-6w EN 1 aksi fisik konkret sesuai VO adegan itu, NO 3/4 berulang) & `loc`(3-4w EN).\n"
+            f"Tokoh: {rot_char['name']} (VO=visual; pendukung HANYA muncul di adegan yg menyebutnya; NO Nadia/Raka/Bimo/{recent_char_names or '-'}).\n"
+            + (f"Cooldown: {blocked_motifs}\n" if blocked_motifs else "")
+            + f"Aturan: {pov_rule} Jangan campur gue/aku/saya. Kalimat <=14 kata, <=2 koma, angka=kata, kata mudah (gigi belakang).\n"
+            "Alur: A1=akibat teraneh; bayar `want` di ending; tanam `twist_seed` A2-4; taruhan kehilangan hal A1-3 (NO pasal fiktif); "
+            "1 mekanisme; emosi naik pribadi->dekat->publik; 1 pilihan sulit + payoff berbayar; "
+            f"motif '{motif_hint}'; ending 'Lu pilih X atau Y?'+'Besok jam sepuluh malam...'; `emo` beda tiap adegan (NO 3x tegang berurut); "
+            "`pose`(4-6w EN aksi konkret VO) & `loc`(3-4w EN spesifik).\n"
+            "❌G: 'Malam itu Bagas ujian polisi lalu tinggal matikan, mau bocoran?'\n"
+            "✅L: 'Kuah warung Arga menyebut niat tamu! Ia memilih memecah radio warisan agar izin warung aman. Pilih diam atau pecah? Besok jam sepuluh malam, pintu kebuka.'\n"
             "JSON saja:\n"
-            "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"bp\":{\"want\":\"<=5w\",\"fear\":\"<=5w\",\"stakes\":\"<=5w\",\"obj\":\"<=7w\",\"mys\":\"<=7w\",\"sec\":\"<=7w\",\"clues\":[\"A2:...\",\"A5:...\"]},"
-            "\"eng\":{\"pin\":\"tanya spesifik?\",\"reply\":\"lanjutan?\",\"screen\":\"PILIH JAWABAN LU | 22.00 WIB\"},"
-            f"\"scenes\":[{{\"id\":1,\"vo\":\"13-16 kata\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}}]}} "
+            "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"bp\":{\"want\":\"<=5w\",\"fear\":\"<=5w\",\"stakes\":\"<=5w\",\"twist_seed\":\"<=6w\",\"obj\":\"<=7w\",\"mys\":\"<=7w\",\"sec\":\"<=7w\",\"clues\":[\"A2:...\",\"A5:...\"]},"
+            "\"eng\":{\"pin\":\"Lu pilih X atau Y?\",\"reply\":\"Cek A2!\",\"screen\":\"PILIH JAWABAN LU | BESOK JAM SEPULUH\"},"
+            f"\"scenes\":[{{\"id\":1,\"vo\":\"12-14 kata\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}}]}} "
             f"(ULANGI tepat `id` 1..{n_req})"
         )
 

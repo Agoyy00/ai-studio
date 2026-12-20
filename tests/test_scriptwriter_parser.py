@@ -32,10 +32,15 @@ class TestScriptwriterParser(unittest.TestCase):
             "title": "Jam Dinding Ruang Rapat Terbalik",
             "vo_segments": [{"scene_id": 1, "speaker": "narator", "text": "Tes", "emotion": "realisasi"}],
             "scenes": [
-                {"scene_id": i, "vo": f"Jam dinding ruang rapat berputar terbalik tepat saat pukul sepuluh adegan {i} mulai berjalan cepat."}
-                for i in range(1, 9)
+                {"scene_id": i, "vo": f"Jam dinding ruang rapat berputar terbalik tepat pukul sepuluh adegan {i} mulai bergetar."}
+                for i in range(1, 5)
             ] + [
-                {"scene_id": 9, "vo": "Akhirnya jam dinding ruang rapat itu retak membayar harga waktu yang hilang. Pilih ulang waktu atau tutup selamanya? Besok jam sepuluh malam, pintu kebuka."}
+                {"scene_id": 5, "vo": "Kini gue harus memilih menyelamatkan arsip rapat atau jam dinding pusaka."},
+            ] + [
+                {"scene_id": i, "vo": f"Jam dinding ruang rapat berputar terbalik tepat pukul sepuluh adegan {i} makin tegang."}
+                for i in range(6, 9)
+            ] + [
+                {"scene_id": 9, "vo": "Jam dinding itu retak membayar harga waktu yang hilang. Pilih ulang waktu atau tutup rapat? Besok jam sepuluh malam pintu kebuka."}
             ],
         }
         errs = _validate_ai_script_payload(
@@ -62,8 +67,8 @@ class TestScriptwriterParser(unittest.TestCase):
             is_compact=True, is_narrator=False, rot_char={"name": "Arga", "character_sheet": "Arga", "character_sheet_id": "Arga", "personality": "kalem", "voice_profile": {"desc": "tegas"}},
             recent_char_names="", taken_series_names=set(), blocked_motifs="", avoid_ctx="", archetype_pick="object_anomaly", motif_hint="amplop", idea={},
         )
-        self.assertIn("WAJIB TEPAT 12 objek", p_standalone)
-        self.assertLess(len(p_standalone), 1600)
+        self.assertIn("ULANGI tepat `id` 1..12", p_standalone)
+        self.assertLess(len(p_standalone), 1450)
         p_mini = build_mini_arc_prompt(title="Arc Tes", niche="Misteri", char_bible="Bima (20yo)", part_num=2, summary="P1", last_cliff="Ada surat?", open_loops=[])
         self.assertIn("MINI-ARC PART 2/3", p_mini)
         comp = build_mini_arc_compilation([], {"series_id": "s1", "title": "Arc Tes", "niche": "Misteri"})
@@ -148,7 +153,7 @@ class TestScriptwriterParser(unittest.TestCase):
         blob_err = " | ".join(errs_bad).lower()
         self.assertIn("hook adegan 1 dilarang", blob_err, errs_bad)
         self.assertIn("nama tempat/instansi spesifik", blob_err, errs_bad)
-        self.assertIn("taruhan acak", blob_err, errs_bad)
+        self.assertIn("taruhan tempelan/acak", blob_err, errs_bad)
         self.assertIn("payoff standalone", blob_err, errs_bad)
         self.assertIn("penutup standalone wajib 2 lapis", blob_err, errs_bad)
         self.assertIn("tokoh vo", blob_err, errs_bad)
@@ -161,21 +166,22 @@ class TestScriptwriterParser(unittest.TestCase):
         )
         self.assertFalse(rep_bad["hard_gates"]["director_acting_ok"], rep_bad["issues"])
 
-        # 2. Contoh LOLOS buatan (memenuhi Rules 1-8)
+        # 2. Contoh LOLOS buatan (memenuhi semua aturan up-level: <=14w/sent, 1 mekanik, pilihan sulit, twist seed, A/B)
         good_warung = {
             "title": "Warung Kaki Lima yang Menangkap Sinyal Rahasia Malam",
             "character_sheet": "Arga, 22yo young Indonesian man, messy black hair, faded olive denim jacket, cracked wristwatch",
+            "bp": {"want": "lindungi warung keluarga", "twist_seed": "pelat aluminium warung"},
             "scenes": [
-                {"id": 1, "vo": "Speaker radio di warung kaki lima milik Arga mendadak memutar suara transaksi sinyal yang belum terjadi!", "pose": "freezing mid-step raising cracked teacup listening to static", "loc": "rainy wooden street stall", "emo": "kaget", "tempo": "fast"},
-                {"id": 2, "vo": "Setiap kali panci kuah mendidih, sinyal frekuensi rendah itu langsung menyiarkan niat jahat tamu di meja sudut.", "pose": "peering sharply past rising soup steam toward darkened corner", "loc": "steaming warung steel counter", "emo": "waspada", "tempo": "moderate"},
-                {"id": 3, "vo": "Arga tahu warung kaki lima satu-satunya warisan keluarga bakal disita kalau laporan sinyal palsu masuk ke petugas ketertiban.", "pose": "gripping worn wooden counter edge checking crumpled stall permit", "loc": "dimly lit corner booth", "emo": "tegang", "tempo": "moderate"},
-                {"id": 4, "vo": "Seorang tetangga sebelah datang memesan, sementara sinyal di speaker membocorkan rencana kotornya mencuri izin warung!", "pose": "tilting chin sideways glaring closely at sly neighbor hand", "loc": "rain-streaked tarp entrance", "emo": "sinis", "tempo": "fast"},
-                {"id": 5, "vo": "Petugas ketertiban sudah berdiri di ujung jalan membawa surat segel setelah menerima aduan warga yang dipalsukan.", "pose": "ducking slightly holding rusted ladle guarding ledger drawer", "loc": "muddy lantern street edge", "emo": "takut", "tempo": "fast"},
-                {"id": 6, "vo": "Demi membuktikan bukan tipuan, Arga mencari penyebab frekuensi aneh yang memantul tepat dari pelat nomor warung tua!", "pose": "crouching down wiping thick soot off bent aluminum plate", "loc": "greasy stove side panel", "emo": "penasaran", "tempo": "moderate"},
-                {"id": 7, "vo": "Kabel antena tua ternyata menempel di pelat besi panas sehingga mengubah getaran sinyal radio menjadi rekaman langsung.", "pose": "pinching sparking copper wire using dry kitchen towel carefully", "loc": "cracked brick stall pillar", "emo": "kaget", "tempo": "slow"},
-                {"id": 8, "vo": "Tapi kalau kabel sinyal itu diputus untuk bukti ke petugas ketertiban, radio terakhir peninggalan ayahnya hancur selamanya.", "pose": "hesitating with trembling knuckles over glowing brass dial", "loc": "flickering amber bulb desk", "emo": "sedih", "tempo": "pause"},
-                {"id": 9, "vo": "Arga tetap nekat memecahkan tabung sinyal di depan tetangga sebelah hingga pengakuan kotor mereka terekam jelas!", "pose": "slamming heavy ceramic mug shattering brass vacuum tube decisively", "loc": "wet concrete stall floor", "emo": "marah", "tempo": "fast"},
-                {"id": 10, "vo": "Warung selamat dari segel, meski Arga harus kehilangan suara radio kenangan yang padam dan retak selamanya malam ini. Jika lu jadi Arga, lebih baik membungkam sinyal demi kenangan atau memecahkannya demi menyelamatkan warung? Besok jam sepuluh malam, pintu warung lain terbuka.", "pose": "cradling broken brass dial calmly watching dawn clear mist", "loc": "quiet sunlit street stall", "emo": "haru", "tempo": "slow"},
+                {"id": 1, "vo": "Radio di warung kaki lima Arga tiba-tiba memutar suara niat jahat tamu!", "pose": "freezing mid-step raising cracked teacup listening to static", "loc": "rainy wooden street stall", "emo": "kaget", "tempo": "fast"},
+                {"id": 2, "vo": "Tiap kuah mendidih, sinyal itu menyiarkan rencana licik di meja sudut.", "pose": "peering sharply past rising soup steam toward darkened corner", "loc": "steaming warung steel counter", "emo": "penasaran", "tempo": "moderate"},
+                {"id": 3, "vo": "Warung warisan keluarga terancam disita bila laporan sinyal masuk petugas ketertiban.", "pose": "gripping worn wooden counter edge checking crumpled stall permit", "loc": "dimly lit corner booth", "emo": "tegang", "tempo": "moderate"},
+                {"id": 4, "vo": "Tetangga sebelah muncul diam-diam sambil melirik pelat aluminium warung untuk mencuri izin.", "pose": "tilting chin sideways glaring closely at sly neighbor hand", "loc": "rain-streaked tarp entrance", "emo": "sinis", "tempo": "fast"},
+                {"id": 5, "vo": "Petugas ketertiban datang membawa segel surat usai aduan palsu diterima.", "pose": "ducking slightly holding rusted ladle guarding ledger drawer", "loc": "muddy lantern street edge", "emo": "takut", "tempo": "fast"},
+                {"id": 6, "vo": "Arga memeriksa sumber sinyal yang memantul tepat dari pelat aluminium tua!", "pose": "crouching down wiping thick soot off bent aluminum plate", "loc": "greasy stove side panel", "emo": "penasaran", "tempo": "moderate"},
+                {"id": 7, "vo": "Kabel antena menempel di pelat panas hingga menangkap getaran niat suara.", "pose": "pinching sparking copper wire using dry kitchen towel carefully", "loc": "cracked brick stall pillar", "emo": "kaget", "tempo": "slow"},
+                {"id": 8, "vo": "Arga harus memilih menghancurkan radio kenangan atau kehilangan warung selamanya.", "pose": "hesitating with trembling knuckles over glowing brass dial", "loc": "flickering amber bulb desk", "emo": "sedih", "tempo": "pause"},
+                {"id": 9, "vo": "Ia nekat memecahkan tabung sinyal hingga pengakuan kotor tetangga terdengar jelas!", "pose": "slamming heavy ceramic mug shattering brass vacuum tube decisively", "loc": "wet concrete stall floor", "emo": "marah", "tempo": "fast"},
+                {"id": 10, "vo": "Warung keluarga selamat, tapi suara radio ayah padam selamanya. Lu pilih jaga kenangan atau selamatkan warung? Besok jam sepuluh malam, pintu terbuka.", "pose": "cradling broken brass dial calmly watching dawn clear mist", "loc": "quiet sunlit street stall", "emo": "haru", "tempo": "slow"},
             ],
         }
         errs_good = _validate_ai_script_payload(
@@ -189,6 +195,90 @@ class TestScriptwriterParser(unittest.TestCase):
             expected_protagonist="Arga",
         )
         self.assertEqual(errs_good, [], f"Expected compliant example to pass cleanly, got: {errs_good}")
+
+    def test_uplevel_cpns_validators_cooldown_tts_pronunciation_and_labels(self):
+        from agents.history_manager import get_active_cooldown_details, update_detail_cooldowns
+        from agents.script_qa import ScriptQAAgent
+        from agents.telegram_sender import TelegramSenderAgent
+        from agents.voiceover import format_tts_speech_pronunciation
+
+        # A. Test kata sulit TTS + angka ke kata + jam sepuluh malam konsisten
+        spoken = format_tts_speech_pronunciation("Gigi geraham sakit jam 22.00 di depan 5.000 orang membawa 7 kunci")
+        self.assertIn("gigi belakang", spoken)
+        self.assertIn("jam sepuluh malam", spoken)
+        self.assertIn("lima ribu", spoken)
+        self.assertIn("tujuh", spoken)
+
+        # B. Test 14-day cooldown lintas 2 batch
+        hdata = {"detail_cooldowns": {}, "last_batch_phrases": ["polisi bangka belitung"]}
+        cds = update_detail_cooldowns(hdata, [{"title": "Kasus Polisi Bangka Belitung", "scenes": [{"voiceover": "Tes polisi bangka belitung."}]}], "2026-12-20")
+        self.assertIn("polisi bangka belitung", cds)
+        self.assertEqual(cds["polisi bangka belitung"]["cooldown_until"], "2027-01-03")
+        self.assertIn("polisi bangka belitung", get_active_cooldown_details(hdata, as_of_date="2026-12-25"))
+
+        # C. Contoh GAGAL CPNS (pasal fiktif, 5000 orang A1-3, want lupa dibayar, twist_seed tak ditanam, kalimat >14w, >2 koma, tegang 3x, campur aku+gue, ya/tidak)
+        bad_cpns = {
+            "title": "Ujian Seleksi Pegawai yang Menyembunyikan Rahasia Ruangan",
+            "bp": {"want": "lolos CPNS", "twist_seed": "tambalan gigi perak"},
+            "scenes": [
+                {"id": 1, "vo": "Lima ribu warga langsung pingsan saat peserta tes membuka sampul soal di ruang ujian!", "emo": "tegang", "loc": "futuristic cafe hologram"},
+                {"id": 2, "vo": "Saya merasa aneh sekali ketika mendengar suara dengung keras, meja bergetar, lampu padam, panik semua.", "emo": "takut", "loc": "futuristic cafe hologram"},
+                {"id": 3, "vo": "Namun polisi bangka belitung memberi pasal 99 fiktif bahwa gue bakal kena denda hukuman cambuk.", "emo": "waspada", "loc": "futuristic cafe hologram"},
+                {"id": 4, "vo": "Aku bingung melihat peserta lain diam tanpa berkata apa-apa di kursi kayu.", "emo": "sedih", "loc": "empty exam bench"},
+                {"id": 5, "vo": "Jam berdetak tanpa henti sepanjang ruang ujian yang sangat gelap.", "emo": "netral", "loc": "dark corridor"},
+                {"id": 6, "vo": "Akhirnya semuanya selesai begitu saja tanpa ada kerugian apa pun.", "emo": "lega", "loc": "bright exit gate"},
+                {"id": 7, "vo": "Semua peserta keluar dari gedung ujian sambil tersenyum tenang.", "emo": "haru", "loc": "quiet lobby"},
+                {"id": 8, "vo": "Mau gue bocorkan lagi kelanjutannya besok pagi?", "emo": "ceria", "loc": "sunny courtyard"},
+            ],
+        }
+        errs_cpns = _validate_ai_script_payload(
+            bad_cpns,
+            source_title=bad_cpns["title"],
+            source_premise="Peserta seleksi pegawai menemukan keanehan di ruang ujian",
+            is_series=False,
+            min_words=80,
+            min_scenes=8,
+            cooldown_details=get_active_cooldown_details(hdata, as_of_date="2026-12-25"),
+        )
+        cpns_blob = " | ".join(errs_cpns).lower()
+        self.assertIn("taruhan tempelan/acak", cpns_blob, errs_cpns)
+        self.assertIn("cooldown 14 hari", cpns_blob, errs_cpns)
+        self.assertIn("mau tokoh", cpns_blob, errs_cpns)
+        self.assertIn("twist seed", cpns_blob, errs_cpns)
+        self.assertIn("pilihan sulit", cpns_blob, errs_cpns)
+        self.assertIn("skala emosi", cpns_blob, errs_cpns)
+        self.assertIn("> 14 kata", cpns_blob, errs_cpns)
+        self.assertIn(">2 koma", cpns_blob, errs_cpns)
+        self.assertIn("suara tokoh campur", cpns_blob, errs_cpns)
+        self.assertIn("tiga adegan tegang", cpns_blob, errs_cpns)
+        self.assertIn("kafe/hologram", cpns_blob, errs_cpns)
+        self.assertIn("penutup standalone wajib 2 lapis", cpns_blob, errs_cpns)
+
+        # D. Verifikasi label PERLU POLISH (60-74) & GAGAL VO di Telegram / Markdown
+        qa = ScriptQAAgent()
+        rep_mid = qa.evaluate(
+            {
+                "title": "Loket Ujian Pegawai",
+                "source": "AI",
+                "scenes": [{"scene_id": i, "voiceover": f"Ujian ruang pegawai terus bergetar aneh adegan {i}."} for i in range(1, 9)],
+            },
+            run_llm_audit=False,
+        )
+        self.assertIn("storycraft", rep_mid)
+        tg = TelegramSenderAgent()
+        md = tg.build_markdown_document(
+            {
+                "title": "Naskah Uji Label",
+                "source": "AI",
+                "vo_status": "failed_after_retry",
+                "audio_path": None,
+                "qa_report": {"score": 68, "needs_polish": True, "storycraft": {"score": 76}},
+                "scenes": [{"scene_id": 1, "voiceover": "Tes."}],
+            },
+            idx=1, total=3,
+        )
+        self.assertIn("PERLU POLISH", md)
+        self.assertIn("PERINGATAN VO GAGAL", md)
 
     def test_regenerated_ai_candidate_score_ge_60_retained_instead_of_fallback(self):
         from unittest.mock import patch

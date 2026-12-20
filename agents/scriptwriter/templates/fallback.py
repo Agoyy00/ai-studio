@@ -139,7 +139,8 @@ def select_fallback_archetype(title: str, niche: str, premise: str) -> tuple:
         ("comedy_chaos", "comedy_chaos", ("komedi", "lucu", "absurd", "kocak", "bohong", "kopi", "kucing", "hewan", "kantor")),
         ("confined_survival", "rain_action", ("survival", "hutan", "badai", "gunung", "pesawat", "udara", "bendungan", "pintu air", "pemancar", "rel", "mobil")),
         ("social_irony", "cafe_drama", ("saldo", "uang", "pajak", "lelang", "koper", "harga", "rekening", "jujur", "moral", "satire")),
-        ("night_shift_mystery", "midnight_bakery", ("stadion", "perpustakaan", "pustakawan", "kebun binatang", "penjahit", "warteg", "bakso", "bengkel", "bioskop", "loket")),
+        ("night_shift_mystery", "street_warung", ("warung", "kaki lima", "angkringan", "warteg", "bakso", "gerobak")),
+        ("night_shift_mystery", "midnight_bakery", ("stadion", "perpustakaan", "pustakawan", "kebun binatang", "penjahit", "bengkel", "bioskop", "loket")),
         ("temporal_identity", "twilight_mirror", ("lupa", "besok", "terbit", "pipa", "peta", "kebun", "halte")),
         ("object_anomaly", "dark_box", ("kulkas", "kipas", "resep", "kaset", "kamera", "benang", "topeng", "buku", "kursi")),
     )

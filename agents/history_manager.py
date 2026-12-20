@@ -79,6 +79,95 @@ _WEAK_CLUSTER_WORDS = {
 }
 
 
+DETAIL_COOLDOWN_DAYS = 14
+DEFAULT_COOLDOWN_DETAIL_PHRASES = (
+    "polisi bangka belitung",
+    "bangka belitung",
+    "cahaya emas tipis",
+    "frekuensi radio",
+)
+_KNOWN_RECURRING_PHRASES = DEFAULT_COOLDOWN_DETAIL_PHRASES + (
+    "ujian kepolisian",
+    "pasal fiktif",
+    "kafe futuristik",
+    "hologram melayang",
+)
+
+
+def extract_recurring_detail_phrases(text: str) -> set:
+    """Ekstrak frasa/detail lokasi/visual spesifik berulang untuk cooldown lintas batch 14 hari."""
+    raw = str(text or "")
+    low = re.sub(r"\s+", " ", raw).strip().lower()
+    hits = {p for p in _KNOWN_RECURRING_PHRASES if p in low}
+    # Tangkap entitas 2+ kata berkapital seperti 'Polisi Bangka Belitung' atau 'Mal Anggrek'
+    for m in re.findall(r"\b(?:polisi|polres|polda|kota|provinsi|mal|mall|kafe|gedung|jalan)\s+[a-z]{3,}(?:\s+[a-z]{3,})?", low):
+        if len(m.split()) >= 2:
+            hits.add(m.strip())
+    return hits
+
+
+def get_active_cooldown_details(history_data: dict = None, as_of_date: str = "") -> list:
+    """Kembalikan daftar frasa/detail dalam masa cooldown 14 hari agar tidak diulang lintas batch."""
+    active = list(DEFAULT_COOLDOWN_DETAIL_PHRASES)
+    if not isinstance(history_data, dict):
+        return active
+    ref_str = as_of_date or date.today().isoformat()
+    try:
+        ref_d = date.fromisoformat(ref_str)
+    except (ValueError, TypeError):
+        ref_d = date.today()
+    cooldowns = history_data.get("detail_cooldowns") or {}
+    if isinstance(cooldowns, dict):
+        for phrase, meta in cooldowns.items():
+            until_str = str(meta.get("cooldown_until", "") if isinstance(meta, dict) else meta or "").strip()
+            try:
+                until_d = date.fromisoformat(until_str)
+                if ref_d <= until_d and phrase not in active:
+                    active.append(phrase)
+            except (ValueError, TypeError):
+                pass
+    return active
+
+
+def update_detail_cooldowns(history_data: dict, scripts: list, wib_date_str: str) -> dict:
+    """Jika detail/frasa muncul di 2 batch beruntun, masukkan cooldown history 14 hari."""
+    if not isinstance(history_data, dict):
+        return {}
+    try:
+        cur_d = date.fromisoformat(wib_date_str or date.today().isoformat())
+    except (ValueError, TypeError):
+        cur_d = date.today()
+    until_str = (cur_d + timedelta(days=DETAIL_COOLDOWN_DAYS)).isoformat()
+
+    recent_batch_phrases = set(history_data.get("last_batch_phrases") or [])
+    cur_phrases = set()
+    for sc in scripts or []:
+        if not isinstance(sc, dict):
+            continue
+        blob = " ".join([
+            str(sc.get("title") or ""),
+            str(sc.get("premise") or ""),
+            " ".join(str(s.get("voiceover") or "") for s in (sc.get("scenes") or [])),
+        ])
+        cur_phrases.update(extract_recurring_detail_phrases(blob))
+
+    cooldowns = dict(history_data.get("detail_cooldowns") or {})
+    # Bersihkan cooldown kadaluarsa (>14 hari)
+    for k in list(cooldowns.keys()):
+        try:
+            if cur_d > date.fromisoformat(str((cooldowns[k] or {}).get("cooldown_until", ""))):
+                cooldowns.pop(k, None)
+        except (ValueError, TypeError):
+            pass
+
+    repeated = cur_phrases & recent_batch_phrases
+    for phrase in repeated:
+        cooldowns[phrase] = {"cooldown_until": until_str, "triggered_on": wib_date_str}
+    history_data["detail_cooldowns"] = cooldowns
+    history_data["last_batch_phrases"] = sorted(cur_phrases)
+    return cooldowns
+
+
 def extract_concept_motifs(text: str) -> set:
     words = set(re.findall(r"[a-z0-9]+", str(text or "").lower()))
     matched = set()
@@ -1463,6 +1552,7 @@ class HistoryManager:
         data["last_motif_index"] = last_m
         data["last_promise_index"] = last_p
         data["standalone_counter"] = s_cnt
+        update_detail_cooldowns(data, scripts, wib_date_str)
         self.save(data)
         return data
 

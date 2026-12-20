@@ -147,8 +147,11 @@ def _is_fatal_sanitizer_issue(issue: str) -> bool:
         "total kata vo terlalu pendek", "subscribe' dilarang", "simulated validator fail",
         "berbahasa inggris", "standalone tidak boleh ditutup",
         "hook adegan 1 dilarang", "mekanisme cerita putus", "nama tempat/instansi spesifik",
-        "taruhan acak", "taruhan tidak terhubung", "payoff standalone", "penutup standalone wajib 2 lapis",
+        "taruhan tempelan", "taruhan acak", "taruhan tidak terhubung", "payoff standalone", "penutup standalone wajib 2 lapis",
         "tokoh utama vo", "tokoh vo (", "tokoh pendukung '",
+        "cooldown 14 hari", "mau tokoh (", "twist seed (", "pilihan sulit", "skala emosi",
+        "terlalu panjang", "bertumpuk koma", "suara tokoh campur", "wajib ubah emosi",
+        "tiga adegan tegang", "background/lokasi", "kafe/hologram",
     )):
         return True
     if "kata asing bocor" in low:

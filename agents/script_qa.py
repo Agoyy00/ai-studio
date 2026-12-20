@@ -25,6 +25,7 @@ from agents.history_manager import (
     extract_story_fingerprint,
     extract_visual_fingerprint,
     fingerprint_similarity,
+    get_active_cooldown_details,
     keyword_in_text,
     validate_character_rotation,
 )
@@ -234,6 +235,94 @@ class ScriptQAAgent:
                 viols = res.get("rule_violations") or ["pelanggaran kontinuitas cerita/produksi tanpa kutipan"]
                 findings.extend(f"Audit QA Cerita/Produksi: {x}" for x in viols[:5])
         return findings
+
+    def compute_storycraft_report(self, script_data: dict) -> dict:
+        """Hitung skor internal 8 dimensi Storycraft (hook, mau, taruhan_personal, pilihan, twist_seed, payoff_harga, komentar_ab, vo_lisan) -> /100."""
+        scenes = script_data.get("scenes") or []
+        vo_list = [strip_speech_markers(str(sc.get("voiceover") or "")).strip() for sc in scenes if isinstance(sc, dict)]
+        full_vo = " ".join(vo_list).lower()
+        bp = script_data.get("story_blueprint") or {}
+        bp_prof = bp.get("protagonist_profile") or {}
+
+        # 1. Hook (12 pts): langsung akibat aneh, bukan pembuka datar
+        hook_pts = 0
+        if vo_list:
+            h0 = vo_list[0].lower()
+            bad_h = re.match(r"^(?:(?:di|pada)\s+)?(?:malam|suatu\s+hari|pagi|sore|hari)\s+(?:itu|ini|pertama|senja)\b|^awalnya\s+|^(?:namaku|halo)", h0)
+            if (not bad_h) and len(h0.split()) >= 8:
+                hook_pts = 12
+            elif not bad_h:
+                hook_pts = 7
+
+        # 2. Mau tokoh dibayar di ending (12 pts)
+        want_txt = str(bp_prof.get("want") or bp.get("want") or "").strip()
+        mau_pts = 12
+        if want_txt and len(vo_list) >= 3:
+            w_kws = extract_content_keywords(want_txt, max_keywords=5)
+            end_win = " ".join(vo_list[-3:]).lower()
+            mau_pts = 12 if (not w_kws or any(keyword_in_text(k, end_win) for k in w_kws)) else 3
+
+        # 3. Taruhan personal (13 pts)
+        taruhan_pts = 13
+        if re.search(r"\b(?:ujian\s+kepolisian|tes\s+cpns|ujian\s+dinas|pasal\s+(?:\d+|fiktif)|hukuman\s+(?:cambuk|fisik))\b", full_vo):
+            taruhan_pts = 2
+        elif len(vo_list) >= 5:
+            early_kws = extract_content_keywords(" ".join(vo_list[:3]), max_keywords=8)
+            if early_kws and not any(keyword_in_text(k, " ".join(vo_list[3:]).lower()) for k in early_kws):
+                taruhan_pts = 5
+
+        # 4. Pilihan sulit (13 pts)
+        mid_vo = " ".join(vo_list[3:-1]).lower() if len(vo_list) >= 5 else full_vo
+        pilihan_pts = 13 if any(w in mid_vo for w in ("pilih", "memilih", "antara", "atau", "korban", "tukar", "demi")) else 4
+
+        # 5. Twist seed ditanam Adegan 2-4 (12 pts)
+        seed_txt = str(
+            bp.get("twist_seed")
+            or (((bp.get("ending_secret") or {}).get("planted_clues") or [""])[0] if isinstance((bp.get("ending_secret") or {}).get("planted_clues"), list) else "")
+        ).strip()
+        twist_seed_pts = 12
+        if seed_txt and len(vo_list) >= 5:
+            s_clean = re.sub(r"^(?:adegan\s*\d+|a\d+)\s*:\s*", "", seed_txt, flags=re.IGNORECASE).strip()
+            s_kws = extract_content_keywords(s_clean, max_keywords=5)
+            seed_win = " ".join(vo_list[1:4]).lower()
+            twist_seed_pts = 12 if (not s_kws or any(keyword_in_text(k, seed_win) for k in s_kws)) else 4
+
+        # 6. Payoff berbayar / harga nyata (13 pts)
+        end_win3 = " ".join(vo_list[-3:]).lower() if vo_list else ""
+        payoff_cost = ("kehilangan", "hilang", "korban", "mengorbankan", "bayar", "membayar", "harga", "terhapus", "retak", "rusak", "pergi", "ditukar", "meninggalkan", "luka", "hancur", "tak lagi", "lenyap", "melepas", "tukar", "hangus", "pecah", "selamanya", "sepi", "kosong", "padam", "berakhir")
+        payoff_pts = 13 if any(w in end_win3 for w in payoff_cost) else 5
+
+        # 7. Komentar debat A/B + janji jam sepuluh (12 pts)
+        last_vo = vo_list[-1] if vo_list else ""
+        last_low = last_vo.lower()
+        has_ab = ("?" in last_vo) and any(w in last_low for w in ("atau", "pilih", "antara")) and not bool(re.search(r"\b(?:mau\s+(?:gue|aku)\s+bocor|setuju\s+(?:nggak|tidak)|gimana\s+menurut\s+kalian)\b", last_low))
+        has_10 = any(t in last_low for t in ("jam sepuluh", "pukul sepuluh", "22.00"))
+        komentar_pts = 12 if (has_ab and has_10) else (7 if ("?" in last_vo or has_10) else 2)
+
+        # 8. VO lisan alami: kalimat <=14 kata & <=2 koma (13 pts)
+        long_sents, heavy_commas = 0, 0
+        for vt in vo_list:
+            for sent in re.split(r"[.!?]+", vt):
+                st = sent.strip()
+                if not st:
+                    continue
+                if len(st.split()) > 14:
+                    long_sents += 1
+                if st.count(",") > 2:
+                    heavy_commas += 1
+        vo_lisan_pts = max(2, 13 - long_sents * 3 - heavy_commas * 3)
+
+        subs = {
+            "hook": hook_pts,
+            "mau": mau_pts,
+            "taruhan_personal": taruhan_pts,
+            "pilihan": pilihan_pts,
+            "twist_seed": twist_seed_pts,
+            "payoff_harga": payoff_pts,
+            "komentar_ab": komentar_pts,
+            "vo_lisan": vo_lisan_pts,
+        }
+        return {"score": sum(subs.values()), "breakdown": subs}
 
     def evaluate(self, script_data: dict, run_llm_audit: bool = False) -> dict:
         """Menjalankan 4 Hard Gate & penilaian 100 poin (30 Bahasa + 30 Alur/Hook/Durasi + 25 Visual + 15 Sutradara/Akting)."""
@@ -1131,6 +1220,12 @@ class ScriptQAAgent:
         if script_data.get("source") == "Fallback":
             final_score = min(70, final_score)
 
+        storycraft_rep = self.compute_storycraft_report(script_data)
+        for cd_phrase in get_active_cooldown_details():
+            if cd_phrase in full_vo and cd_phrase not in f"{raw_title} {raw_premise}".lower():
+                issues.append(f"Detail cooldown 14 hari terulang di VO ('{cd_phrase}').")
+                break
+
         passed = (
             final_score >= MIN_QA_PASS_SCORE
             and hard_gate_language
@@ -1142,10 +1237,13 @@ class ScriptQAAgent:
             and hard_gate_vo_expression
             and hard_gate_retention
         )
+        needs_polish = (script_data.get("source") != "Fallback") and (not passed) and (60 <= final_score < MIN_QA_PASS_SCORE)
 
         return {
             "score": final_score,
             "passed": passed,
+            "needs_polish": needs_polish,
+            "storycraft": storycraft_rep,
             "hard_gates": {
                 "language_ok": hard_gate_language,
                 "tts_clean_ok": hard_gate_tts,

@@ -112,6 +112,11 @@ class TelegramSenderAgent:
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
         is_series = bool(script_data.get("is_series"))
         is_fallback = script_data.get("source") == "Fallback"
+        needs_polish = bool(qa.get("needs_polish")) or ((not is_fallback) and raw_qa_score is not None and 60 <= int(raw_qa_score) < 75)
+        sc_score = (qa.get("storycraft") or {}).get("score")
+        vo_failed = (script_data.get("vo_status") == "failed_after_retry") or not (
+            script_data.get("audio_path") and os.path.exists(str(script_data.get("audio_path")))
+        )
 
         mood_key = script_data.get("mood_preset") or "misteri_malam"
         mood_meta = MOOD_PRESETS.get(mood_key, MOOD_PRESETS["misteri_malam"])
@@ -122,6 +127,16 @@ class TelegramSenderAgent:
         if is_fallback:
             md_lines.extend([
                 "> ⚠️ **NASKAH FALLBACK (template darurat — AI gagal, perlu regenerasi)**",
+                "",
+            ])
+        elif needs_polish:
+            md_lines.extend([
+                f"> 📝 **PERLU POLISH (Kandidat AI Skor {qa_score_label}" + (f" | Storycraft {sc_score}/100" if sc_score is not None else "") + ")**",
+                "",
+            ])
+        if vo_failed:
+            md_lines.extend([
+                "> 🚨 **[PERINGATAN VO GAGAL] Edge-TTS gagal setelah antre ulang 1x — dikirim tanpa file audio.**",
                 "",
             ])
 
@@ -541,6 +556,11 @@ class TelegramSenderAgent:
 
         is_series = bool(script_data.get("is_series"))
         is_fallback = script_data.get("source") == "Fallback"
+        needs_polish = bool(qa.get("needs_polish")) or ((not is_fallback) and 60 <= int(qa_score) < 75)
+        sc_score = (qa.get("storycraft") or {}).get("score")
+        vo_failed = (script_data.get("vo_status") == "failed_after_retry") or not (
+            script_data.get("audio_path") and os.path.exists(str(script_data.get("audio_path")))
+        )
         badge = self._get_badge(script_data)
         full_vo = " ".join(sc.get("voiceover", "").strip() for sc in scenes)
 
@@ -557,6 +577,11 @@ class TelegramSenderAgent:
         header = []
         if is_fallback:
             header.append("⚠️ <b>NASKAH FALLBACK (template darurat — AI gagal, perlu regenerasi)</b>")
+        elif needs_polish:
+            sc_txt = f" | Storycraft {sc_score}/100" if sc_score is not None else ""
+            header.append(f"📝 <b>PERLU POLISH</b> (Kandidat AI {qa_score}/100{sc_txt})")
+        if vo_failed:
+            header.append("🚨 <b>[PERINGATAN VO GAGAL]</b> Edge-TTS gagal setelah antre ulang 1x — dikirim tanpa audio!")
         header.extend([
             top_title_line,
             f"<b>{html.escape(title)}</b>",
@@ -630,7 +655,7 @@ class TelegramSenderAgent:
                 caption=f"🎙️ Voiceover Naskah {idx}/{total}: {title} ({self._fmt_mmss(total_dur)} / QA {qa_score}/100)",
             )
         else:
-            self.send_html(f"⚠️ <i>Audio MP3 untuk Naskah {idx} gagal dibuat.</i>")
+            self.send_html(f"🚨 <b>[PERINGATAN VO GAGAL]</b> <i>Audio MP3 untuk Naskah {idx} gagal dibuat setelah antre ulang 1x.</i>")
             audio_ok = False
 
         return msg_ok and audio_ok

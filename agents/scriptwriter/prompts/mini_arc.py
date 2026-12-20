@@ -43,21 +43,21 @@ def build_mini_arc_prompt(
 
     if is_compact:
         end_line = (
-            "A11 tutup payoff berbayar+tanya komentar+janji besok jam sepuluh."
+            "A11 jawab `want` dengan pilihan sulit & payoff berbayar + tanya A/B 'Lu pilih X atau Y?' + janji besok jam sepuluh malam."
             if is_climax
-            else f"A11 tutup kejanggalan+tanya spesifik+'Part {next_w} besok jam sepuluh'."
+            else f"A11 tutup kejanggalan + tanya A/B + 'Part {next_w} besok jam sepuluh malam'."
         )
         return (
             f"{arc_instruction}\n"
-            "WAJIB TEPAT 11 objek di `scenes` (`id` 1..11), total 140-170 kata VO.\n"
             f"Arc: {title} ({niche}) | Tokoh: {char_bible[:120]}\n"
-            "Syarat: POV 'gue', 100% Bahasa Indonesia (NO Inggris/singkatan/typo), P1 A1 langsung akibat aneh, 1 mekanisme konsisten, "
-            "NO nama instansi/kota acak 1x pakai, tokoh VO=visual, `[jeda 0.45s]` sebelum kejutan, "
-            f"variasi `tempo`(fast/moderate/slow/pause) & `emo`(penasaran/waspada/tegang/kaget/takut/sedih/haru/lega/marah/sinis/ceria/netral), "
-            f"`pose`(4-6w EN 1 aksi fisik sesuai VO, NO pose berulang) & `loc`(3-4w EN). {end_line}\n"
+            "Aturan imperatif: tepat 11 objek `scenes` (`id` 1..11), total 140-165 kata. POV 'gue'/'lu' konsisten, kalimat <=14 kata (<=2 koma), angka ditulis kata. "
+            "P1 A1 langsung akibat aneh, 1 mekanisme konsisten, tanam `twist_seed` di A2-4, wajib 1 pilihan sulit, tokoh VO=visual. "
+            f"`emo` beda tiap adegan (NO 3x tegang berurut), `pose`(4-6w EN 1 aksi sesuai VO, NO pose berulang) & `loc`(3-4w EN spesifik cerita). {end_line}\n"
+            "❌G: 'Baru lima menit... lima ribu orang panik tanpa korban dekat'\n"
+            "✅L: 'Gigi belakang Raka ngilu tiap kode diketik! Ia memilih membakar kartu atau melanggar janji.'\n"
             "JSON saja:\n"
-            "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=5w\",\"fear\":\"<=5w\",\"stakes\":\"<=5w\",\"obj\":\"<=7w\",\"mys\":\"<=7w\",\"sec\":\"<=7w\",\"clues\":[\"A2:...\",\"A5:...\"],\"anomaly\":\"<=8w\"},"
-            "\"scenes\":[{\"id\":1,\"vo\":\"12-15 kata\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "
+            "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=5w\",\"fear\":\"<=5w\",\"stakes\":\"<=5w\",\"twist_seed\":\"<=6w\",\"obj\":\"<=7w\",\"mys\":\"<=7w\",\"sec\":\"<=7w\",\"clues\":[\"A2:...\",\"A5:...\"],\"anomaly\":\"<=8w\"},"
+            "\"scenes\":[{\"id\":1,\"vo\":\"12-15 kata, <=14w/kalimat\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "
             "(ULANGI tepat `id` 1..11)"
         )
 

@@ -23,6 +23,7 @@ _ENV_MEASURED_PROFILES = {
     "harbor_sketch": ("misteri_malam", "Perak Dermaga (#00E5FF) & Lentera (#FFD000)", "85% silver-cyan harbor rim light"),
     "tunnel_train": ("misteri_malam", "Indikator Merah Kabin (#FF2A4B) & Cyan (#00E5FF)", "85% crimson-steel cool rim light"),
     "midnight_bakery": ("misteri_malam", "Oven Emas (#FFD000) & Hujan Biru (#00E5FF)", "85% warm amber gold rim light"),
+    "street_warung": ("misteri_malam", "Bohlam Hangat (#FFD000) & Hujan Biru (#00E5FF)", "85% warm hanging tungsten bulb rim light"),
     "museum_lab": ("misteri_malam", "Sinar-X Cyan (#00E5FF) & Emas Arsip (#FFD000)", "85% cold X-ray cyan rim light"),
     "deep_dam": ("misteri_malam", "Oksigen Kritis (#FF2A4B) & Senter Emas (#FFD000)", "85% crisp underwater amber-cyan rim light"),
 }
@@ -593,6 +594,10 @@ _CINEMATIC_ENVIRONMENTS = {
     "midnight_bakery": (
         "rich golden bakery oven key light contrasting cold blue rainy mist, warm amber rim light on apron",
         "flour-dusted linen apron texture, glistening wet cobblestones outside glass pane, rising steam depth",
+    ),
+    "street_warung": (
+        "overhead bare amber street stall bulb key light against wet blue night asphalt, crisp warm rim light",
+        "scratched steel food cart counter, handwritten wooden price board, stacked bowls, blue plastic water bucket, rising broth steam",
     ),
     "museum_lab": (
         "focused halogen desk key light casting stark shadows across half of face, subtle cool rim light on lab visor",
