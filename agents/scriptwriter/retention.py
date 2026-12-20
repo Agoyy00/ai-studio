@@ -233,9 +233,9 @@ def _build_engagement_and_metadata(
     return engagement_packet, meta
 
 
-def _trim_beats_for_variant_b(raw_scenes_or_beats: list, target_n: int = 10) -> list:
-    """Padatkan 12 beat/scene menjadi 9-10 scene untuk eksperimen Varian B (50-65s, target <=145 kata §10C.2)."""
-    if len(raw_scenes_or_beats) <= 9:
+def _trim_beats_for_variant_b(raw_scenes_or_beats: list, target_n: int = 9) -> list:
+    """Padatkan 12 beat/scene menjadi 8-9 scene <=138 kata untuk Varian B (48-74s §10C.2)."""
+    if len(raw_scenes_or_beats) <= 8:
         return list(raw_scenes_or_beats)
 
     def _beat_words(item) -> int:
@@ -249,10 +249,41 @@ def _trim_beats_for_variant_b(raw_scenes_or_beats: list, target_n: int = 10) -> 
 
     drop_10 = {3, 8} if len(raw_scenes_or_beats) >= 12 else {3}
     trimmed = [item for idx, item in enumerate(raw_scenes_or_beats) if idx not in drop_10][:target_n]
-    if sum(_beat_words(x) for x in trimmed) > 142 and len(raw_scenes_or_beats) >= 11:
-        # Turunkan ke 9 adegan padat agar durasi speech plan (termasuk jeda konteks) masuk 55-68s
+    if sum(_beat_words(x) for x in trimmed) > 138 and len(raw_scenes_or_beats) >= 11:
         drop_9 = {3, 5, 8} if len(raw_scenes_or_beats) >= 12 else {3, 6}
         trimmed = [item for idx, item in enumerate(raw_scenes_or_beats) if idx not in drop_9][:9]
+    if sum(_beat_words(x) for x in trimmed) > 142 and len(trimmed) >= 9:
+        trimmed = trimmed[:3] + trimmed[4:]
+
+    # Jika kalimat per adegan panjang (~20 kata/beat seperti fallback Narator), ringkas klausa tengah agar total <= 136 kata (~62-68s)
+    if sum(_beat_words(x) for x in trimmed) > 136:
+        def _compact_vo(txt: str) -> str:
+            t = re.sub(r"\s+", " ", txt).strip()
+            end_p = t[-1] if t and t[-1] in ".!?" else "."
+            # Pangkas anak kalimat panjang setelah tanda hubung/kata sambung agar tetap kalimat utuh
+            short = re.split(r"\s+(?:yang\s+sengaja|sementara|sehingga|padahal|karena\s+sadar)\s+", t, maxsplit=1, flags=re.IGNORECASE)[0].strip()
+            words = short.split()
+            if len(words) > 15:
+                short = " ".join(words[:14]).rstrip(",;:")
+            elif short and short[-1] in ",;:":
+                short = short[:-1].strip()
+            if short and short[-1] not in ".!?":
+                short += end_p
+            return short
+
+        compacted = []
+        for idx, item in enumerate(trimmed):
+            if 0 < idx < len(trimmed) - 1 and sum(_beat_words(x) for x in compacted + trimmed[idx:]) > 136:
+                if isinstance(item, tuple):
+                    compacted.append((_compact_vo(str(item[0])),) + tuple(item[1:]))
+                    continue
+                if isinstance(item, dict):
+                    c_d = dict(item)
+                    c_d["voiceover"] = _compact_vo(str(c_d.get("voiceover") or ""))
+                    compacted.append(c_d)
+                    continue
+            compacted.append(item)
+        trimmed = compacted
     return trimmed
 
 

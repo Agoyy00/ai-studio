@@ -396,7 +396,7 @@ class ScriptwriterAgent:
         archetype_pick, fb_env_pick = select_fallback_archetype(title, niche, premise)
 
         if allow_ai:
-            is_compact = self.llm.uses_compact_json()
+            is_compact = self.llm.uses_compact_json() or self.llm.uses_concise_script_schema()
             recent_char_names = ", ".join(
                 str((it.get("visual_fingerprint") or {}).get("name") or "").title()
                 for it in recent_visual_fingerprints[-4:] if isinstance(it, dict)
@@ -429,7 +429,7 @@ class ScriptwriterAgent:
                 task="scriptwriter",
                 validate_fn=_validate_fresh_script,
             )
-            min_accept = max(8, dur_cfg["min_scenes"] - 1)
+            min_accept = max(7, dur_cfg["min_scenes"] - 2)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= min_accept:
                 mood_key = self._resolve_mood_preset(fb_env_pick, niche, str(ai_res.get("mood_preset", "")).strip())
                 char_sheet = str(ai_res.get("character_sheet") or rot_char["character_sheet"]).strip()
@@ -604,7 +604,7 @@ class ScriptwriterAgent:
         ser_min_scenes = MINI_ARC_DURATION["min_scenes"] if is_mini_arc else 10
 
         if allow_ai:
-            is_compact = self.llm.uses_compact_json()
+            is_compact = self.llm.uses_compact_json() or self.llm.uses_concise_script_schema()
             if is_mini_arc:
                 prompt = build_mini_arc_prompt(
                     title=title, niche=niche, char_bible=char_bible, part_num=part_num,
@@ -639,7 +639,7 @@ class ScriptwriterAgent:
                 task="scriptwriter",
                 validate_fn=_validate_series_ai,
             )
-            min_accept_s = max(8, ser_min_scenes - 1)
+            min_accept_s = max(7, ser_min_scenes - 2)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= min_accept_s:
                 mood_key = self._resolve_mood_preset("school_aura", niche, str(ai_res.get("mood_preset", "")).strip())
                 ep_title = str(ai_res.get("episode_title") or ("Awal Kejanggalan" if is_mini_arc and part_num == 1 else f"Part {part_num}")).strip()

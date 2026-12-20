@@ -66,6 +66,26 @@ class TestScriptwriterParser(unittest.TestCase):
         comp = build_mini_arc_compilation([], {"series_id": "s1", "title": "Arc Tes", "niche": "Misteri"})
         self.assertIn("Cerita Lengkap", comp["longform_title"])
 
+    def test_variant_b_narrator_fallback_fits_duration_gate(self):
+        from agents.llm_client import LLMClient
+        from agents.script_qa import ScriptQAAgent
+
+        self.assertTrue(LLMClient().uses_concise_script_schema())
+        sw = ScriptwriterAgent()
+        qa = ScriptQAAgent()
+        idea_nar = {
+            "id": "nar_fb_var_b_test",
+            "format": "narrator_third",
+            "title": "Arsitek Bayangan: Pilihan Terakhir di Balik Cetak Biru Hujan",
+            "niche": "thriller moral dilemma",
+            "premise": "Seorang arsitek menemukan cetak biru bangunan yang memprediksi kejadian hujan mematikan.",
+            "default_voice": "male_narrator",
+        }
+        sc = sw.write_standalone_script(idea_nar, allow_ai=False, duration_variant="B")
+        rep = qa.evaluate(sc, run_llm_audit=False)
+        self.assertTrue(rep["hard_gates"]["story_concept_ok"], rep)
+        self.assertLessEqual(rep["est_duration_sec"], 74.0, rep)
+
 
 if __name__ == "__main__":
     unittest.main()

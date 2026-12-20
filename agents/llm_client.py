@@ -43,6 +43,7 @@ GEMINI_PRIORITY_MODELS = (
 
 # Provider utama: Groq free tier (1.000 req/hari, 200K token/hari per model, reset harian)
 GROQ_PRIORITY_MODELS = (
+    "llama-3.3-70b-versatile",
     "openai/gpt-oss-120b",
     "qwen/qwen3.8-27b",
     "openai/gpt-oss-20b",
@@ -315,8 +316,12 @@ class LLMClient:
         return obj
 
     def uses_compact_json(self) -> bool:
-        """Saat memakai Pollinations gratis (GEMINI_API_KEY kosong), batasi JSON output <1500 token."""
+        """Saat memakai Pollinations gratis (tanpa API key utama), lewati audit LLM QA."""
         return not any(os.getenv(k, "").strip() for k in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"))
+
+    def uses_concise_script_schema(self) -> bool:
+        """Gunakan skema JSON padat (<1300 output token) untuk generator agar semua 10-12 adegan tidak terpotong di Groq/free models."""
+        return os.getenv("FULL_RAW_CINEMA_JSON", "").strip() != "1"
 
     def get_sampling_params(self, task: str = "scriptwriter", temperature: float = None, top_p: float = None) -> tuple:
         if task == "script_qa":
@@ -441,6 +446,8 @@ class LLMClient:
                         break
                     if res.status_code in (500, 502, 503, 504) and transport_try == 0:
                         time.sleep(15); continue
+                    if res.status_code >= 400:
+                        self._log(f"provider={label} model={model_name} err={res.text[:220]}")
                     break  # 400/404/413: jangan retry identik
                 except (requests.RequestException, ValueError, KeyError, IndexError) as e:
                     self._log(f"provider={label} model={model_name} category=TIMEOUT/NETWORK {type(e).__name__}")

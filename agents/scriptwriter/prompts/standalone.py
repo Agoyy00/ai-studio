@@ -26,22 +26,26 @@ def build_standalone_prompt(
     )
 
     if is_compact:
+        n_req = int(dur_cfg.get("scene_count", 12))
         return (
-            f"Buat 1 naskah short movie {dur_cfg['label']} "
-            f"(tepat {dur_cfg['scene_count']} adegan, total {dur_cfg['target_words']} kata VO bersih).\n"
+            f"Buat 1 naskah short movie {dur_cfg['label']}.\n"
+            f"ATURAN MUTLAK JUMLAH ADEGAN: Array JSON `scenes` WAJIB berisi TEPAT {n_req} objek (`id` 1 sampai {n_req}, TIDAK BOLEH kurang!), "
+            f"dengan total gabungan kata `vo` = {dur_cfg['target_words']} kata (masing-masing adegan ~13-17 kata VO bersih).\n"
             f"Judul & Premis: {title} ({niche}) — {premise}\n"
             f"Tokoh: {rot_char['name']} (DILARANG Nadia/Raka/Bimo/{recent_char_names or '-'}).\n"
             + (f"BLOKIR tema lama: {blocked_motifs}\n" if blocked_motifs else "")
             + "Checklist wajib:\n"
             f"1. {pov_rule} 100% Bahasa Indonesia alami (nol singkatan/typo/kata asing/klise gedung arsip/pusaran ungu).\n"
             f"2. Kata kunci judul & premis wajib muncul di VO. Retensi (§10C/10E): hook mustahil di Adegan 1 (NO kata 'subscribe' di Adegan 1-2), "
-            f"re-hook di sekitar adegan 2, 4, 6, 8, tanam 1 pertanyaan di tengah cerita, sisipkan motif visual '{motif_hint}' sekilas.\n"
-            "3. Ending 3 lapis: payoff tuntas + pertanyaan komen biner spesifik (bukan 'gimana menurut kalian') + janji besok jam sepuluh malam.\n"
-            "4. Ekspresi VO dari 12 emosi baku (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`) dengan variasi kalimat panjang-pendek.\n"
+            f"re-hook baru tiap 2 adegan, tanam 1 pertanyaan di adegan tengah, sisipkan motif visual '{motif_hint}' sekilas.\n"
+            "3. Ending 3 lapis di adegan terakhir: payoff tuntas + pertanyaan komen biner spesifik (bukan 'gimana menurut kalian') + janji besok jam sepuluh malam.\n"
+            "4. Variasikan `tempo` (`fast`/`moderate`/`slow`/`pause`, jangan 3x sama berturut) & `emo` (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`).\n"
             "5. `pose` (4-7 kata) & `loc` (3-5 kata) WAJIB BAHASA INGGRIS murni khusus adegan itu.\n"
-            "Kembalikan JSON super-padat (<1000 output tokens):\n"
+            "Kembalikan JSON valid padat:\n"
             "{\"mood_preset\":\"misteri_malam\",\"title\":\"...\",\"bp\":{\"want\":\"<=6 kata\",\"fear\":\"<=6 kata\",\"stakes\":\"<=6 kata\",\"obj\":\"<=8 kata\",\"mys\":\"<=8 kata\",\"sec\":\"<=8 kata\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"]},"
-            "\"scenes\":[{\"id\":1,\"vo\":\"13-17 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\"}]}"
+            "\"eng\":{\"pin\":\"pertanyaan komentar spesifik?\",\"reply\":\"pertanyaan lanjutan?\",\"screen\":\"PILIH JAWABAN LU | 22.00 WIB\"},"
+            f"\"scenes\":[{{\"id\":1,\"vo\":\"13-17 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}}]}} "
+            f"(ULANGI pola objek scene ini untuk seluruh `id` 1..{n_req}!)"
         )
 
     char_directive = (

@@ -44,15 +44,17 @@ def build_mini_arc_prompt(
     if is_compact:
         return (
             f"{arc_instruction}\n"
+            "ATURAN MUTLAK JUMLAH ADEGAN: Array `scenes` WAJIB berisi TEPAT 11 objek (`id` 1 sampai 11, DILARANG kurang!), total ~140-170 kata.\n"
             f"Judul Arc: {title} ({niche}) | Tokoh: {char_bible[:140]}\n"
             "Checklist:\n"
             "1. POV 'gue', 100% Bahasa Indonesia alami (nol singkatan/typo/kata asing). Kata kunci judul Arc wajib muncul di VO.\n"
-            "2. Variasi kalimat panjang-pendek & 12 emosi baku (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`), `[jeda 0.45s]` sebelum kejutan.\n"
+            "2. Variasi `tempo` (`fast`/`moderate`/`slow`/`pause`) & `emo` (`penasaran`,`waspada`,`tegang`,`kaget`,`takut`,`sedih`,`haru`,`lega`,`marah`,`sinis`,`ceria`,`netral`), `[jeda 0.45s]` sebelum kejutan.\n"
             + ("3. Adegan terakhir menuntaskan konflik dengan pertanyaan komentar + janji besok jam sepuluh.\n" if is_climax else f"3. Adegan terakhir kejanggalan + pertanyaan spesifik + 'Part {next_w} besok jam sepuluh'.\n")
             + "4. `pose` (4-7 kata) & `loc` (3-5 kata) WAJIB BAHASA INGGRIS murni.\n"
-            "Kembalikan JSON super-padat (<1000 output tokens):\n"
+            "Kembalikan JSON valid padat:\n"
             "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=6 kata\",\"fear\":\"<=6 kata\",\"stakes\":\"<=6 kata\",\"obj\":\"<=8 kata\",\"mys\":\"<=8 kata\",\"sec\":\"<=8 kata\",\"clues\":[\"Adegan 2: ...\",\"Adegan 5: ...\"],\"anomaly\":\"<=10 kata\"},"
-            "\"scenes\":[{\"id\":1,\"vo\":\"12-15 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\"}]}"
+            "\"scenes\":[{\"id\":1,\"vo\":\"12-15 kata\",\"pose\":\"4-7 English words\",\"loc\":\"3-5 English words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "
+            "(ULANGI objek scene untuk seluruh `id` 1..11!)"
         )
 
     return (

@@ -1488,7 +1488,7 @@ class HistoryManager:
                 + (f"DILARANG memakai nama depan tokoh yang sudah dipakai serial lain: {taken_ctx}\n" if taken_ctx else "")
                 + "Kembalikan HANYA JSON valid (Bahasa Indonesia lisan natural untuk title/niche/premise_hook; Bahasa Inggris bersih untuk character_bible & visual_style):\n"
                 "{\"title\":\"...\",\"niche\":\"Serial ...\",\"premise_hook\":\"1 kalimat premis & mekanik dunia utama serial\",\"total_planned_parts\":6,\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
-                "\"visual_style\":\"...\",\"character_bible\":\"Hero (age, look, outfit); Ally (...); Villain (...)\"}"
+                "\"visual_style\":\"...\",\"character_bible\":\"Arga (21yo night guard in olive jacket); Tari (20yo reporter in cream trench); Sosok Nol (tall hooded figure holding lantern)\"}"
             )
 
             def _validate_dyn_series(d: dict) -> list:
@@ -1496,7 +1496,10 @@ class HistoryManager:
                 if is_title_duplicate(d.get("title", ""), avoid_list):
                     errs.append("judul serial mirip dengan yang pernah dibuat")
                 for _, first_tok, _ in extract_character_names_from_bible(d.get("character_bible", "")):
-                    if first_tok.lower() in taken_names:
+                    low_t = first_tok.lower()
+                    if low_t in {"hero", "ally", "villain", "protagonist", "antagonist"}:
+                        errs.append(f"gunakan nama tokoh Indonesia nyata, jangan placeholder '{first_tok}'")
+                    elif low_t in taken_names:
                         errs.append(f"nama tokoh '{first_tok}' bentrok dengan serial aktif/sebelumnya")
                 return errs
 
