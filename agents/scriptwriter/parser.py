@@ -46,8 +46,10 @@ def _validate_ai_script_payload(
     min_scenes: int = 10,
     max_words: int = 260,
     series_format: str = "per_part",
+    expected_protagonist: str = "",
+    supporting_names: list = None,
 ) -> list:
-    """Validator cerita + anti-klise berbasis klaster motif, sidik jari VO, premise/title coverage, dan setup Part 1."""
+    """Validator cerita + anti-klise + 8 aturan kualitas cerita (hook, mekanisme, nama, taruhan, payoff, penutup, tokoh VO=visual)."""
     errs = []
     if not isinstance(data, dict):
         return ["output JSON tidak valid"]
@@ -56,11 +58,12 @@ def _validate_ai_script_payload(
     if len(scenes_raw) < eff_min_scenes:
         return [f"jumlah adegan kurang dari {eff_min_scenes}"]
 
-    vo_list = [
+    vo_raw_list = [
         strip_speech_markers(str(sc.get("vo_cues") or sc.get("voiceover") or sc.get("vo") or "")).strip()
         for sc in scenes_raw
         if isinstance(sc, dict)
     ]
+    vo_list = vo_raw_list
     vo_all = " ".join(vo_list).lower()
     wc_total = len(vo_all.split())
     eff_min_words = max(85, int(min_words * 0.85))
@@ -81,6 +84,73 @@ def _validate_ai_script_payload(
         last_low = vo_list[-1].lower()
         if re.search(r"\blanjut\s+(?:ke\s+)?part\b", last_low) or "bersambung" in last_low:
             errs.append("Standalone tidak boleh ditutup 'Lanjut Part'/'bersambung' — wajib ada payoff tuntas")
+
+    # Rule 1: Hook Adegan 1 wajib akibat aneh dulu (larang pembuka datar 'Malam itu...' / 'Awalnya...')
+    if (not (is_series and part_number > 1)) and vo_list:
+        first_low = vo_list[0].strip().lower()
+        if re.match(
+            r"^(?:(?:di|pada)\s+)?(?:malam|suatu\s+hari|pagi|sore|hari)\s+(?:itu|ini|pertama|senja)\b|"
+            r"^awalnya\s+|^(?:namaku|perkenalkan|kenalin)\b",
+            first_low,
+        ):
+            errs.append("Hook Adegan 1 dilarang pembuka datar ('Malam itu...'/'Awalnya...'); langsung akibat paling aneh")
+
+    # Rule 2: Satu mekanisme konsisten dari akibat A1-2 hingga penjelasan tengah
+    if len(vo_list) >= 6:
+        early_anom_kws = extract_content_keywords(" ".join(vo_list[:2]), max_keywords=8)
+        mid_explain_vo = " ".join(vo_list[2:-2]).lower()
+        if len(early_anom_kws) >= 2 and not any(keyword_in_text(k, mid_explain_vo) for k in early_anom_kws):
+            errs.append("Mekanisme cerita putus: kata kunci akibat di Adegan 1-2 tidak berlanjut ke penjelasan tengah")
+
+    # Rule 3: Nama tempat/kota/instansi spesifik harus berulang/beralasan (jangan 1x pakai acak)
+    title_low = str(source_title or "").lower()
+    _PLACE_INST_RE = re.compile(
+        r"\b(?:Mal|Mall|Plaza|Kota|Kabupaten|Kecamatan|Kelurahan|Desa|Polres|Polda|Polsek|"
+        r"Kementerian|Universitas|Kampus|Gedung|Menara|Bandara|Stasiun)\s+[A-Z][a-zA-Z]{2,}(?:\s+[A-Z][a-zA-Z]{2,})?"
+    )
+    place_scene_hits = {}
+    for sc_vo in vo_list:
+        for ent in set(_PLACE_INST_RE.findall(sc_vo)):
+            place_scene_hits[ent] = place_scene_hits.get(ent, 0) + 1
+    for ent, cnt in place_scene_hits.items():
+        if cnt == 1 and ent.lower() not in title_low:
+            errs.append(f"Nama tempat/instansi spesifik '{ent}' cuma muncul 1x tanpa alasan; pakai sebutan umum")
+            break
+
+    # Rule 4: Taruhan masuk akal & terhubung ke tempat/orang/benda di Adegan 1-3
+    prem_title_low = f"{source_title} {source_premise}".lower()
+    absurd_stakes = re.search(r"\b(?:ujian\s+kepolisian|tes\s+cpns|ujian\s+dinas|tilang\s+sim)\b", vo_all)
+    if absurd_stakes and absurd_stakes.group(0) not in prem_title_low:
+        errs.append(f"Taruhan acak tidak masuk akal ('{absurd_stakes.group(0)}'); harus terhubung ke tokoh/tempat cerita")
+    if len(vo_list) >= 6:
+        early_anchor_kws = extract_content_keywords(" ".join(vo_list[:3]), max_keywords=8)
+        later_vo = " ".join(vo_list[3:]).lower()
+        if len(early_anchor_kws) >= 3 and not any(keyword_in_text(k, later_vo) for k in early_anchor_kws):
+            errs.append("Taruhan tidak terhubung dengan tempat/orang/benda yang dikenalkan di Adegan 1-3")
+
+    # Rule 5 & Rule 6: Payoff berbayar & Penutup standalone wajib 2 lapis (tanya spesifik + janji jam sepuluh)
+    if (not is_series) and len(vo_list) >= 4:
+        ending_win = " ".join(vo_list[-3:]).lower()
+        _PAYOFF_COST = (
+            "kehilangan", "hilang", "korban", "mengorbankan", "bayar", "membayar", "harga",
+            "terhapus", "retak", "rusak", "pergi", "ditukar", "meninggalkan", "luka", "hancur",
+            "tak lagi", "lenyap", "melepas", "tukar", "hangus", "pecah", "selamanya",
+            "sepi", "kosong", "merelakan", "terputus", "memudar", "menyerahkan", "mengunci",
+            "tutup", "padam", "berakhir", "denda", "utang", "rugi",
+        )
+        has_free_offswitch = bool(re.search(r"\btinggal\s+(?:mematikan|matikan|mencabut|cabut|hapus|pencet)\b", ending_win))
+        has_cost = any(cw in ending_win for cw in _PAYOFF_COST)
+        if has_free_offswitch and not has_cost:
+            errs.append("Payoff standalone terlalu mudah/gratis ('tinggal mematikan'); tokoh harus membayar harga nyata")
+        elif enforce_structural_fields and not has_cost:
+            errs.append("Payoff standalone belum menunjukkan harga/kehilangan nyata yang dibayar tokoh")
+
+        last_clean = vo_list[-1]
+        last_low = last_clean.lower()
+        has_spec_q = ("?" in last_clean) and ("gimana menurut kalian" not in last_low) and ("bagaimana menurut kalian" not in last_low)
+        has_10pm = any(tok in last_low for tok in ("jam sepuluh", "pukul sepuluh", "22.00"))
+        if not (has_spec_q and has_10pm):
+            errs.append("Penutup standalone wajib 2 lapis: pertanyaan komentar spesifik + janji besok jam sepuluh")
 
     # 1. Blokir pengulangan >=2 klaster motif dari 8 kiriman terakhir (ganti daftar 3 frasa literal lama)
     cand_motifs = extract_concept_motifs(vo_all)
@@ -147,7 +217,7 @@ def _validate_ai_script_payload(
                 if em and em not in VO_EMOTION_RECIPES:
                     seg["emotion"] = _normalize_std_emotion(em, fallback="netral")
 
-        # 6. Validasi rotasi tokoh & karakter terlarang (§5 & §7 perluasan-character-video)
+        # 6. Validasi rotasi tokoh, karakter terlarang, & sinkronisasi tokoh VO=visual (§5, §7 & Rule #7)
         cs_val = str(data.get("character_sheet") or "").strip()
         if cs_val:
             rot_issues = validate_character_rotation(
@@ -158,6 +228,35 @@ def _validate_ai_script_payload(
             )
             if rot_issues:
                 errs.extend(rot_issues[:2])
+
+        lead_check = (str(expected_protagonist or "").split("(")[0].strip() or (cs_val.split(",")[0].strip() if cs_val else "")).strip()
+        if lead_check:
+            lead_first = re.sub(r"[^a-zA-Z]", "", lead_check.split()[0]).lower()
+            if lead_first and len(lead_first) >= 3:
+                if cs_val and lead_first not in cs_val.lower():
+                    errs.append(f"Tokoh utama VO ('{lead_check}') berbeda dengan character_sheet ('{cs_val[:40]}')")
+                m_intro = re.search(r"\bnamaku\s+([A-Z][a-z]{2,})\b", " ".join(vo_list[:3]))
+                if m_intro and m_intro.group(1).lower() != lead_first:
+                    errs.append(f"Tokoh VO ('{m_intro.group(1)}') berbeda dengan tokoh visual ('{lead_check}')")
+                vp_scenes = [str(sc.get("visual_prompt") or "") for sc in scenes_raw if isinstance(sc, dict) and sc.get("visual_prompt")]
+                if len(vp_scenes) >= 4:
+                    lead_vp_hits = sum(1 for vp in vp_scenes if lead_first in vp.lower())
+                    if lead_vp_hits <= len(vp_scenes) // 2:
+                        errs.append(f"Tokoh VO ('{lead_check}') tidak konsisten muncul di mayoritas visual_prompt ({lead_vp_hits}/{len(vp_scenes)})")
+
+        if supporting_names:
+            for s_idx, sc in enumerate(scenes_raw, start=1):
+                if not isinstance(sc, dict):
+                    continue
+                vp_s = str(sc.get("visual_prompt") or "").lower()
+                vo_s = strip_speech_markers(str(sc.get("vo_cues") or sc.get("voiceover") or sc.get("vo") or "")).lower()
+                if not vp_s:
+                    continue
+                for sup in supporting_names:
+                    sup_tok = re.sub(r"[^a-z]", "", sup.lower().split()[0])
+                    if len(sup_tok) >= 3 and re.search(rf"\b{re.escape(sup_tok)}\b", vp_s) and not re.search(rf"\b{re.escape(sup_tok)}\b", vo_s):
+                        errs.append(f"Tokoh pendukung '{sup}' muncul di visual Adegan {s_idx} padahal tidak disebut di VO adegan itu")
+                        break
 
     return errs
 

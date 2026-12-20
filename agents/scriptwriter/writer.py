@@ -32,6 +32,7 @@ from agents.scriptwriter.director import (
     _build_director_layers,
     _build_story_blueprint,
     _compose_4part_prompt,
+    _derive_scene_action_pose,
     _pad_short_scenes,
     _shot_family_key,
 )
@@ -132,13 +133,22 @@ class ScriptwriterAgent:
         synth_segments = []
         total_n = len(raw_scenes)
 
+        used_poses = set()
         for idx, item in enumerate(raw_scenes, start=1):
             if not isinstance(item, dict):
                 continue
             sid = int(item.get("scene_id") or item.get("id") or idx)
             vo_raw = str(item.get("vo_cues") or item.get("voiceover") or item.get("vo") or "").strip()
-            pose_en = str(item.get("pose_en") or item.get("pose") or "holding tense three-quarter expressive stance responding to cue").strip()
-            pose_en = re.sub(r"[^\x20-\x7E]", " ", pose_en).strip()
+            pose_raw = re.sub(r"[^\x20-\x7E]", " ", str(item.get("pose_en") or item.get("pose") or "")).strip()
+            is_generic_or_dup = (
+                not pose_raw
+                or len(pose_raw.split()) < 3
+                or pose_raw.lower() in used_poses
+                or "three-quarter expressive stance" in pose_raw.lower()
+                or re.fullmatch(r"(?:standing|looking|posing)\s*(?:3/4|three[- ]quarter)?\s*(?:pose|stance)?", pose_raw.lower()) is not None
+            )
+            pose_en = _derive_scene_action_pose(vo_raw, idx, used_poses=used_poses) if is_generic_or_dup else pose_raw
+            used_poses.add(pose_en.lower())
             shot = str(item.get("shot") or item.get("camera_shot") or _CAMERA_SHOT_CYCLE[(idx - 1) % len(_CAMERA_SHOT_CYCLE)]).strip()
             if len(hydrated_scenes) >= 2:
                 prev1_fam = _shot_family_key(hydrated_scenes[-1].get("camera_shot", ""))
@@ -417,6 +427,7 @@ class ScriptwriterAgent:
                     recent_visual_fps=recent_visual_fingerprints,
                     min_words=dur_cfg["min_words"], min_scenes=dur_cfg["min_scenes"],
                     max_words=240 if dur_var == "A" else 175,
+                    expected_protagonist=rot_char["name"],
                 )
 
             ai_res = self.llm.call_json(
@@ -425,11 +436,11 @@ class ScriptwriterAgent:
                 task="scriptwriter",
                 validate_fn=_validate_fresh_script,
             )
-            min_accept = max(7, dur_cfg["min_scenes"] - 2)
+            min_accept = max(6, dur_cfg["min_scenes"] - 3)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= min_accept:
                 mood_key = self._resolve_mood_preset(fb_env_pick, niche, str(ai_res.get("mood_preset", "")).strip())
                 char_sheet = str(ai_res.get("character_sheet") or rot_char["character_sheet"]).strip()
-                if len(char_sheet.split(",")) < 3:
+                if len(char_sheet.split(",")) < 3 or rot_char["name"].lower() not in char_sheet.lower():
                     char_sheet = rot_char["character_sheet"]
                 scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, char_sheet, fb_env_pick, style_desc, mood_key=mood_key)
                 scenes = _pad_short_scenes(scenes, min_count=dur_cfg["min_scenes"])
@@ -616,6 +627,12 @@ class ScriptwriterAgent:
                 )
 
             def _validate_series_ai(data: dict) -> list:
+                bible_segs = [s.strip() for s in str(char_bible or "").split(";") if s.strip()]
+                lead_first = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", bible_segs[0], flags=re.IGNORECASE).split("(")[0].strip() if bible_segs else ""
+                sup_names = [
+                    re.sub(r"^(?:ally|villain|support)\s*:\s*", "", seg, flags=re.IGNORECASE).split("(")[0].strip()
+                    for seg in bible_segs[1:]
+                ]
                 return _validate_ai_script_payload(
                     data, source_title=title, source_premise=premise_hook or title,
                     recent_fingerprints=recent_fingerprints, recent_titles=sent_titles,
@@ -623,6 +640,7 @@ class ScriptwriterAgent:
                     enforce_structural_fields=True, recent_visual_fps=recent_visual_fingerprints,
                     min_words=ser_min_words, min_scenes=ser_min_scenes,
                     max_words=ser_max_words, series_format=series_format,
+                    expected_protagonist=lead_first, supporting_names=[n for n in sup_names if n],
                 )
 
             ai_res = self.llm.call_json(
@@ -631,7 +649,7 @@ class ScriptwriterAgent:
                 task="scriptwriter",
                 validate_fn=_validate_series_ai,
             )
-            min_accept_s = max(7, ser_min_scenes - 2)
+            min_accept_s = max(6, ser_min_scenes - 3)
             if ai_res and isinstance(ai_res.get("scenes"), list) and len(ai_res["scenes"]) >= min_accept_s:
                 mood_key = self._resolve_mood_preset("school_aura", niche, str(ai_res.get("mood_preset", "")).strip())
                 ep_title = str(ai_res.get("episode_title") or ("Awal Kejanggalan" if is_mini_arc and part_num == 1 else f"Part {part_num}")).strip()

@@ -43,7 +43,7 @@ def build_mini_arc_prompt(
 
     if is_compact:
         end_line = (
-            "A11 tutup payoff+tanya komentar+janji besok jam sepuluh."
+            "A11 tutup payoff berbayar+tanya komentar+janji besok jam sepuluh."
             if is_climax
             else f"A11 tutup kejanggalan+tanya spesifik+'Part {next_w} besok jam sepuluh'."
         )
@@ -51,9 +51,10 @@ def build_mini_arc_prompt(
             f"{arc_instruction}\n"
             "WAJIB TEPAT 11 objek di `scenes` (`id` 1..11), total 140-170 kata VO.\n"
             f"Arc: {title} ({niche}) | Tokoh: {char_bible[:120]}\n"
-            "Syarat: POV 'gue', 100% ID alami (nol singkatan/typo/asing), kata kunci judul wajib di VO, `[jeda 0.45s]` sebelum kejutan, "
+            "Syarat: POV 'gue', 100% Bahasa Indonesia (NO Inggris/singkatan/typo), P1 A1 langsung akibat aneh, 1 mekanisme konsisten, "
+            "NO nama instansi/kota acak 1x pakai, tokoh VO=visual, `[jeda 0.45s]` sebelum kejutan, "
             f"variasi `tempo`(fast/moderate/slow/pause) & `emo`(penasaran/waspada/tegang/kaget/takut/sedih/haru/lega/marah/sinis/ceria/netral), "
-            f"`pose`(4-6w EN) & `loc`(3-4w EN). {end_line}\n"
+            f"`pose`(4-6w EN 1 aksi fisik sesuai VO, NO pose berulang) & `loc`(3-4w EN). {end_line}\n"
             "JSON saja:\n"
             "{\"mood_preset\":\"misteri_malam\",\"episode_title\":\"...\",\"bp\":{\"want\":\"<=5w\",\"fear\":\"<=5w\",\"stakes\":\"<=5w\",\"obj\":\"<=7w\",\"mys\":\"<=7w\",\"sec\":\"<=7w\",\"clues\":[\"A2:...\",\"A5:...\"],\"anomaly\":\"<=8w\"},"
             "\"scenes\":[{\"id\":1,\"vo\":\"12-15 kata\",\"pose\":\"4-6 EN words\",\"loc\":\"3-4 EN words\",\"emo\":\"penasaran\",\"tempo\":\"fast\"}]} "

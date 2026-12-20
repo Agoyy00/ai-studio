@@ -138,7 +138,7 @@ _UNICODE_ZERO_WIDTH_REMOVE = ("\u200b", "\u200c", "\u200d", "\ufeff")  # zero-wi
 
 # Kata ganti/benda yang deteksi pengulangannya (w1 w1) adalah typo jelas, bukan kata ulang wajar bahasa Indonesia.
 def _is_fatal_sanitizer_issue(issue: str) -> bool:
-    """Pisahkan isu fatal (gibberish, duplikat, struktur rusak, judul/VO Inggris) dari peringatan minor."""
+    """Pisahkan isu fatal (gibberish, duplikat, struktur rusak, judul/VO Inggris, aturan cerita) dari peringatan minor."""
     low = str(issue or "").lower()
     if any(k in low for k in (
         "output json tidak valid", "jumlah adegan kurang", "gibberish", "token rusak",
@@ -146,6 +146,9 @@ def _is_fatal_sanitizer_issue(issue: str) -> bool:
         "judul tidak ditepati", "premis tidak ditepati", "narator orang ketiga",
         "total kata vo terlalu pendek", "subscribe' dilarang", "simulated validator fail",
         "berbahasa inggris", "standalone tidak boleh ditutup",
+        "hook adegan 1 dilarang", "mekanisme cerita putus", "nama tempat/instansi spesifik",
+        "taruhan acak", "taruhan tidak terhubung", "payoff standalone", "penutup standalone wajib 2 lapis",
+        "tokoh utama vo", "tokoh vo (", "tokoh pendukung '",
     )):
         return True
     if "kata asing bocor" in low:

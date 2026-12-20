@@ -621,6 +621,47 @@ _CAMERA_SHOT_CYCLE = [
 ]
 
 
+_ACTION_POSE_RULES = (
+    (("pintu", "gerbang", "kunci", "gagang"), "grasping cold door latch peering cautiously into gap"),
+    (("bayangan", "cermin", "pantulan", "siluet"), "leaning sideways peering startled at shifting reflection"),
+    (("harga", "uang", "rupiah", "tarif", "nota", "tagihan", "warung", "menu"), "holding printed bill squinting sharply at shifting numbers"),
+    (("ponsel", "hp", "layar", "pesan", "chat", "sinyal", "frekuensi", "radio"), "raising glowing phone screen illuminating tense eyebrows"),
+    (("lari", "kabur", "kejar", "langkah"), "sprinting sideways clutching satchel down dim walkway"),
+    (("catatan", "buku", "surat", "kertas", "arsip", "peta"), "lifting torn note inspecting ink closely under side lamp"),
+    (("lampu", "gelap", "padam", "senter", "cahaya"), "sweeping narrow flashlight beam across shadowed corner"),
+    (("jam", "waktu", "detik", "menit"), "glancing abruptly at ticking dial clutching wrist"),
+    (("teriak", "suara", "bisik", "ketuk", "bel"), "turning head sharply listening toward vibrating wall"),
+    (("rusak", "pecah", "retak", "hilang", "korban", "bayar"), "clenching trembling hand stepping back in sharp realization"),
+)
+
+_DISTINCT_FALLBACK_POSES = (
+    "stepping alertly sideways shielding eyes toward bright panel",
+    "leaning tightly forward gripping cold table edge in tension",
+    "whipping chin abruptly toward sudden sound behind shoulder",
+    "crouching quickly inspecting faint scratch marks near floor",
+    "raising trembling palm shielding face from harsh flicker",
+    "pulling pocket notebook swiftly tearing flagged corner page",
+    "bracing boots against doorway peering down misty corridor",
+    "clenching jaw glaring squarely at flickering wooden counter",
+    "exhaling sharp breath slumping shoulders beside dim lamp",
+    "turning deliberately toward camera with resolute questioning gaze",
+)
+
+
+def _derive_scene_action_pose(vo_text: str, idx: int = 1, used_poses: set = None) -> str:
+    """Turunkan 1 aksi fisik konkret dari VO adegan tanpa mengulang pose generik 3/4."""
+    low = str(vo_text or "").lower()
+    used = used_poses if isinstance(used_poses, set) else set()
+    for kws, pose in _ACTION_POSE_RULES:
+        if any(k in low for k in kws) and pose not in used:
+            return pose
+    for offset in range(len(_DISTINCT_FALLBACK_POSES)):
+        cand = _DISTINCT_FALLBACK_POSES[(max(0, idx - 1) + offset) % len(_DISTINCT_FALLBACK_POSES)]
+        if cand not in used:
+            return cand
+    return _DISTINCT_FALLBACK_POSES[max(0, idx - 1) % len(_DISTINCT_FALLBACK_POSES)]
+
+
 def _compose_4part_prompt(
     char_sheet: str,
     pose_expr: str,
@@ -635,7 +676,7 @@ def _compose_4part_prompt(
     cam_block = f"{camera_shot}, {lens_angle_en}" if lens_angle_en else camera_shot
     extra_specs = f", {measured_en}" if measured_en else ""
     return (
-        f"{char_sheet}, 3/4 body posture rotated 15-25 deg with {pose_expr}, {cam_block}, "
+        f"{char_sheet}, {pose_expr}, {cam_block}, "
         f"{lighting}, {texture_env}{extra_specs}, {style_desc}, 3D stylized cinematic animation, vertical 9:16 portrait video"
     )
 
@@ -644,15 +685,23 @@ def _pad_short_scenes(scenes: list, min_count: int = 12) -> list:
     out = [dict(s) for s in (scenes or []) if isinstance(s, dict)]
     if not out or len(out) >= min_count:
         return out
+    used_poses = set()
     while len(out) < min_count:
         insert_at = max(1, len(out) - 1)
         ref = dict(out[insert_at - 1])
-        ref['scene_id'] = insert_at + 1
-        ref['voiceover'] = 'Detik berikutnya, suasana ruangan makin sunyi menahan napas.'
-        ref.pop('vo_cues', None)
+        ref["scene_id"] = insert_at + 1
+        vo_pad = "Detik berikutnya, perubahan aneh di depanku makin mendesak untuk dibayar."
+        ref["voiceover"] = vo_pad
+        pose_pad = _derive_scene_action_pose(vo_pad, insert_at + 1, used_poses=used_poses)
+        used_poses.add(pose_pad)
+        vp_old = str(ref.get("visual_prompt") or "")
+        if vp_old:
+            parts = vp_old.split(",", 2)
+            ref["visual_prompt"] = f"{parts[0]}, {pose_pad}, {parts[-1].strip()}" if len(parts) >= 2 else f"{pose_pad}, {vp_old}"
+        ref.pop("vo_cues", None)
         out.insert(insert_at, ref)
     for i, s in enumerate(out, start=1):
-        s['scene_id'] = i
+        s["scene_id"] = i
     return out
 
 

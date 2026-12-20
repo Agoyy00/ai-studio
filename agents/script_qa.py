@@ -340,7 +340,10 @@ class ScriptQAAgent:
 
         # Hook 3 detik (6 poin)
         hook_text = strip_speech_markers(scenes[0].get("voiceover", "")) if scenes else ""
-        weak_openers = ("halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang")
+        weak_openers = (
+            "halo guys", "halo semuanya", "pada suatu hari", "hari ini aku mau", "cerita ini tentang",
+            "malam itu", "di malam itu", "pada malam itu", "awalnya ", "suatu hari", "namaku ",
+        )
         hook_words = len(hook_text.split())
         hook_signals = (
             "!", "?", "kecuali", "tiba-tiba", "minus", "mati", "terlarang",
@@ -584,6 +587,23 @@ class ScriptQAAgent:
         mood_preset = script_data.get("mood_preset")
         if mood_preset and mood_preset not in MOOD_PRESETS:
             hg4_issues.append(f"Preset mood '{mood_preset}' tidak dikenal di standar MOOD_PRESETS.")
+
+        # Rule 8: Director gate anti-pose generik 3/4 berulang
+        pose_action_sigs = {}
+        for idx, sc in enumerate(scenes, start=1):
+            vp_raw = str(sc.get("visual_prompt") or "")
+            if "holding tense three-quarter expressive stance" in vp_raw.lower():
+                hg4_issues.append(f"Adegan {idx} memakai pose generik 3/4; wajib satu aksi fisik spesifik sesuai VO.")
+            segs = [seg.strip().lower() for seg in vp_raw.split(",") if seg.strip()]
+            if len(segs) >= 2:
+                # Ambil frasa aksi pertama setelah character_sheet jika tidak diawali '3/4 body posture' boilerplate
+                cand_pose = next((sg for sg in segs[1:4] if any(pk in sg for pk in _POSE_KEYWORDS)), "")
+                if cand_pose:
+                    norm_pose = re.sub(r"\b(?:3/4\s+body\s+posture\s+rotated\s+\d+-\d+\s+deg\s+with)\s+", "", cand_pose).strip()
+                    pose_action_sigs[norm_pose] = pose_action_sigs.get(norm_pose, 0) + 1
+        repeated_poses = [p for p, cnt in pose_action_sigs.items() if cnt >= 3]
+        if repeated_poses:
+            hg4_issues.append(f"Director Gate: gestur/pose sama berulang >=3 adegan ('{repeated_poses[0][:40]}'); tiap adegan wajib satu aksi fisik terbaca.")
 
         for idx, sc in enumerate(scenes, start=1):
             vo_cued_src = str(sc.get("vo_cues") or sc.get("voiceover") or "")
