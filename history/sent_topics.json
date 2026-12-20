@@ -71,7 +71,9 @@
     "ai_narrator_third_warung_kaki_lima_sinyal_ra",
     "season_16_sirkus_nebula_misteri_kegela_part_1",
     "season_16_sirkus_nebula_misteri_kegela_part_2",
-    "season_16_sirkus_nebula_misteri_kegela_part_3"
+    "season_16_sirkus_nebula_misteri_kegela_part_3",
+    "ai_pov_first_pajak_keheningan_di_lobi_s",
+    "ai_narrator_third_teknisi_menara_dan_tantang"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -141,7 +143,9 @@
     "Midnight Auction: The Dream-Box",
     "The Last Breath of the Tower",
     "Frekuensi Gagal Lolos CPNS",
-    "Warung Kaki Lima: Sinyal Rahasia"
+    "Warung Kaki Lima: Sinyal Rahasia",
+    "Denda Diam Skybar",
+    "Menara Sunyi"
   ],
   "fingerprints": [
     {
@@ -830,6 +834,38 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "umum",
         "beat_signature": "b98462b80b"
+      }
+    },
+    {
+      "title": "Denda Diam Skybar",
+      "idea_id": "ai_pov_first_pajak_keheningan_di_lobi_s",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "segel_kakek",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "158e8d4773"
+      }
+    },
+    {
+      "title": "Menara Sunyi",
+      "idea_id": "ai_narrator_third_teknisi_menara_dan_tantang",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "sinyal_suara",
+        "key_figure": "mandiri",
+        "climax_mechanism": "penyelamatan",
+        "climax_location": "umum",
+        "beat_signature": "f07d3ccffe"
       }
     }
   ],
@@ -1564,11 +1600,45 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Denda Diam Skybar",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "alya",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
+    },
+    {
+      "title": "Menara Sunyi",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-20",
+      "character_sheet": "Rania, 26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
+      "visual_fingerprint": {
+        "name": "rania",
+        "age_group": "pekerja_muda",
+        "hair": "rambut panjang bergelombang cokelat diikat rendah",
+        "outfit": "blazer abu-abu, kemeja putih",
+        "accessory": "id card kantor di leher",
+        "physique": "tegap profesional, sorot tajam",
+        "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
+      }
     }
   ],
   "last_sent_wib": "2026-12-20",
   "last_duration_variant": "B",
-  "last_motif_index": -1,
-  "last_promise_index": 59,
-  "standalone_counter": 24
+  "last_motif_index": 1,
+  "last_promise_index": 61,
+  "standalone_counter": 26
 }
