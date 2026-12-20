@@ -99,6 +99,27 @@ FOREIGN_LEAK_WORDS_IN_VO = {
     "meanwhile", "something", "everything", "everyone", "whispered", "remember",
     "yesterday", "tomorrow", "nightmare", "darkness", "himself", "herself",
     "standing", "running", "smiling", "shadow", "shadows", "through", "between",
+    "that", "the", "with", "from", "this", "these", "those", "they", "their",
+    "were", "was", "your", "our", "have", "has", "had", "been", "into", "about",
+    "before", "after", "under", "when", "while", "where", "which", "whose",
+    "could", "would", "should", "mysterious", "mystery", "secret", "midnight",
+    "auction", "dream", "tower", "breath", "silence", "silent", "broken",
+    "cursed", "strange", "hidden", "forgot", "forgotten", "sudden", "finally",
+    "without", "until", "every", "voice", "door", "room", "window", "truth",
+}
+
+_ENGLISH_STOP_LEAKS = {
+    "the", "of", "and", "with", "from", "that", "this", "these", "those",
+    "their", "were", "was", "into", "about", "without", "until", "last",
+    "midnight", "auction", "breath", "tower", "dream", "mysterious", "mystery",
+}
+
+_COMMON_ID_ANCHOR_WORDS = {
+    "yang", "di", "ke", "dari", "untuk", "ini", "itu", "dan", "atau", "saat",
+    "gue", "aku", "dia", "ia", "lu", "kami", "kita", "tak", "tidak", "nggak",
+    "bisa", "harus", "tapi", "kalau", "bukan", "ada", "jadi", "jam", "malam",
+    "hari", "orang", "suara", "pintu", "kamar", "rumah", "ruang", "rahasia",
+    "bayangan", "waktu", "cahaya", "merah", "hitam", "mata", "tangan",
 }
 
 INDONESIAN_LEAK_WORDS_IN_PROMPT = {
@@ -117,16 +138,39 @@ _UNICODE_ZERO_WIDTH_REMOVE = ("\u200b", "\u200c", "\u200d", "\ufeff")  # zero-wi
 
 # Kata ganti/benda yang deteksi pengulangannya (w1 w1) adalah typo jelas, bukan kata ulang wajar bahasa Indonesia.
 def _is_fatal_sanitizer_issue(issue: str) -> bool:
-    """Pisahkan isu fatal (gibberish, duplikat, struktur rusak) dari peringatan gaya/minor non-blokir."""
+    """Pisahkan isu fatal (gibberish, duplikat, struktur rusak, judul/VO Inggris) dari peringatan minor."""
     low = str(issue or "").lower()
     if any(k in low for k in (
         "output json tidak valid", "jumlah adegan kurang", "gibberish", "token rusak",
         "non-ascii", "sidik jari kerangka", "klaster motif lama", "part 1 serial tidak boleh",
         "judul tidak ditepati", "premis tidak ditepati", "narator orang ketiga",
         "total kata vo terlalu pendek", "subscribe' dilarang", "simulated validator fail",
+        "berbahasa inggris", "standalone tidak boleh ditutup",
     )):
         return True
+    if "kata asing bocor" in low:
+        # Judul/premis bocor kata Inggris atau VO bocor >=2 kata asing wajib ditolak agar tidak jatuh ke QA 0/30
+        if low.startswith(("title:", "episode_title:", "premise:", "judul")):
+            return True
+        tail = low.rsplit(":", 1)[-1]
+        if len([w for w in tail.split(",") if w.strip()]) >= 2:
+            return True
     if "pengulangan kata glitch" in low:
+        return True
+    return False
+
+
+def is_english_heavy_text(text: str) -> bool:
+    """Deteksi judul atau kalimat yang ternyata berbahasa Inggris atau campur Inggris dominan."""
+    tokens = re.findall(r"[a-zA-Z]+", str(text or "").lower())
+    if len(tokens) < 2:
+        return False
+    stop_hits = sum(1 for w in tokens if w in _ENGLISH_STOP_LEAKS)
+    id_hits = sum(1 for w in tokens if w in _COMMON_ID_ANCHOR_WORDS)
+    foreign_hits = sum(1 for w in tokens if w in FOREIGN_LEAK_WORDS_IN_VO)
+    if stop_hits >= 2 and id_hits <= 1:
+        return True
+    if foreign_hits >= 2 and id_hits == 0:
         return True
     return False
 
@@ -193,6 +237,8 @@ def find_text_glitches(text: str, expected_lang: str = "id") -> list:
     text_no_hex = re.sub(r"#[0-9A-Fa-f]{3,8}\b", " ", text)
     words = re.findall(r"[a-zA-Z]+(?:-[a-zA-Z]+)?", text_no_hex.lower())
     if expected_lang == "id":
+        if is_english_heavy_text(text_no_hex):
+            issues.append(f"judul/kalimat berbahasa Inggris (wajib 100% Bahasa Indonesia): '{text_no_hex[:60]}'")
         leaked = sorted({w for w in words if w in FOREIGN_LEAK_WORDS_IN_VO})
         if leaked:
             issues.append(f"kata asing bocor di VO Indonesia: {', '.join(leaked[:5])}")

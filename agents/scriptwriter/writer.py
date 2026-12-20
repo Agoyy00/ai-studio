@@ -639,7 +639,7 @@ class ScriptwriterAgent:
                     ep_title = ep_title[len(title) + 1 :].strip() or "Awal Kejanggalan"
                 if is_mini_arc and part_num == 1:
                     ep_title = re.sub(r"\bpart\s*1\b", "", ep_title, flags=re.IGNORECASE).strip(" :-") or "Awal Kejanggalan"
-                raw_lead_ai = char_bible.split(";")[0].strip() or "protagonist"
+                raw_lead_ai = char_bible.split(";")[0].strip() or "Nara"
                 lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_ai, flags=re.IGNORECASE).strip()
                 scenes, ai_bp, ai_res = self._hydrate_ai_payload(ai_res, lead_char, "school_aura", style_desc, mood_key=mood_key)
                 scenes = _pad_short_scenes(scenes, min_count=ser_min_scenes)
@@ -693,7 +693,7 @@ class ScriptwriterAgent:
                     is_fallback=False, locked_cast=locked_cast, exp_ctx=exp_c,
                 )
 
-        raw_lead_seg = char_bible.split(";")[0].strip() if char_bible else "protagonist"
+        raw_lead_seg = char_bible.split(";")[0].strip() if char_bible else "Nara"
         lead_char = re.sub(r"^(?:hero|protagonist)\s*:\s*", "", raw_lead_seg, flags=re.IGNORECASE).strip()
         arc_data = SERIES_VAULT.get(series_id, {}).get(part_num)
         if arc_data and not is_full_arc and not is_mini_arc:

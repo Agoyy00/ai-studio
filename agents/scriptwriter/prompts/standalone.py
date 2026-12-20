@@ -33,9 +33,9 @@ def build_standalone_prompt(
             f"Tema: {title} ({niche}) — {premise}\n"
             f"Tokoh: {rot_char['name']} (bukan Nadia/Raka/Bimo/{recent_char_names or '-'}).\n"
             + (f"Blokir: {blocked_motifs}\n" if blocked_motifs else "")
-            + f"Syarat: {pov_rule} 100% ID alami (nol singkatan/typo/asing/klise arsip/pusaran ungu); "
+            + f"Syarat: {pov_rule} WAJIB 100% Bahasa Indonesia alami (judul & seluruh VO DILARANG bahasa Inggris/singkatan/typo/klise arsip/pusaran ungu); "
             f"masukkan kata kunci judul+premis, hook mustahil A1 (tanpa 'subscribe' A1-2), re-hook tiap 2 adegan, 1 tanya tengah, motif '{motif_hint}', "
-            "ending A_akhir=payoff+tanya biner spesifik+janji besok jam sepuluh malam; "
+            "ending A_akhir WAJIB PAYOFF TUNTAS menjawab misteri (BUKAN cliffhanger gantung/bukan 'Lanjut Part') + tanya biner spesifik + janji besok jam sepuluh malam; "
             "variasi `tempo`(fast/moderate/slow/pause, max 2x berurut) & `emo`(penasaran/waspada/tegang/kaget/takut/sedih/haru/lega/marah/sinis/ceria/netral); "
             "`pose`(4-6w EN) & `loc`(3-4w EN).\n"
             "JSON saja:\n"

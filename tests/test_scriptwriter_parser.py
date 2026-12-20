@@ -61,7 +61,7 @@ class TestScriptwriterParser(unittest.TestCase):
             recent_char_names="", taken_series_names=set(), blocked_motifs="", avoid_ctx="", archetype_pick="object_anomaly", motif_hint="amplop", idea={},
         )
         self.assertIn("WAJIB TEPAT 12 objek", p_standalone)
-        self.assertLess(len(p_standalone), 1150)
+        self.assertLess(len(p_standalone), 1300)
         p_mini = build_mini_arc_prompt(title="Arc Tes", niche="Misteri", char_bible="Bima (20yo)", part_num=2, summary="P1", last_cliff="Ada surat?", open_loops=[])
         self.assertIn("MINI-ARC PART 2/3", p_mini)
         comp = build_mini_arc_compilation([], {"series_id": "s1", "title": "Arc Tes", "niche": "Misteri"})
@@ -86,6 +86,34 @@ class TestScriptwriterParser(unittest.TestCase):
         rep = qa.evaluate(sc, run_llm_audit=False)
         self.assertTrue(rep["hard_gates"]["story_concept_ok"], rep)
         self.assertLessEqual(rep["est_duration_sec"], 74.0, rep)
+
+    def test_standalone_rejects_series_cliffhanger_and_mini_arc_fallback_is_diverse(self):
+        from agents.scriptwriter.templates.fallback import _build_mini_arc_fallback_beats
+
+        bad_standalone = {
+            "title": "Kotak Kunci Bengkel Malam",
+            "scenes": [
+                {"scene_id": i, "vo": f"Kotak kunci bengkel malam dibuka pelan saat pintu mulai bergetar hebat adegan {i}."}
+                for i in range(1, 10)
+            ]
+            + [{"scene_id": 10, "vo": "Kotak kunci bengkel malam ternyata kosong melompong di atas meja kayu! Lanjut Part dua?"}],
+        }
+        errs = _validate_ai_script_payload(
+            bad_standalone,
+            source_title="Kotak Kunci Bengkel Malam",
+            source_premise="Kotak kunci bengkel malam menyimpan catatan rahasia pemilik sebelumnya",
+            is_series=False,
+            min_words=100,
+            min_scenes=10,
+        )
+        self.assertTrue(any("payoff tuntas" in e.lower() for e in errs), errs)
+
+        _, _, _, _, b1 = _build_mini_arc_fallback_beats("Jam Kota Tua", 1, "Bima (20yo); Rini (21yo)", {})
+        _, _, _, _, b2 = _build_mini_arc_fallback_beats("Jam Kota Tua", 2, "Bima (20yo); Rini (21yo)", {})
+        _, _, _, _, b3 = _build_mini_arc_fallback_beats("Jam Kota Tua", 3, "Bima (20yo); Rini (21yo)", {})
+        self.assertNotIn("baru lima menit pegang sistem", b1[0][0].lower())
+        self.assertNotIn("naik dua kali lipat lebih kejam", b2[0][0].lower())
+        self.assertNotIn("mengancam menghapus segalanya", b3[0][0].lower())
 
 
 if __name__ == "__main__":

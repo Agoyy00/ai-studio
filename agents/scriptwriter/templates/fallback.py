@@ -47,7 +47,7 @@ def _build_mini_arc_fallback_beats(
     series_state: dict,
     last_cliff: str = "",
 ) -> tuple:
-    """Bangun 11 adegan terkurasi khusus Mini-Arc 3 Part (§10D): Part 1 Setup -> Part 2 Eskalasi -> Part 3 Payoff."""
+    """Bangun 11 adegan terkurasi khusus Mini-Arc 3 Part (§10D) dengan rotasi arketipe anti-pengulangan."""
     entries = extract_character_names_from_bible(char_bible)
     lead_name = entries[0][0] if entries else "Nara"
     ally_name = entries[1][0] if len(entries) >= 2 else "Damar"
@@ -56,13 +56,30 @@ def _build_mini_arc_fallback_beats(
     kw_line = ", ".join(kws[:3]) if kws else title.lower()
     t_short = title.split(":", 1)[0].strip()
 
+    style_idx = sum(ord(c) for c in t_short) % 3
+    p1_openers = (
+        f"Begitu pintu {t_short} bergeser terbuka, catatan aneh langsung menyala memanggil namaku!",
+        f"Tepat tengah malam di lokasi {t_short}, jarum kompas berputar liar menunjuk meja kosong!",
+        f"Tidak ada yang percaya waktu {t_short} bisa berbalik sampai kertas bukti muncul di tanganku!",
+    )
+    p2_openers = (
+        f"Setelah kejadian kemarin, syarat bertahan di {t_short} mendadak berubah jauh lebih berbahaya!",
+        f"Petunjuk malam lalu baru membuka tabir awal—sekarang seluruh akses {t_short} berbalik mengepung kami!",
+        f"Usai kejutan kemarin, {t_short} ternyata menuntut bayaran ingatan dari orang yang paling kupercaya!",
+    )
+    p3_openers = (
+        f"Setelah jebakan kemarin hampir menelan segalanya, malam ini pertarungan akhir di {t_short} dimulai!",
+        f"Berbekal satu kunci tersisa dari malam kemarin, aku dan {ally_name} berhadapan langsung dengan pusat {t_short}!",
+        f"Rahasia kemarin kini terbuka terang benderang, menyisakan satu keputusan nekat untuk menghentikan {t_short}!",
+    )
+
     if part_num == 1:
         ep_title = "Awal Aturan Mustahil & Harga Pertama"
         obj = f"Menguji aturan nyata di balik {t_short} agar {lead_name} bisa menyelamatkan orang terdekat tanpa terjebak."
         mys = f"Kenapa {t_short} ({kw_line}) sudah mencatat nama {lead_name} jauh sebelum ia datang ke sini?"
         anom = f"Tiga menit setelah uji coba pertama di {t_short}, jam dinding di ruangan mundur persis satu jam."
         beats = [
-            (f"Baru lima menit pegang sistem {t_short}, layar aneh langsung nyala tanpa colokan listrik!", "halting startled in three-quarter stance gazing intently at glowing impossible panel", _CAMERA_SHOT_CYCLE[0]),
+            (p1_openers[style_idx], "halting startled in three-quarter stance gazing intently at glowing impossible panel", _CAMERA_SHOT_CYCLE[0]),
             (f"Namaku {lead_name}, dan aturan tempat ini terkait erat dengan {kw_line}.", "leaning slightly forward adjusting lanyard card beside dim doorway", _CAMERA_SHOT_CYCLE[1]),
             (f"Menurut {ally_name}, siapapun dilarang melanggar batas {t_short} agar nggak celaka malam ini.", "glancing sideways listening carefully to urgent warning beside dim desk", _CAMERA_SHOT_CYCLE[2]),
             (f"Malam ini gue nekat menguji sekali demi memastikan {premise_hook[:42] or kw_line} itu nyata.", "reaching cautiously forward pressing glowing switch under cool blue lamp", _CAMERA_SHOT_CYCLE[3]),
@@ -75,16 +92,12 @@ def _build_mini_arc_fallback_beats(
             (f"Siapa yang menekan tombol pertama pakai namaku tiga tahun silam? Part dua besok jam sepuluh!", "widening terrified pupils illuminated purely by crisp crimson record glow", _CAMERA_SHOT_CYCLE[10]),
         ]
     elif part_num == 2:
-        ep_title = "Harga Naik & Pembalikan Fakta"
-        recap_bit = _truncate_at_word(
-            re.sub(r"[^a-zA-Z0-9\s]", "", (last_cliff or f"gue temukan namaku di {t_short}")),
-            max_chars=38,
-        )
+        ep_title = "Taruhan Meningkat & Pembalikan Fakta"
         obj = f"Memburu sumber catatan tiga tahun lalu di {t_short} sebelum harga berikutnya menghapus ingatan keluarga."
         mys = f"Mengapa {ally_name} ternyata sudah menandatangani pengecualian aturan {t_short} sejak awal?"
         anom = f"Pintu cadangan {t_short} hanya bisa dibuka oleh dua sidik jari: milik {lead_name} dan orang yang menghilang tahun lalu."
         beats = [
-            (f"Kemarin {recap_bit}, sekarang harga {t_short} naik dua kali lipat lebih kejam!", "jerking alertly sideways reading urgent flashing warning on handheld screen", _CAMERA_SHOT_CYCLE[0]),
+            (p2_openers[style_idx], "jerking alertly sideways reading urgent flashing warning on handheld screen", _CAMERA_SHOT_CYCLE[0]),
             (f"Belum sempat hapus jejak, pengelola datang mengancam dan mengunci seluruh jalur keluar!", "pressing back tensely against cold steel partition watching corridor lights dim", _CAMERA_SHOT_CYCLE[1]),
             (f"Celakanya aturan {kw_line} ternyata punya pengecualian rahasia di luar buku panduan.", "scanning torn laminated protocol sheet intensely under narrow pocket torch", _CAMERA_SHOT_CYCLE[2]),
             (f"Karena curiga, gue memutar rekaman cadangan dan melihat {ally_name} masuk sebelum terkunci.", "narrowing stunned gaze closely at grainy security playback frame", _CAMERA_SHOT_CYCLE[3]),
@@ -102,7 +115,7 @@ def _build_mini_arc_fallback_beats(
         mys = f"Siapa suara di balik interkom {t_short} dan sanggupkah {lead_name} membayar kunci terakhirnya?"
         anom = ""
         beats = [
-            (f"Kemarin suara asing mengancam menghapus segalanya, malam ini konfrontasi {t_short} memuncak!", "striding fiercely through swirling mist facing towering illuminated control gate", _CAMERA_SHOT_CYCLE[0]),
+            (p3_openers[style_idx], "striding fiercely through swirling mist facing towering illuminated control gate", _CAMERA_SHOT_CYCLE[0]),
             (f"Ternyata sosok di balik layar adalah mantan penjaga {kw_line} yang terjebak bahaya sistem!", "squinting intently at silhouetted figure standing behind shimmering glass monitor", _CAMERA_SHOT_CYCLE[1]),
             (f"Ia menawari jalan bebas asal {ally_name} jadi tumbal pengganti nyawaku malam ini.", "clenching angry fists tightly rejecting sleek golden release key offered ahead", _CAMERA_SHOT_CYCLE[2]),
             (f"Karena ingat catatan Part satu, sistem berhenti jika dua saksi menekan tuas bersamaan!", "spinning swiftly sideways grabbing secondary emergency handle beside steel console", _CAMERA_SHOT_CYCLE[3]),

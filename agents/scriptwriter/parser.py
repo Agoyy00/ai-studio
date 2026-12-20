@@ -77,6 +77,10 @@ def _validate_ai_script_payload(
     if series_format == "mini_arc_3" and part_number > 1 and vo_list:
         if "di episode sebelumnya" in vo_list[0].lower() or vo_list[0].lower().startswith("melanjutkan detik tadi"):
             errs.append("Recap Part 2/3 mini-arc harus menyatu maksimal 1 kalimat dengan hook, jangan pakai 'di episode sebelumnya'")
+    if (not is_series) and vo_list:
+        last_low = vo_list[-1].lower()
+        if re.search(r"\blanjut\s+(?:ke\s+)?part\b", last_low) or "bersambung" in last_low:
+            errs.append("Standalone tidak boleh ditutup 'Lanjut Part'/'bersambung' — wajib ada payoff tuntas")
 
     # 1. Blokir pengulangan >=2 klaster motif dari 8 kiriman terakhir (ganti daftar 3 frasa literal lama)
     cand_motifs = extract_concept_motifs(vo_all)

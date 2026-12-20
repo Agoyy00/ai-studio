@@ -507,8 +507,8 @@ class IdeatorAgent:
             + (f"Blokir motif lama: {blocked_motifs}\n" if blocked_motifs else "")
             + (f"Hindari judul lama: {avoid_ctx}\n" if avoid_ctx else "")
             + "ANTI-KLISE: NO papan skor/stadion, NO angka/aura kepala, NO henti waktu, NO brankas/arsip, NO app pengubah nasib, NO cermin.\n"
-            "Premis wajib memuat: tokoh, mekanik unik, objektif, dan taruhan.\n"
-            "JSON saja (strict ASCII ID untuk title/niche/premise/protagonist; EN untuk visual_style & setting_hint):\n"
+            "Premis wajib memuat: tokoh, mekanik unik, objektif, dan taruhan. WAJIB 100% BAHASA INDONESIA untuk title/niche/premise/protagonist (DILARANG judul Inggris seperti 'Midnight Auction'!).\n"
+            "JSON saja (100% Bahasa Indonesia untuk title/niche/premise/protagonist; EN hanya untuk visual_style & setting_hint):\n"
             "{\"title\":\"...\",\"niche\":\"...\",\"premise\":\"...\",\"protagonist\":\"Nama, usia & peran singkat\","
             "\"default_voice\":\"male_energetic|female_energetic|male_narrator|female_expressive\","
             "\"visual_style\":\"cinematic 3D animation style, vibrant atmospheric mood\","
@@ -541,7 +541,7 @@ class IdeatorAgent:
 
         ai_res = self.llm.call_json(
             prompt,
-            system_role="You are a viral YouTube Shorts creative director inventing completely original, trend-aware, unrepeated story premises. Valid JSON only.",
+            system_role="Indonesian creative director. Invent original story concepts 100% in Bahasa Indonesia for title/niche/premise/protagonist (NEVER English titles!). Valid JSON only.",
             task="ideator",
             validate_fn=_validate_idea,
             sanitize=False,

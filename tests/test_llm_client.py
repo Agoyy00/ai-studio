@@ -99,6 +99,19 @@ class TestLLMClient(unittest.TestCase):
             self.assertEqual(called_models[0], ("groq", "llama-3.3-70b-versatile"))
             self.assertEqual(called_models[1][0], "gemini")
 
+    def test_english_title_and_mixed_vo_flagged_fatal(self):
+        from agents.llm_client import _is_fatal_sanitizer_issue, sanitize_script_payload
+
+        bad_payload = {
+            "title": "The Last Breath of the Tower",
+            "scenes": [
+                {"id": 1, "vo": "Malam itu ada barang mysterious that datang bersama eye auktioner gila."}
+            ],
+        }
+        issues = sanitize_script_payload(bad_payload)
+        fatal = [i for i in issues if _is_fatal_sanitizer_issue(i)]
+        self.assertTrue(fatal, f"Expected fatal English/mixed leak detection, got: {issues}")
+
 
 if __name__ == "__main__":
     unittest.main()
