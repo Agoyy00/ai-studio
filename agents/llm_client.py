@@ -31,7 +31,7 @@ def log_validator_rejection(task: str, title: str, reasons: list, attempt: int =
         }
         with open(VALIDATOR_LOG_FILE, "a", encoding="utf-8") as lf:
             lf.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    except Exception:
+    except (OSError, TypeError, ValueError):
         pass
 
 
@@ -53,9 +53,9 @@ OPENROUTER_PRIORITY_MODELS = (
     "openrouter/free",
 )
 
-# Model Pollinations yang dikunci berurutan (tier gratis anonim memakai openai-fast / GPT-OSS 20B)
+# Model Pollinations yang dikunci berurutan (tier gratis anonim aktif: openai-fast)
 POLLINATIONS_PRIORITY_MODELS = (
-    "openai",
+    "openai-fast",
 )
 
 # Token bahasa asing yang kerap bocor saat model kecil menghasilkan bahasa Indonesia
@@ -76,9 +76,44 @@ INDONESIAN_LEAK_WORDS_IN_PROMPT = {
 
 _ALLOWED_TYPOGRAPHY_CHARS = set(" \t\r\n\u00b0\u2013\u2014\u2018\u2019\u201c\u201d\u2026")
 
+# Karakter tipografi Unicode yang sering dikeluarkan LLM dan harus dinormalisasi sebelum divisualisasi/divalidasi.
+_UNICODE_DASH_TO_HYPHEN = ("\u2010", "\u2011", "\u2012", "\u2212")  # hyphen / non-breaking hyphen / figure dash / minus
+_UNICODE_SPACE_TO_SPACE = ("\u202f", "\u2009", "\u200a")            # narrow no-break / thin / hair space
+_UNICODE_ZERO_WIDTH_REMOVE = ("\u200b", "\u200c", "\u200d", "\ufeff")  # zero-width chars -> dihapus
+
+# Kata ganti/benda yang deteksi pengulangannya (w1 w1) adalah typo jelas, bukan kata ulang wajar bahasa Indonesia.
+def _is_fatal_sanitizer_issue(issue: str) -> bool:
+    """Pisahkan isu fatal (gibberish, duplikat, struktur rusak) dari peringatan gaya/minor non-blokir."""
+    low = str(issue or "").lower()
+    if any(k in low for k in (
+        "output json tidak valid", "jumlah adegan kurang", "gibberish", "token rusak",
+        "non-ascii", "sidik jari kerangka", "klaster motif lama", "part 1 serial tidak boleh",
+        "judul tidak ditepati", "premis tidak ditepati", "narator orang ketiga",
+        "total kata vo terlalu pendek", "subscribe' dilarang", "simulated validator fail",
+    )):
+        return True
+    if "pengulangan kata glitch" in low:
+        return True
+    return False
+
+
+_TYPO_DUP_WORDS = ("gue", "layar", "luna", "dia", "ia", "ini", "itu", "saya", "kamu")
+
+
+def _auto_dedup_typo(text: str) -> str:
+    """Hapus pengulangan berurunan kata typo jelas (contoh: 'gue gue', 'layar layar', 'luna luna')."""
+    if not text:
+        return text
+    return re.sub(
+        r"\b(" + "|".join(re.escape(w) for w in _TYPO_DUP_WORDS) + r")\s+\1\b",
+        r"\1",
+        text,
+        flags=re.IGNORECASE,
+    )
+
 
 def normalize_clean_text(text: str) -> str:
-    """Normalisasi kutipan/dash tipografi dan bersihkan spasi berlebih."""
+    """Normalisasi kutipan/dash tipografi, karakter spasi & hubung Unicode, bersihkan zero-width & duplikasi typo."""
     if not text:
         return ""
     replacements = {
@@ -91,9 +126,16 @@ def normalize_clean_text(text: str) -> str:
         "\u2026": "...",
         "\u00a0": " ",
     }
+    for ch in _UNICODE_DASH_TO_HYPHEN:
+        replacements[ch] = "-"
+    for ch in _UNICODE_SPACE_TO_SPACE:
+        replacements[ch] = " "
+    for ch in _UNICODE_ZERO_WIDTH_REMOVE:
+        replacements[ch] = ""
     out = str(text)
     for k, v in replacements.items():
         out = out.replace(k, v)
+    out = _auto_dedup_typo(out)
     return re.sub(r"[ \t]+", " ", out).strip()
 
 
@@ -121,9 +163,14 @@ def find_text_glitches(text: str, expected_lang: str = "id") -> list:
         if leaked:
             issues.append(f"kata asing bocor di VO Indonesia: {', '.join(leaked[:5])}")
         # Cek duplikasi kata beruntun yang tidak wajar (mis. 'dia dia dia' atau dua kata persis sama selain kata ulang)
+        _ID_REDUPE_OK = {
+            "kira", "tiba", "pelan", "masing", "diam", "rata", "bisa", "kali",
+            "itu", "baik", "mana", "kejar", "benar", "hati", "buru", "lama", "sama", "sendiri",
+            "apa", "siapa", "kapan", "cepat", "lambat", "perlahan", "terus", "malam", "pagi",
+        }
         for i in range(len(words) - 1):
             w1, w2 = words[i], words[i + 1]
-            if w1 == w2 and w1 not in {"kira", "tiba", "pelan", "masing", "diam", "rata", "bisa", "kali"}:
+            if w1 == w2 and w1 not in _ID_REDUPE_OK:
                 issues.append(f"pengulangan kata glitch '{w1} {w2}'")
                 break
     elif expected_lang == "en":
@@ -132,10 +179,18 @@ def find_text_glitches(text: str, expected_lang: str = "id") -> list:
             issues.append(f"kata bahasa Indonesia bocor di prompt visual Inggris: {', '.join(leaked_id[:5])}")
 
     # 3. Token huruf+angka menyatu aneh atau gugus konsonan mustahil (abaikan kode warna hex #RRGGBB)
+    _ENGLISH_LOAN_EXEMPT = {
+        "shadow", "shadows", "suddenly", "tightly", "because", "however", "actually",
+        "meanwhile", "something", "everything", "everyone", "whispered", "remember",
+        "yesterday", "tomorrow", "nightmare", "darkness", "himself", "herself",
+        "standing", "running", "smiling", "through", "between",
+    }
     for raw_tok in re.findall(r"[A-Za-z0-9\-]+", text_no_hex):
         if re.search(r"[a-zA-Z]+\d+[a-zA-Z]+", raw_tok):
             issues.append(f"token rusak campur angka: '{raw_tok}'")
             break
+        if raw_tok.lower() in _ENGLISH_LOAN_EXEMPT:
+            continue
         letters = re.sub(r"[^a-zA-Z]", "", raw_tok.lower())
         if len(letters) >= 6 and expected_lang == "id":
             simplified = re.sub(r"(ng|ny|sy|kh|str|skr|spr|ktr|ntr|ndr|mpl|mbr|prt|dr|tr|kr|pr|br|gr|fr|bl|pl|kl|fl|sl|st|sp|sk|sw|dw)", "K", letters)
@@ -183,21 +238,6 @@ def sanitize_script_payload(payload: dict) -> list:
                 clean_steps.append(s_val)
                 issues.extend(f"story_blueprint.plot_{st_i}: {x}" for x in find_text_glitches(s_val, expected_lang="id"))
             bp["plot_progression"] = clean_steps
-
-    bp = payload.get("story_blueprint")
-    if isinstance(bp, dict):
-        for bp_k in ("main_objective", "central_mystery"):
-            if bp.get(bp_k):
-                bp_v = normalize_clean_text(str(bp[bp_k]))
-                bp[bp_k] = bp_v
-                issues.extend(f"story_blueprint.{bp_k}: {x}" for x in find_text_glitches(bp_v, expected_lang="id"))
-        if isinstance(bp.get("plot_progression"), list):
-            cleaned_steps = []
-            for s_i, step_v in enumerate(bp["plot_progression"], start=1):
-                sv = normalize_clean_text(str(step_v))
-                cleaned_steps.append(sv)
-                issues.extend(f"story_blueprint.step{s_i}: {x}" for x in find_text_glitches(sv, expected_lang="id"))
-            bp["plot_progression"] = cleaned_steps
 
     if isinstance(payload, dict) and payload.get("episode_title"):
         ep_val = normalize_clean_text(str(payload["episode_title"]))
@@ -296,12 +336,12 @@ class LLMClient:
         try:
             cleaned = re.sub(r"^```json\s*|\s*```$", "", raw_text.strip(), flags=re.MULTILINE)
             return json.loads(cleaned)
-        except Exception:
+        except (json.JSONDecodeError, ValueError, TypeError):
             match = re.search(r"(\{.*\}|\[.*\])", raw_text, re.DOTALL)
             if match:
                 try:
                     return json.loads(match.group(1))
-                except Exception:
+                except (json.JSONDecodeError, ValueError, TypeError):
                     pass
         return None
 
@@ -341,11 +381,17 @@ class LLMClient:
                     if res.status_code in (401, 403):
                         self._disabled_providers.add("gemini"); return None
                     if res.status_code == 429:
-                        rate_limited += 1; break
+                        rate_limited += 1
+                        if transport_try == 0:
+                            backoff_s = min(30, 4 * (2 ** transport_try))
+                            self._log(f"provider=gemini model={model_name} status=429 backoff={backoff_s}s")
+                            time.sleep(backoff_s)
+                            continue
+                        break
                     if res.status_code in (500, 502, 503, 504) and transport_try == 0:
                         time.sleep(15); continue
                     break
-                except Exception as e:
+                except (requests.RequestException, ValueError, KeyError, IndexError) as e:
                     self._log(f"provider=gemini model={model_name} category=TIMEOUT/NETWORK {type(e).__name__}")
                     if transport_try == 0:
                         time.sleep(5); continue
@@ -387,13 +433,16 @@ class LLMClient:
                     if res.status_code == 429:
                         rate_limited += 1
                         ra = res.headers.get("Retry-After", "")
-                        if ra.isdigit() and int(ra) <= 45 and transport_try == 0:
-                            time.sleep(int(ra)); continue
+                        if transport_try < max(1, int(MAX_PROVIDER_RETRIES)):
+                            backoff_s = int(ra) if (ra.isdigit() and int(ra) <= 30) else min(30, 4 * (2 ** transport_try))
+                            self._log(f"provider={label} model={model_name} status=429 backoff={backoff_s}s")
+                            time.sleep(backoff_s)
+                            continue
                         break
                     if res.status_code in (500, 502, 503, 504) and transport_try == 0:
                         time.sleep(15); continue
                     break  # 400/404/413: jangan retry identik
-                except Exception as e:
+                except (requests.RequestException, ValueError, KeyError, IndexError) as e:
                     self._log(f"provider={label} model={model_name} category=TIMEOUT/NETWORK {type(e).__name__}")
                     if transport_try == 0:
                         time.sleep(5); continue
@@ -462,7 +511,7 @@ class LLMClient:
                             flush=True,
                         )
                         break
-                except Exception as e:
+                except (requests.RequestException, ValueError, KeyError, IndexError) as e:
                     print(f"   ⚠️ Pollinations '{model_name}' error: {e}", flush=True)
                     time.sleep(3)
                     break
@@ -486,8 +535,8 @@ class LLMClient:
         gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
         active_prompt = prompt
 
-        max_attempts = 1 + max(0, int(MAX_LLM_SANITIZER_RETRIES))
-        best_parsed, best_issues = None, None  # simpan hasil AI terbaik, jangan buang ke template
+        max_attempts = 1 + MAX_LLM_SANITIZER_RETRIES
+        best_parsed, best_issues = None, []
         for attempt in range(1, max_attempts + 1):
             parsed = None
             # Chain: Groq (utama, limit terlebar) -> Gemini -> OpenRouter -> Pollinations -> template darurat
@@ -517,16 +566,25 @@ class LLMClient:
                 extra_issues = validate_fn(parsed) or []
                 glitch_issues.extend(extra_issues)
 
-            if not glitch_issues:
+            fatal = [i for i in glitch_issues if _is_fatal_sanitizer_issue(i)]
+            soft = [i for i in glitch_issues if i not in fatal]
+
+            if not fatal:
+                if soft:
+                    summary = "; ".join(soft[:3])
+                    print(
+                        f"   ⚠️ [LLM Sanitizer] Peringatan ringan (non-blokir) ({summary}) — terima naskah dengan auto-fix...",
+                        flush=True,
+                    )
                 return parsed
-            if isinstance(parsed, dict) and (best_issues is None or len(glitch_issues) < len(best_issues)):
+            if isinstance(parsed, dict) and ((not best_issues) or len(glitch_issues) < len(best_issues)):
                 best_parsed, best_issues = parsed, list(glitch_issues)
 
-            summary = "; ".join(glitch_issues[:3])
-            print(f"   ⚠️ [LLM Sanitizer] Deteksi noise/glitch ({summary}) — retry {attempt}/{MAX_LLM_SANITIZER_RETRIES}...", flush=True)
+            summary = "; ".join(fatal[:3])
+            print(f"   ⚠️ [LLM Sanitizer] Deteksi noise/glitch FATAL ({summary}) — retry {attempt}/{MAX_LLM_SANITIZER_RETRIES}...", flush=True)
             log_validator_rejection(
                 task=task,
-                title=(parsed.get("title") or parsed.get("episode_title") or "") if isinstance(parsed, dict) else "",
+                title=parsed.get("title") or parsed.get("episode_title") or "",
                 reasons=glitch_issues,
                 attempt=attempt,
                 temperature=eff_temp,

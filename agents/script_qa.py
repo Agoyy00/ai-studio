@@ -13,7 +13,12 @@ from config import (
     TARGET_MIN_SCENES,
     TARGET_MIN_WORDS,
 )
-from agents.llm_client import LLMClient, find_text_glitches, normalize_clean_text
+from agents.llm_client import (
+    LLMClient,
+    find_text_glitches,
+    normalize_clean_text,
+    FOREIGN_LEAK_WORDS_IN_VO,
+)
 from agents.history_manager import (
     HistoryManager,
     extract_content_keywords,
@@ -128,6 +133,17 @@ def classify_camera_shot(prompt_text: str) -> str:
         if any(t in low for t in triggers):
             return family
     return "unspecified"
+
+
+def _strip_foreign_leak(text: str) -> str:
+    """Hapus sisa kata asing bocok (shadow, tightly, suddenly, dst.) dari VO hasil revisi LLM."""
+    if not text:
+        return text
+    out = text
+    for w in sorted({w for w in re.findall(r"[a-zA-Z]+(?:-[a-zA-Z]+)?", text)
+                     if w.lower() in FOREIGN_LEAK_WORDS_IN_VO}, key=len, reverse=True):
+        out = re.sub(r"\b" + re.escape(w) + r"\b", "", out, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", out).strip()
 
 
 def clean_text_for_tts(text: str, story_format: str = STANDALONE_FORMAT_POV, is_series: bool = False) -> tuple:
@@ -269,10 +285,14 @@ class ScriptQAAgent:
 
         issues = []
 
-        # === BOBOT 1 (30 POIN) & HARD GATE #1 + #2: BAHASA INDONESIA, TTS CLEANLINESS & NOL GIBBERISH ===
+        # === BOBOT 1 (30 POIN) & HARD GATE #1 + #2: BAHASA INDONESIA BERGRADASI & TTS CLEANLINESS ===
         lang_score = 30
         hg1_issues = []
         tts_abbrev_hits = 0
+        penalty_log = []
+
+        if not scenes:
+            hg1_issues.append("Struktur rusak: daftar adegan kosong (0 adegan).")
 
         title_glitches = find_text_glitches(script_data.get("title", ""), expected_lang="id")
         if title_glitches:
@@ -294,16 +314,41 @@ class ScriptQAAgent:
         if run_llm_audit and not hg1_issues:
             hg1_issues.extend(self._audit_language_with_llm(script_data))
 
-        hard_gate_language = len(hg1_issues) == 0
-        if not hard_gate_language:
+        major_lang_count = 0
+        if hg1_issues:
             issues.extend(hg1_issues)
-            lang_score = 8
+            lang_deduction = 0
+            for issue in hg1_issues:
+                low = issue.lower()
+                if any(k in low for k in ("gibberish", "non-ascii", "token rusak", "struktur rusak", "kata ganti", "audit qa bahasa")):
+                    sev, pts = "mayor", 10
+                    major_lang_count += 1
+                elif "pengulangan kata glitch" in low:
+                    sev, pts = "sedang", 5
+                elif "kata asing bocor" in low:
+                    leaked_part = issue.rsplit(":", 1)[-1]
+                    leaked_cnt = len([w for w in leaked_part.split(",") if w.strip()])
+                    if leaked_cnt >= 3:
+                        sev, pts = "sedang", 5
+                    else:
+                        sev, pts = "minor", 3
+                else:
+                    sev, pts = "minor", 2
+                lang_deduction += pts
+                penalty_log.append({"gate": "Bahasa", "severity": sev, "deduction": pts, "reason": issue})
+            lang_score = max(0, 30 - lang_deduction)
+            if major_lang_count > 0:
+                lang_score = min(10, lang_score)
+
+        hard_gate_language = (major_lang_count == 0) and (lang_score >= 16)
 
         hard_gate_tts = True
         if tts_abbrev_hits > 0:
             penalty = min(8, tts_abbrev_hits * 2)
             lang_score = max(0, lang_score - penalty)
-            issues.append(f"Ditemukan {tts_abbrev_hits} singkatan/simbol kurang ramah TTS (dinormalisasi otomatis).")
+            tts_msg = f"Ditemukan {tts_abbrev_hits} singkatan/simbol kurang ramah TTS (dinormalisasi otomatis)."
+            issues.append(tts_msg)
+            penalty_log.append({"gate": "TTS", "severity": "minor", "deduction": penalty, "reason": tts_msg})
             if tts_abbrev_hits > 5:
                 hard_gate_tts = False
 
@@ -889,7 +934,7 @@ class ScriptQAAgent:
                     break
                 try:
                     inten_val = float(raw_int)
-                except Exception:
+                except (ValueError, TypeError):
                     vo_expr_issues.append(f"Gate 5h Segmen {s_idx}: nilai intensity tidak valid.")
                     break
                 if not (0.0 <= inten_val <= 1.0):
@@ -1063,9 +1108,11 @@ class ScriptQAAgent:
         hard_gate_story = len(story_gate_issues) == 0
         if story_gate_issues:
             issues.extend(story_gate_issues[:6])
+            for sg_issue in story_gate_issues[:6]:
+                penalty_log.append({"gate": "HardGate-Cerita", "severity": "hard", "deduction": 0, "reason": sg_issue})
 
         raw_total = lang_score + story_score + visual_score + director_score
-        # Hard Gate #1: Bila ada 1 saja kata gibberish/typo parah/bocor bahasa -> potong paksa < 70!
+        # Hard Gate #1: Hanya gagal bahasa MAYOR/KRITIS yang memicu cap <= 68; temuan minor hanya memotong poin Bahasa.
         if not hard_gate_language:
             final_score = min(68, raw_total)
         elif not hard_gate_story:
@@ -1073,7 +1120,7 @@ class ScriptQAAgent:
         elif not hard_gate_visual or not hard_gate_director:
             final_score = min(84, raw_total)
         elif issues:
-            # QA rule: jika ada 1 saja temuan gagal, jangan beri nilai 100
+            # QA rule: jika ada temuan ringan, skor tidak diberi 100 penuh tapi tidak kena cap 68
             final_score = min(94, raw_total)
         else:
             final_score = min(100, max(0, raw_total))
@@ -1112,6 +1159,7 @@ class ScriptQAAgent:
                 "visual_pts": visual_score,
                 "director_pts": director_score,
             },
+            "penalty_log": penalty_log,
             "est_duration_sec": est_sec,
             "word_count": words,
             "scene_count": len(scenes),
@@ -1132,6 +1180,7 @@ class ScriptQAAgent:
                 story_format=story_format,
                 is_series=is_series,
             )
+            vo = _strip_foreign_leak(vo)
             sc_c["voiceover"] = vo
             if sc_c.get("vo_cues") or ("[" in raw_cued and "]" in raw_cued):
                 sc_c["vo_cues"] = raw_cued
@@ -1143,7 +1192,7 @@ class ScriptQAAgent:
                 story_format=story_format,
                 is_series=is_series,
             )
-            cleaned_script["hook_3s"] = hook_clean
+            cleaned_script["hook_3s"] = _strip_foreign_leak(hook_clean)
         return cleaned_script
 
     def review_and_polish(self, script_data: dict, allow_ai: bool = True) -> dict:
@@ -1165,10 +1214,17 @@ class ScriptQAAgent:
             flush=True,
         )
 
+        if report.get("penalty_log"):
+            pen_summary = "; ".join(
+                f"[{p['gate']}/{p['severity']}:-{p['deduction']}pt] {p['reason']}"
+                for p in report["penalty_log"][:5]
+            )
+            print(f"   📊 [Penalty Log]: {pen_summary}", flush=True)
+
         is_series = bool(working.get("is_series"))
         is_narrator = (not is_series) and (story_format == STANDALONE_FORMAT_NARRATOR)
 
-        needs_ai_polish = (not report["passed"]) or (working.get("source") == "AI" and report["score"] < 92)
+        needs_ai_polish = not report["passed"]
         if needs_ai_polish and allow_ai and working.get("source") != "Fallback" and (not is_compact):
             for rewrite_idx in range(1, MAX_QA_REWRITES + 1):
                 issues_str = "; ".join(report["issues"][:6])

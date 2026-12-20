@@ -8,8 +8,11 @@ import wave
 
 try:
     import edge_tts
+    from edge_tts import exceptions as _edge_tts_exc
+    _EDGE_TTS_ERRORS = (OSError, RuntimeError, TimeoutError, ValueError, _edge_tts_exc.EdgeTTSException)
 except ImportError:
     edge_tts = None
+    _EDGE_TTS_ERRORS = (OSError, RuntimeError, TimeoutError, ValueError)
 
 from config import (
     AUDIO_DIR,
@@ -1148,7 +1151,7 @@ class VoiceoverAgent:
                 timeout=20,
             )
             return res.returncode == 0 and os.path.exists(wav_path) and os.path.getsize(wav_path) > 100
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             return False
 
     def _get_audio_duration(self, audio_path: str, fallback_text: str = "") -> float:
@@ -1164,7 +1167,7 @@ class VoiceoverAgent:
             res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
             if res.returncode == 0 and res.stdout.strip():
                 return float(res.stdout.strip())
-        except Exception:
+        except (OSError, subprocess.SubprocessError, ValueError):
             pass
         words = max(1, len(fallback_text.split()))
         return round(words * 0.41, 2)
@@ -1210,7 +1213,7 @@ class VoiceoverAgent:
                 timeout=60,
             )
             return res.returncode == 0 and os.path.exists(final_mp3_path) and os.path.getsize(final_mp3_path) > 2000
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             return False
 
     def generate_script_voiceover(self, script_data: dict, script_index: int, voice_override: str = "auto") -> dict:
@@ -1283,7 +1286,7 @@ class VoiceoverAgent:
                         if os.path.exists(raw_mp3) and os.path.getsize(raw_mp3) > 400:
                             got_audio = True
                             break
-                    except Exception as e:
+                    except _EDGE_TTS_ERRORS as e:
                         print(f"   ⚠️ TTS warning segmen {seg_global_idx} (percobaan {attempt}/5): {e}", flush=True)
                     time.sleep(min(4.0, 0.8 * attempt))
 

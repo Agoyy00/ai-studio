@@ -39,70 +39,29 @@
     "dunia_bohong",
     "penyetem_piano_gedung_tua",
     "ai_pov_first_kosan_lantai_yang_tumbuh_k",
-    "proc_narrator_third_7",
     "arsitektur_lorong_lipat",
-    "proc_narrator_third_2",
     "season_4_lift_ke_lantai_yang_belum_di_part_3",
     "skor_kejujuran",
-    "proc_narrator_third_8",
     "season_4_lift_ke_lantai_yang_belum_di_part_4",
     "ai_pov_first_gue_jadi_notaris_untuk_per",
-    "proc_narrator_third_9",
     "season_4_lift_ke_lantai_yang_belum_di_part_5",
     "ai_pov_first_resep_yang_mengunyah_rahas",
-    "proc_narrator_third_10",
     "season_4_lift_ke_lantai_yang_belum_di_part_6",
     "baca_pikiran_hewan",
-    "proc_narrator_third_4",
-    "season_5_peta_yang_menolak_jalan_pula_part_1",
     "ai_pov_first_dinding_kos_gue_menelan_bu",
-    "proc_narrator_third_3",
-    "season_5_peta_yang_menolak_jalan_pula_part_2",
     "ai_pov_first_gue_ngelelang_benda_yang_p",
-    "proc_narrator_third_1",
-    "season_5_peta_yang_menolak_jalan_pula_part_3",
     "tukang_kunci_panggilan",
-    "proc_narrator_third_5",
-    "proc_pov_first_1",
-    "proc_narrator_third_6",
-    "season_6_aturan_aneh_kapal_pesiar_dek_part_1",
-    "season_6_aturan_aneh_kapal_pesiar_dek_part_2",
-    "season_6_aturan_aneh_kapal_pesiar_dek_part_3",
-    "proc_pov_first_2",
-    "proc_narrator_third_dyn_70",
-    "season_7_museum_patung_lilin_yang_ber_part_1",
-    "season_7_museum_patung_lilin_yang_ber_part_2",
-    "season_7_museum_patung_lilin_yang_ber_part_3",
-    "proc_pov_first_3",
     "ai_narrator_third_siaran_bajakan_dari_rongga",
-    "season_8_sinyal_radio_dari_tahun_semb_part_1",
-    "season_8_sinyal_radio_dari_tahun_semb_part_2",
-    "season_8_sinyal_radio_dari_tahun_semb_part_3",
     "ai_pov_first_kamar_kosan_pintu_ketiga_b",
-    "proc_narrator_third_dyn_80",
-    "season_9_kurir_paket_nyasar_yang_anta_part_1",
-    "season_9_kurir_paket_nyasar_yang_anta_part_2",
-    "season_9_kurir_paket_nyasar_yang_anta_part_3",
     "ai_pov_first_gue_jadi_penjaga_lelang_te",
-    "proc_narrator_third_dyn_85",
-    "season_10_kurir_paket_fosil_matahari_part_1",
-    "season_10_kurir_paket_fosil_matahari_part_2",
-    "season_10_kurir_paket_fosil_matahari_part_3",
     "ai_pov_first_gue_jual_suara_hantu_dari_",
     "ai_narrator_third_warung_nasi_goreng_yang_me",
-    "season_11_kunci_dimensi_di_balik_layar_part_1",
-    "season_11_kunci_dimensi_di_balik_layar_part_2",
-    "season_11_kunci_dimensi_di_balik_layar_part_3",
     "ai_pov_first_gue_ditagih_pajak_senyum_d",
     "ai_narrator_third_portal_di_lobi_terlarang",
     "season_12_penjaga_bayangan_di_stasiun__part_1",
-    "season_12_penjaga_bayangan_di_stasiun__part_2",
-    "season_12_penjaga_bayangan_di_stasiun__part_3",
     "ai_pov_first_gue_di_batas_janji_pilih_r",
     "ai_narrator_third_lelang_tengah_malam_patung",
-    "season_13_kunci_cahaya_misteri_waktu_k_part_1",
-    "season_13_kunci_cahaya_misteri_waktu_k_part_2",
-    "season_13_kunci_cahaya_misteri_waktu_k_part_3"
+    "season_13_kunci_cahaya_misteri_waktu_k_part_2"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -160,17 +119,9 @@
     "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
     "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
     "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
-    "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi",
-    "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
-    "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
-    "Warung Bakso Pojok yang Cuma Muncul Setelah Hujan Reda",
-    "Kompas Perak dari Dermaga Kabut Episode 70",
-    "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
     "Siaran Bajakan dari Rongga Beton Kosong",
     "Kamar Kosan Pintu Ketiga Belas",
-    "Sinyal Radio dari Stasiun Selatan Episode 80",
     "Gue Jadi Penjaga Lelang Tengah Malam",
-    "Rekaman Kaset dari Stasiun Selatan Episode 85",
     "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
     "Warung Nasi Goreng yang Menagih Utang Dosa",
     "Gue Ditagih Pajak Senyum di Lobi Kantor",
@@ -192,7 +143,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "ruang_arsip",
         "beat_signature": "751ac94eca"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
@@ -207,7 +159,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "umum",
         "beat_signature": "ff61f74e40"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
@@ -222,7 +175,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "ruang_server",
         "beat_signature": "d2dfe20996"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
@@ -237,7 +191,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "4ef3ddfb59"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Kurator Lelang Koper Tak Bertuan di Gudang Bandara",
@@ -252,7 +207,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "a6e5fa058b"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
@@ -267,7 +223,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "ruang_server",
         "beat_signature": "d2dfe20996"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Jadi Notaris untuk Permintaan Maaf Kota",
@@ -282,7 +239,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "kantor_plaza",
         "beat_signature": "4557efdc32"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi",
@@ -297,7 +255,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "waduk_laut",
         "beat_signature": "ff61f74e40"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 5/6] Lift ke Lantai yang Belum Dibangun: Kode Terkutuk & Retakan Kunci Utama",
@@ -312,7 +271,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "ruang_server",
         "beat_signature": "d2dfe20996"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Resep yang Mengunyah Rahasia Keluarga",
@@ -327,7 +287,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "4557efdc32"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua",
@@ -342,7 +303,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "hutan_tanjakan",
         "beat_signature": "d65635ab4d"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 6/6] Lift ke Lantai yang Belum Dibangun: Klimaks Terakhir & Pembebasan Tuntas",
@@ -357,7 +319,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "ruang_server",
         "beat_signature": "96659c7cd1"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Setelah Kesetrum, Gue Bisa Denger Pikiran Kucing & Anjing",
@@ -372,7 +335,8 @@
         "climax_mechanism": "komedi_balik",
         "climax_location": "dapur_warung",
         "beat_signature": "0583c7acc8"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik",
@@ -387,7 +351,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "3ac1e6e7c7"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 1/6] Peta yang Menolak Jalan Pulang: Awal Kejanggalan & Rahasia Dunia Baru",
@@ -402,7 +367,8 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "umum",
         "beat_signature": "80b6db2dd7"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
@@ -417,7 +383,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "7e33af4f4e"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit",
@@ -432,7 +399,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "4557efdc32"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 2/6] Peta yang Menolak Jalan Pulang: Jejak Terhapus di Balik Lokasi Terlarang",
@@ -447,7 +415,8 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "ruang_server",
         "beat_signature": "d2dfe20996"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
@@ -462,7 +431,8 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "umum",
         "beat_signature": "7fac0b55dd"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
@@ -477,7 +447,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "d0b6b1fa78"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 3/6] Peta yang Menolak Jalan Pulang: Tiga Ketukan dari Gang yang Hilang",
@@ -492,7 +463,8 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "umum",
         "beat_signature": "cc77d1b65c"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
@@ -507,232 +479,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "ruang_arsip",
         "beat_signature": "1f2bf7efd6"
-      }
-    },
-    {
-      "title": "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi",
-      "idea_id": "proc_narrator_third_5",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "hutan",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "alarm_sirene",
-        "climax_location": "hutan_tanjakan",
-        "beat_signature": "51eaaa9116"
-      }
-    },
-    {
-      "title": "Peta yang Menolak Jalan Pulang: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_1",
-      "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "pengorbanan_moral",
-        "climax_location": "umum",
-        "beat_signature": "45d5b81d11"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Peta yang Menolak Jalan Pulang: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_2",
-      "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "arsip",
-        "trigger": "brankas_sandi",
-        "key_figure": "bos",
-        "climax_mechanism": "pengorbanan_moral",
-        "climax_location": "ruang_arsip",
-        "beat_signature": "ea8c7c7675"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Peta yang Menolak Jalan Pulang: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_5_peta_yang_menolak_jalan_pula_part_3",
-      "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "pengorbanan_moral",
-        "climax_location": "umum",
-        "beat_signature": "76e005b1f9"
-      }
-    },
-    {
-      "title": "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
-      "idea_id": "proc_pov_first_1",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "rumah",
-        "trigger": "umum",
-        "key_figure": "tetangga_warga",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "kamar_rumah",
-        "beat_signature": "4557efdc32"
-      }
-    },
-    {
-      "title": "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
-      "idea_id": "proc_narrator_third_6",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "pelanggan",
-        "climax_mechanism": "resolusi",
-        "climax_location": "kantor_plaza",
-        "beat_signature": "157fa60b87"
-      }
-    },
-    {
-      "title": "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_6_aturan_aneh_kapal_pesiar_dek_part_1",
-      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "laut",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "45d5b81d11"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_6_aturan_aneh_kapal_pesiar_dek_part_2",
-      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "laut",
-        "trigger": "brankas_sandi",
-        "key_figure": "bos",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "ruang_arsip",
-        "beat_signature": "ea8c7c7675"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_6_aturan_aneh_kapal_pesiar_dek_part_3",
-      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "laut",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "umum",
-        "beat_signature": "76e005b1f9"
-      }
-    },
-    {
-      "title": "Warung Bakso Pojok yang Cuma Muncul Setelah Hujan Reda",
-      "idea_id": "proc_pov_first_2",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "warteg",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "3ac1e6e7c7"
-      }
-    },
-    {
-      "title": "Kompas Perak dari Dermaga Kabut Episode 70",
-      "idea_id": "proc_narrator_third_dyn_70",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "laut",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "waduk_laut",
-        "beat_signature": "f9f2d1ff44"
-      }
-    },
-    {
-      "title": "Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_7_museum_patung_lilin_yang_ber_part_1",
-      "series_id": "season_7_museum_patung_lilin_yang_ber",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "45d5b81d11"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_7_museum_patung_lilin_yang_ber_part_2",
-      "series_id": "season_7_museum_patung_lilin_yang_ber",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "arsip",
-        "trigger": "brankas_sandi",
-        "key_figure": "bos",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "ruang_arsip",
-        "beat_signature": "ea8c7c7675"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_7_museum_patung_lilin_yang_ber_part_3",
-      "series_id": "season_7_museum_patung_lilin_yang_ber",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "umum",
-        "beat_signature": "76e005b1f9"
-      }
-    },
-    {
-      "title": "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
-      "idea_id": "proc_pov_first_3",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "cermin_bayangan",
-        "key_figure": "rekan",
-        "climax_mechanism": "pengorbanan_moral",
-        "climax_location": "umum",
-        "beat_signature": "36dab969db"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Siaran Bajakan dari Rongga Beton Kosong",
@@ -747,52 +495,8 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "umum",
         "beat_signature": "51eaaa9116"
-      }
-    },
-    {
-      "title": "Sinyal Radio dari Tahun Sembilan Puluh Delapan: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_8_sinyal_radio_dari_tahun_semb_part_1",
-      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "45d5b81d11"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_8_sinyal_radio_dari_tahun_semb_part_2",
-      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "arsip",
-        "trigger": "brankas_sandi",
-        "key_figure": "bos",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "ruang_arsip",
-        "beat_signature": "ea8c7c7675"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_8_sinyal_radio_dari_tahun_semb_part_3",
-      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
-      "is_series": true,
-      "date": "2026-12-16",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "umum",
-        "beat_signature": "76e005b1f9"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Kamar Kosan Pintu Ketiga Belas",
@@ -807,67 +511,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "kamar_rumah",
         "beat_signature": "4557efdc32"
-      }
-    },
-    {
-      "title": "Sinyal Radio dari Stasiun Selatan Episode 80",
-      "idea_id": "proc_narrator_third_dyn_80",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "stasiun",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "alarm_sirene",
-        "climax_location": "stasiun_rel",
-        "beat_signature": "51eaaa9116"
-      }
-    },
-    {
-      "title": "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_9_kurir_paket_nyasar_yang_anta_part_1",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "paket_usia",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "45d5b81d11"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_9_kurir_paket_nyasar_yang_anta_part_2",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "arsip",
-        "trigger": "paket_usia",
-        "key_figure": "bos",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "ruang_arsip",
-        "beat_signature": "ea8c7c7675"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_9_kurir_paket_nyasar_yang_anta_part_3",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "paket_usia",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "umum",
-        "beat_signature": "76e005b1f9"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Jadi Penjaga Lelang Tengah Malam",
@@ -882,67 +527,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "71980e1fba"
-      }
-    },
-    {
-      "title": "Rekaman Kaset dari Stasiun Selatan Episode 85",
-      "idea_id": "proc_narrator_third_dyn_85",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "stasiun",
-        "trigger": "umum",
-        "key_figure": "tetangga_warga",
-        "climax_mechanism": "resolusi",
-        "climax_location": "stasiun_rel",
-        "beat_signature": "6923f299dc"
-      }
-    },
-    {
-      "title": "Kurir Paket Fosil Matahari: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_10_kurir_paket_fosil_matahari_part_1",
-      "series_id": "season_10_kurir_paket_fosil_matahari",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "paket_usia",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "45d5b81d11"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Kurir Paket Fosil Matahari: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_10_kurir_paket_fosil_matahari_part_2",
-      "series_id": "season_10_kurir_paket_fosil_matahari",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "arsip",
-        "trigger": "paket_usia",
-        "key_figure": "bos",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "ruang_arsip",
-        "beat_signature": "ea8c7c7675"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kurir Paket Fosil Matahari: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_10_kurir_paket_fosil_matahari_part_3",
-      "series_id": "season_10_kurir_paket_fosil_matahari",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "paket_usia",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "umum",
-        "beat_signature": "76e005b1f9"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
@@ -957,7 +543,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "panggung_konser",
         "beat_signature": "4557efdc32"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Warung Nasi Goreng yang Menagih Utang Dosa",
@@ -972,52 +559,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "f9f2d1ff44"
-      }
-    },
-    {
-      "title": "Kunci Dimensi di Balik Layar: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_11_kunci_dimensi_di_balik_layar_part_1",
-      "series_id": "season_11_kunci_dimensi_di_balik_layar",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "8bc2c48757"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Kunci Dimensi di Balik Layar: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_11_kunci_dimensi_di_balik_layar_part_2",
-      "series_id": "season_11_kunci_dimensi_di_balik_layar",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "arsip",
-        "trigger": "brankas_sandi",
-        "key_figure": "bos",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "ruang_arsip",
-        "beat_signature": "bb73833491"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kunci Dimensi di Balik Layar: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_11_kunci_dimensi_di_balik_layar_part_3",
-      "series_id": "season_11_kunci_dimensi_di_balik_layar",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "umum",
-        "beat_signature": "bef526e39d"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Ditagih Pajak Senyum di Lobi Kantor",
@@ -1032,7 +575,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "kantor_plaza",
         "beat_signature": "4557efdc32"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Labirin Geometris Lobi Terlarang",
@@ -1047,7 +591,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "da89790f3f"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjaga Bayangan di Stasiun Luar Angkasa: Penjaga Bayangan di Stasiun Luar Angkasa",
@@ -1062,37 +607,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "stasiun_rel",
         "beat_signature": "7721a07a3f"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Penjaga Bayangan di Stasiun Luar Angkasa: Harga Naik & Pembalikan Fakta",
-      "idea_id": "season_12_penjaga_bayangan_di_stasiun__part_2",
-      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "stasiun",
-        "trigger": "brankas_sandi",
-        "key_figure": "bos",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "stasiun_rel",
-        "beat_signature": "ea8c7c7675"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Penjaga Bayangan di Stasiun Luar Angkasa: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_12_penjaga_bayangan_di_stasiun__part_3",
-      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "stasiun",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "stasiun_rel",
-        "beat_signature": "76e005b1f9"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
@@ -1107,7 +623,8 @@
         "climax_mechanism": "pengorbanan_moral",
         "climax_location": "umum",
         "beat_signature": "4557efdc32"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi",
@@ -1122,22 +639,8 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "442b986322"
-      }
-    },
-    {
-      "title": "Kunci Cahaya: Misteri Waktu Kecil: Awal Aturan Mustahil & Harga Pertama",
-      "idea_id": "season_13_kunci_cahaya_misteri_waktu_k_part_1",
-      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "resolusi",
-        "climax_location": "umum",
-        "beat_signature": "8bc2c48757"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[MINI-ARC Part 2/3] Kunci Cahaya: Misteri Waktu Kecil: Kunci Cahaya: Misteri Waktu Kecil - Part 2",
@@ -1152,22 +655,8 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "9d8579954b"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kunci Cahaya: Misteri Waktu Kecil: Konfrontasi Terakhir & Harga Sebenarnya",
-      "idea_id": "season_13_kunci_cahaya_misteri_waktu_k_part_3",
-      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
-      "is_series": true,
-      "date": "2026-12-18",
-      "fingerprint": {
-        "setting": "umum",
-        "trigger": "umum",
-        "key_figure": "mandiri",
-        "climax_mechanism": "penyelamatan",
-        "climax_location": "umum",
-        "beat_signature": "bef526e39d"
-      }
+      },
+      "source": "ai"
     }
   ],
   "visual_fingerprints": [
@@ -1185,7 +674,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Pramugari Penerbangan Larut Malam dan Kursi Kosong Tiga Belas A",
@@ -1201,7 +691,8 @@
         "accessory": "kacamata bingkai tipis",
         "physique": "tinggi ramping, sikap tenang",
         "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 3/6] Lift ke Lantai yang Belum Dibangun: Jebakan Ruang Gelap & Pilihan Berbahaya",
@@ -1217,7 +708,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Skor Kejujuran 0 sampai 100 Muncul di Atas Kepala Manusia",
@@ -1233,7 +725,8 @@
         "accessory": "tas rajut krem di lengan",
         "physique": "kecil lincah, mata tajam berbinar",
         "personality_voice": "female|cerewet, ingatannya tajam soal masa lalu|cewek tua, lincah"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Kurator Lelang Koper Tak Bertuan di Gudang Bandara",
@@ -1249,7 +742,8 @@
         "accessory": "kacamata bingkai tipis",
         "physique": "tinggi ramping, sikap tenang",
         "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 4/6] Lift ke Lantai yang Belum Dibangun: Pengkhianatan di Balik Wajah Terdekat",
@@ -1265,7 +759,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Jadi Notaris untuk Permintaan Maaf Kota",
@@ -1281,7 +776,8 @@
         "accessory": "gelang tali di pergelangan",
         "physique": "kulit sawo matang, atletis santai",
         "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjaga Pintu Air Bendungan Saat Hujan Badai Mengirim Peti Besi",
@@ -1297,7 +793,8 @@
         "accessory": "tongkat kayu berukir",
         "physique": "kurus teguh, tatapan dalam",
         "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 5/6] Lift ke Lantai yang Belum Dibangun: Kode Terkutuk & Retakan Kunci Utama",
@@ -1313,7 +810,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Resep yang Mengunyah Rahasia Keluarga",
@@ -1329,7 +827,8 @@
         "accessory": "anting hoop kecil emas",
         "physique": "lincah ceria, senyum ekspresif",
         "personality_voice": "female|ceria, impulsif|cewek muda, ceria cepat"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Pengrajin Topeng Kayu yang Mendengar Ketukan dari Batang Pohon Tua",
@@ -1345,7 +844,8 @@
         "accessory": "tongkat kayu berukir",
         "physique": "kurus teguh, tatapan dalam",
         "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 6/6] Lift ke Lantai yang Belum Dibangun: Klimaks Terakhir & Pembebasan Tuntas",
@@ -1361,7 +861,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Setelah Kesetrum, Gue Bisa Denger Pikiran Kucing & Anjing",
@@ -1377,7 +878,8 @@
         "accessory": "crossbody_bag",
         "physique": "umum",
         "personality_voice": "female"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjahit Gaun Pengantin Tua dan Benang Emas Berbisik",
@@ -1393,7 +895,8 @@
         "accessory": "kacamata berantai di leher",
         "physique": "tegas berwibawa, gerak mantap",
         "personality_voice": "female|tegas, hafal semua gosip kampung|cewek paruh baya, berwibawa"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 1/6] Peta yang Menolak Jalan Pulang: Awal Kejanggalan & Rahasia Dunia Baru",
@@ -1409,7 +912,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Dinding Kos Gue Menelan Bunyi, Lalu Memuntahkan Rahasia",
@@ -1425,7 +929,8 @@
         "accessory": "gelang tali di pergelangan",
         "physique": "kulit sawo matang, atletis santai",
         "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjaga Kebun Binatang Malam Saat Seluruh Hewan Terdiam Menatap Langit",
@@ -1441,7 +946,8 @@
         "accessory": "jam tangan digital besar",
         "physique": "tegak kaku, wajah serius",
         "personality_voice": "male|disiplin, kaku, gampang gugup kalau rencana berantakan|cowok remaja, agak tegang"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 2/6] Peta yang Menolak Jalan Pulang: Jejak Terhapus di Balik Lokasi Terlarang",
@@ -1457,7 +963,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Ngelelang Benda yang Pemiliknya Belum Lahir",
@@ -1473,7 +980,8 @@
         "accessory": "jam tangan digital besar",
         "physique": "tegak kaku, wajah serius",
         "personality_voice": "male|disiplin, kaku, gampang gugup kalau rencana berantakan|cowok remaja, agak tegang"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Petugas Kebersihan Stadion yang Menemukan Ruang Ganti Terkunci",
@@ -1489,7 +997,8 @@
         "accessory": "id card kantor di leher",
         "physique": "tegap profesional, sorot tajam",
         "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[SERIES Part 3/6] Peta yang Menolak Jalan Pulang: Tiga Ketukan dari Gang yang Hilang",
@@ -1505,7 +1014,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Tukang Kunci Jam Dua Pagi yang Diminta Membuka Kotak Tanpa Lubang",
@@ -1521,247 +1031,8 @@
         "accessory": "crossbody_bag",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "Montir Bengkel Pinggir Hutan yang Memperbaiki Sedan Tanpa Pengemudi",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "character_sheet": "Dimas, 28-year-old Indonesian man, neat short dark hair with light trimmed stubble, weathered brown leather jacket and dark jeans, silver motorbike key clutched in hand, broad-shouldered calm build",
-      "visual_fingerprint": {
-        "name": "ilham",
-        "age_group": "pekerja_muda",
-        "hair": "rambut pendek rapi, janggut tipis",
-        "outfit": "jaket kulit cokelat, jeans gelap",
-        "accessory": "kunci motor selalu di tangan",
-        "physique": "bahu bidang tegap, tatapan tenang",
-        "personality_voice": "male|cuek, setia kawan|cowok dewasa, berat santai"
-      }
-    },
-    {
-      "title": "Peta yang Menolak Jalan Pulang: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
-      "visual_fingerprint": {
-        "name": "jalu",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Peta yang Menolak Jalan Pulang: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
-      "visual_fingerprint": {
-        "name": "jalu",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Peta yang Menolak Jalan Pulang: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_5_peta_yang_menolak_jalan_pula",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Jalu, 19, lean with wind-tossed black hair and a small scar on his chin",
-      "visual_fingerprint": {
-        "name": "jalu",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "Kulkas Kosan Gue Mengeluarkan Bahan Masakan Tahun Sembilan Lima",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
-      "visual_fingerprint": {
-        "name": "dika",
-        "age_group": "mahasiswa",
-        "hair": "hijab biru muda pastel rapi",
-        "outfit": "tunik biru tua, celana kulot krem",
-        "accessory": "kacamata bingkai tipis",
-        "physique": "tinggi ramping, sikap tenang",
-        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
-    },
-    {
-      "title": "Pustakawan Arsip Malam dan Buku Tamu yang Menulis Sendiri",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "character_sheet": "Sinta, 18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
-      "visual_fingerprint": {
-        "name": "dewi",
-        "age_group": "remaja",
-        "hair": "rambut bob sebahu hitam, jepit kuning",
-        "outfit": "sweater krem, celana cokelat",
-        "accessory": "tas selempang kecil",
-        "physique": "ramping ekspresif, tinggi sedang",
-        "personality_voice": "female|penasaran, gampang panik tapi cepat mikir|cewek muda, ekspresif"
-      }
-    },
-    {
-      "title": "Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Salsa (24yo ship crew member in crisp white marine jacket)",
-      "visual_fingerprint": {
-        "name": "salsa (24yo ship crew member in crisp white marine jacket)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Salsa (24yo ship crew member in crisp white marine jacket)",
-      "visual_fingerprint": {
-        "name": "salsa (24yo ship crew member in crisp white marine jacket)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Aturan Aneh Kapal Pesiar Dek Nomor Tujuh: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_6_aturan_aneh_kapal_pesiar_dek",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Salsa (24yo ship crew member in crisp white marine jacket)",
-      "visual_fingerprint": {
-        "name": "salsa (24yo ship crew member in crisp white marine jacket)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "Warung Bakso Pojok yang Cuma Muncul Setelah Hujan Reda",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "character_sheet": "Sinta, 18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
-      "visual_fingerprint": {
-        "name": "farhan",
-        "age_group": "remaja",
-        "hair": "rambut bob sebahu hitam, jepit kuning",
-        "outfit": "sweater krem, celana cokelat",
-        "accessory": "tas selempang kecil",
-        "physique": "ramping ekspresif, tinggi sedang",
-        "personality_voice": "female|penasaran, gampang panik tapi cepat mikir|cewek muda, ekspresif"
-      }
-    },
-    {
-      "title": "Kompas Perak dari Dermaga Kabut Episode 70",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
-      "visual_fingerprint": {
-        "name": "pak gita",
-        "age_group": "mahasiswa",
-        "hair": "hijab biru muda pastel rapi",
-        "outfit": "tunik biru tua, celana kulot krem",
-        "accessory": "kacamata bingkai tipis",
-        "physique": "tinggi ramping, sikap tenang",
-        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
-    },
-    {
-      "title": "Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_7_museum_patung_lilin_yang_ber",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Dito (22yo night security guard in dark blue uniform holding heavy flashlight)",
-      "visual_fingerprint": {
-        "name": "dito (22yo night security guard in dark blue uniform holding heavy flashlight)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "flashlight",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_7_museum_patung_lilin_yang_ber",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Dito (22yo night security guard in dark blue uniform holding heavy flashlight)",
-      "visual_fingerprint": {
-        "name": "dito (22yo night security guard in dark blue uniform holding heavy flashlight)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "flashlight",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Museum Patung Lilin yang Bergerak Tiap Tengah Malam: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_7_museum_patung_lilin_yang_ber",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Dito (22yo night security guard in dark blue uniform holding heavy flashlight)",
-      "visual_fingerprint": {
-        "name": "dito (22yo night security guard in dark blue uniform holding heavy flashlight)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "flashlight",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "Semua Orang Lupa Nama Gue Setiap Matahari Terbit",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-16",
-      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
-      "visual_fingerprint": {
-        "name": "bella",
-        "age_group": "mahasiswa",
-        "hair": "hijab biru muda pastel rapi",
-        "outfit": "tunik biru tua, celana kulot krem",
-        "accessory": "kacamata bingkai tipis",
-        "physique": "tinggi ramping, sikap tenang",
-        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Siaran Bajakan dari Rongga Beton Kosong",
@@ -1777,55 +1048,8 @@
         "accessory": "id card kantor di leher",
         "physique": "tegap profesional, sorot tajam",
         "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
-      }
-    },
-    {
-      "title": "Sinyal Radio dari Tahun Sembilan Puluh Delapan: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Kira (21yo radio broadcaster wearing headphones and mustard jacket)",
-      "visual_fingerprint": {
-        "name": "kira (21yo radio broadcaster wearing headphones and mustard jacket)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Kira (21yo radio broadcaster wearing headphones and mustard jacket)",
-      "visual_fingerprint": {
-        "name": "kira (21yo radio broadcaster wearing headphones and mustard jacket)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Sinyal Radio dari Tahun Sembilan Puluh Delapan: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_8_sinyal_radio_dari_tahun_semb",
-      "is_series": true,
-      "date": "2026-12-16",
-      "character_sheet": "Kira (21yo radio broadcaster wearing headphones and mustard jacket)",
-      "visual_fingerprint": {
-        "name": "kira (21yo radio broadcaster wearing headphones and mustard jacket)",
-        "age_group": "pekerja_muda",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Kamar Kosan Pintu Ketiga Belas",
@@ -1841,71 +1065,8 @@
         "accessory": "gelang tali di pergelangan",
         "physique": "kulit sawo matang, atletis santai",
         "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
-      }
-    },
-    {
-      "title": "Sinyal Radio dari Stasiun Selatan Episode 80",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-18",
-      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
-      "visual_fingerprint": {
-        "name": "pak arga",
-        "age_group": "mahasiswa",
-        "hair": "hijab biru muda pastel rapi",
-        "outfit": "tunik biru tua, celana kulot krem",
-        "accessory": "kacamata bingkai tipis",
-        "physique": "tinggi ramping, sikap tenang",
-        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
-    },
-    {
-      "title": "Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Hero (24, messy dark hair, neon orange courier vest with reflective straps)",
-      "visual_fingerprint": {
-        "name": "hero (24",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Hero (24, messy dark hair, neon orange courier vest with reflective straps)",
-      "visual_fingerprint": {
-        "name": "hero (24",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kurir Paket Nyasar yang Antar Kotak ke Masa Depan: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_9_kurir_paket_nyasar_yang_anta",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Hero (24, messy dark hair, neon orange courier vest with reflective straps)",
-      "visual_fingerprint": {
-        "name": "hero (24",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Jadi Penjaga Lelang Tengah Malam",
@@ -1921,71 +1082,8 @@
         "accessory": "kacamata bingkai tipis",
         "physique": "tinggi ramping, sikap tenang",
         "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
-    },
-    {
-      "title": "Rekaman Kaset dari Stasiun Selatan Episode 85",
-      "series_id": "",
-      "is_series": false,
-      "date": "2026-12-18",
-      "character_sheet": "Rania, 26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
-      "visual_fingerprint": {
-        "name": "fajar",
-        "age_group": "remaja",
-        "hair": "rambut cepak rapi hitam",
-        "outfit": "hoodie hijau army",
-        "accessory": "jam tangan digital besar",
-        "physique": "tegak kaku, wajah serius",
-        "personality_voice": "male|disiplin, kaku, gampang gugup kalau rencana berantakan|cowok remaja, agak tegang"
-      }
-    },
-    {
-      "title": "Kurir Paket Fosil Matahari: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_10_kurir_paket_fosil_matahari",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker)",
-      "visual_fingerprint": {
-        "name": "zaki (24",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Kurir Paket Fosil Matahari: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_10_kurir_paket_fosil_matahari",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker)",
-      "visual_fingerprint": {
-        "name": "zaki (24",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kurir Paket Fosil Matahari: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_10_kurir_paket_fosil_matahari",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Zaki (24, messy dark hair, glowing yellow delivery goggles, neon-patched orange windbreaker)",
-      "visual_fingerprint": {
-        "name": "zaki (24",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Jual Suara Hantu dari Piringan Hitam Kosong",
@@ -2001,7 +1099,8 @@
         "accessory": "gelang tali di pergelangan",
         "physique": "kulit sawo matang, atletis santai",
         "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Warung Nasi Goreng yang Menagih Utang Dosa",
@@ -2017,55 +1116,8 @@
         "accessory": "kacamata berantai di leher",
         "physique": "tegas berwibawa, gerak mantap",
         "personality_voice": "female|tegas, hafal semua gosip kampung|cewek paruh baya, berwibawa"
-      }
-    },
-    {
-      "title": "Kunci Dimensi di Balik Layar: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_11_kunci_dimensi_di_balik_layar",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal",
-      "visual_fingerprint": {
-        "name": "rian (28",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "leather_jacket",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "male"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Kunci Dimensi di Balik Layar: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_11_kunci_dimensi_di_balik_layar",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal",
-      "visual_fingerprint": {
-        "name": "rian (28",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "leather_jacket",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "male"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kunci Dimensi di Balik Layar: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_11_kunci_dimensi_di_balik_layar",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Rian (28, lean, short black hair, wears a worn leather jacket with LED patches) - Protagonist, a backstage lighting tech who discovers the portal",
-      "visual_fingerprint": {
-        "name": "rian (28",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "leather_jacket",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "male"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue Ditagih Pajak Senyum di Lobi Kantor",
@@ -2081,7 +1133,8 @@
         "accessory": "kacamata bingkai tipis",
         "physique": "tinggi ramping, sikap tenang",
         "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Labirin Geometris Lobi Terlarang",
@@ -2097,7 +1150,8 @@
         "accessory": "tongkat kayu berukir",
         "physique": "kurus teguh, tatapan dalam",
         "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Penjaga Bayangan di Stasiun Luar Angkasa: Penjaga Bayangan di Stasiun Luar Angkasa",
@@ -2113,39 +1167,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 2/3] Penjaga Bayangan di Stasiun Luar Angkasa: Harga Naik & Pembalikan Fakta",
-      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Protagonist (Rizal, 28, lean build, short black hair, neon-patched jumpsuit)",
-      "visual_fingerprint": {
-        "name": "protagonist (rizal",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Penjaga Bayangan di Stasiun Luar Angkasa: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_12_penjaga_bayangan_di_stasiun_",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Protagonist (Rizal, 28, lean build, short black hair, neon-patched jumpsuit)",
-      "visual_fingerprint": {
-        "name": "protagonist (rizal",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "umum",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Gue di Batas Janji: Pilih Rahasia atau Utang Budi?",
@@ -2161,7 +1184,8 @@
         "accessory": "gelang tali di pergelangan",
         "physique": "kulit sawo matang, atletis santai",
         "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "Lelang Tengah Malam: Patung yang Mengungkap Rahasia Tersembunyi",
@@ -2177,23 +1201,8 @@
         "accessory": "id card kantor di leher",
         "physique": "tegap profesional, sorot tajam",
         "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
-      }
-    },
-    {
-      "title": "Kunci Cahaya: Misteri Waktu Kecil: Awal Aturan Mustahil & Harga Pertama",
-      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Lira (17, long silver hair, cyberpunk hoodie)",
-      "visual_fingerprint": {
-        "name": "lira (17",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "army_hoodie",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     },
     {
       "title": "[MINI-ARC Part 2/3] Kunci Cahaya: Misteri Waktu Kecil: Kunci Cahaya: Misteri Waktu Kecil - Part 2",
@@ -2209,23 +1218,8 @@
         "accessory": "umum",
         "physique": "umum",
         "personality_voice": "neutral"
-      }
-    },
-    {
-      "title": "[MINI-ARC Part 3/3] Kunci Cahaya: Misteri Waktu Kecil: Konfrontasi Terakhir & Harga Sebenarnya",
-      "series_id": "season_13_kunci_cahaya_misteri_waktu_k",
-      "is_series": true,
-      "date": "2026-12-18",
-      "character_sheet": "Lira (17, long silver hair, cyberpunk hoodie)",
-      "visual_fingerprint": {
-        "name": "lira (17",
-        "age_group": "remaja",
-        "hair": "umum",
-        "outfit": "army_hoodie",
-        "accessory": "umum",
-        "physique": "umum",
-        "personality_voice": "neutral"
-      }
+      },
+      "source": "ai"
     }
   ],
   "last_sent_wib": "2026-12-18",

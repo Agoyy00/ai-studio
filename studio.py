@@ -2,16 +2,18 @@ import argparse
 import os
 import shutil
 import sys
+import time
 from datetime import datetime, date, timezone, timedelta
 
 from config import (
     DEFAULT_BATCH_COUNT,
+    INTER_SCRIPT_DELAY_SEC,
     SCHEDULE_ANCHOR_WIB,
     SCHEDULE_INTERVAL_DAYS,
     SERIES_FORMAT_CHOICES,
 )
 from agents.llm_client import LLMClient
-from agents.history_manager import HistoryManager
+from agents.history_manager import HistoryManager, filter_active_fingerprints
 from agents.ideator import IdeatorAgent
 from agents.scriptwriter import ScriptwriterAgent, build_mini_arc_compilation
 from agents.script_qa import ScriptQAAgent
@@ -40,7 +42,10 @@ def main():
     parser.add_argument("--no-series", action="store_true", help="Nonaktifkan slot series (semua standalone)")
     parser.add_argument("--scheduled", action="store_true", help="Tandai run dari jadwal cron otomatis")
     parser.add_argument("--no-ai", action="store_true", help="Lewati panggilan LLM (uji cepat pakai vault terkurasi)")
+    parser.add_argument("--force-rerun", action="store_true", help="Lewati cek duplikat hari ini (FORCE_RERUN)")
     args = parser.parse_args()
+
+    force_rerun = args.force_rerun or os.getenv("FORCE_RERUN", "").strip().lower() in ("1", "true", "yes", "on")
 
     now_wib = datetime.now(WIB_TZ)
     wib_label = now_wib.strftime("%d %b %Y, %H:%M WIB")
@@ -52,18 +57,22 @@ def main():
     history_mgr = HistoryManager()
     history_data = history_mgr.load()
 
-    if args.scheduled:
+    if args.scheduled or not force_rerun:
         is_due, days_diff, today_wib = is_scheduled_delivery_day(now_wib)
-        if not is_due:
+        if args.scheduled and not is_due:
             print(
                 f"⏭️ Hari ini ({today_wib}) belum jadwal kirim (h+{days_diff} dari anchor {SCHEDULE_ANCHOR_WIB}, interval {SCHEDULE_INTERVAL_DAYS} hari).",
                 flush=True,
             )
             return
         if history_data.get("last_sent_wib") == today_wib.isoformat():
-            print(f"⏭️ Jadwal hari ini ({today_wib}) sudah terkirim sebelumnya. Skip duplikat.", flush=True)
-            return
-        print(f"⏰ Jadwal pengiriman 2-harian aktif hari ini ({today_wib}, h+{days_diff})!", flush=True)
+            if force_rerun:
+                print(f"🔓 FORCE_RERUN aktif: lewati cek duplikat hari ini ({today_wib}).", flush=True)
+            else:
+                print(f"⏭️ Jadwal hari ini ({today_wib}) sudah terkirim sebelumnya. Skip duplikat.", flush=True)
+                return
+        if args.scheduled:
+            print(f"⏰ Jadwal pengiriman 2-harian aktif hari ini ({today_wib}, h+{days_diff})!", flush=True)
 
     llm_client = LLMClient()
     allow_ai = not args.no_ai
@@ -78,7 +87,7 @@ def main():
     standalone_count = total_count - 1 if include_series else total_count
     is_mini_arc = include_series and (args.series_format == "mini_arc_3")
     total_delivery = standalone_count + (3 if is_mini_arc else (1 if include_series else 0))
-    recent_fps = history_data.get("fingerprints", [])
+    recent_fps = filter_active_fingerprints(history_data.get("fingerprints", []))
     recent_vis_fps = history_data.get("visual_fingerprints", [])
 
     standalone_ideas = ideator.pick_standalone_ideas(
@@ -177,6 +186,9 @@ def main():
                     "character_sheet": voiced_script["character_sheet"],
                     "visual_fingerprint": voiced_script.get("visual_fingerprint"),
                 }]
+        if allow_ai and INTER_SCRIPT_DELAY_SEC > 0 and (idx < standalone_count or include_series):
+            print(f"   ⏳ Jeda pacing API {INTER_SCRIPT_DELAY_SEC}s antar naskah (anti 429)...", flush=True)
+            time.sleep(INTER_SCRIPT_DELAY_SEC)
 
     # 2. Produksi Slot Spesial: 1 Naskah SERIES (per_part / full_arc) ATAU 1 Paket Mini-Arc 3 Part + Kompilasi Long-Form
     if include_series and series_state and is_mini_arc:

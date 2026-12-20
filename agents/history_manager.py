@@ -1085,6 +1085,79 @@ _DYNAMIC_SERIES_ARCS = (
 )
 
 
+_FALLBACK_EPISODE_SUFFIXES = (
+    "awal aturan mustahil & harga pertama",
+    "harga naik & pembalikan fakta",
+    "konfrontasi terakhir & harga sebenarnya",
+)
+
+
+def _is_fallback_record(entry: dict) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    if entry.get("ignored") or str(entry.get("source") or "").strip().lower() == "fallback":
+        return True
+    idea_id = str(entry.get("idea_id") or "").strip().lower()
+    if idea_id.startswith("proc_"):
+        return True
+    title_low = str(entry.get("title") or "").strip().lower()
+    return any(title_low.endswith(sfx) for sfx in _FALLBACK_EPISODE_SUFFIXES)
+
+
+def filter_active_fingerprints(fingerprints: list) -> list:
+    """Saring entri fallback / ignored agar tidak ikut memblokir ide segar."""
+    return [fp for fp in (fingerprints or []) if isinstance(fp, dict) and not _is_fallback_record(fp)]
+
+
+def clean_fallback_history(data: dict, target_dates: tuple = ("2026-12-16", "2026-12-17", "2026-12-18")) -> tuple:
+    """Bersihkan entri template fallback (khususnya batch 16-18 Des) dari sent_topics data."""
+    if not isinstance(data, dict):
+        return data, 0
+    date_set = set(target_dates or ())
+    removed_titles = set()
+    removed_ids = set()
+    kept_fps = []
+    removed_count = 0
+
+    for fp in data.get("fingerprints") or []:
+        if not isinstance(fp, dict):
+            continue
+        is_target_fb = _is_fallback_record(fp) and ((not date_set) or str(fp.get("date") or "") in date_set)
+        if is_target_fb:
+            removed_count += 1
+            if fp.get("title"):
+                removed_titles.add(str(fp["title"]))
+            if fp.get("idea_id"):
+                removed_ids.add(str(fp["idea_id"]))
+        else:
+            if not fp.get("source"):
+                fp = {**fp, "source": "ai"}
+            kept_fps.append(fp)
+
+    kept_vis = []
+    for vf in data.get("visual_fingerprints") or []:
+        if not isinstance(vf, dict):
+            continue
+        is_target_vf = (
+            ((not date_set) or str(vf.get("date") or "") in date_set)
+            and (_is_fallback_record(vf) or str(vf.get("title") or "") in removed_titles)
+        )
+        if not is_target_vf:
+            if not vf.get("source"):
+                vf = {**vf, "source": "ai"}
+            kept_vis.append(vf)
+
+    kept_titles = [t for t in (data.get("sent_titles") or []) if t not in removed_titles]
+    kept_ids = [sid for sid in (data.get("sent_ids") or []) if sid not in removed_ids and not str(sid).startswith("proc_")]
+
+    out = dict(data)
+    out["fingerprints"] = kept_fps
+    out["visual_fingerprints"] = kept_vis
+    out["sent_titles"] = kept_titles
+    out["sent_ids"] = kept_ids
+    return out, removed_count
+
+
 class HistoryManager:
     """Mengelola histori sidik jari kerangka cerita, registri nama tokoh global & rotasi Serial tanpa batas."""
 
@@ -1115,7 +1188,7 @@ class HistoryManager:
                         "last_promise_index": int(data.get("last_promise_index", -1) or -1),
                         "standalone_counter": int(data.get("standalone_counter", 0) or 0),
                     }
-            except Exception:
+            except (OSError, json.JSONDecodeError, ValueError, TypeError):
                 pass
         return {
             "sent_ids": [],
@@ -1128,6 +1201,10 @@ class HistoryManager:
             "last_promise_index": -1,
             "standalone_counter": 0,
         }
+
+    def get_active_fingerprints(self, data: dict) -> list:
+        """Kembalikan hanya sidik jari non-fallback & tidak diabaikan untuk sanitizer."""
+        return filter_active_fingerprints((data or {}).get("fingerprints", []))
 
     def save(self, data: dict):
         os.makedirs(os.path.dirname(self.history_path), exist_ok=True)
@@ -1167,7 +1244,7 @@ class HistoryManager:
                 ]
                 if cands:
                     cameo = cands[(s_num // 3 - 1) % len(cands)]
-            except Exception:
+            except (OSError, json.JSONDecodeError, ValueError, TypeError, KeyError):
                 cameo = "tidak"
 
         return {
@@ -1189,7 +1266,7 @@ class HistoryManager:
                         reg["characters"] = raw["characters"]
                     if isinstance(raw.get("series_casts"), dict):
                         reg["series_casts"] = raw["series_casts"]
-            except Exception:
+            except (OSError, json.JSONDecodeError, ValueError, TypeError):
                 pass
         # Seed tokoh katalog serial utama agar konflik lintas serial (mis. 'Bimo') selalu terdeteksi
         changed = False
@@ -1198,7 +1275,7 @@ class HistoryManager:
             if os.path.exists(self.series_path):
                 with open(self.series_path, "r", encoding="utf-8") as sf:
                     active_sid = str((json.load(sf) or {}).get("series_id", ""))
-        except Exception:
+        except (OSError, json.JSONDecodeError, ValueError, TypeError):
             pass
         for cat in SERIES_CATALOG:
             sid = cat["series_id"]
@@ -1269,7 +1346,7 @@ class HistoryManager:
             prev_d = date.fromisoformat(str(meta.get("last_used", "")))
             if (ref_d - prev_d).days < 60:
                 return True, f"nama '{tokens[0]}' baru dipakai dalam 60 hari terakhir ({meta.get('last_used')})"
-        except Exception:
+        except (ValueError, TypeError):
             pass
         return False, ""
 
@@ -1324,33 +1401,44 @@ class HistoryManager:
             is_ser = bool(sc.get("is_series"))
             sid = sc.get("idea_id")
             title = sc.get("title")
-            if sid and sid not in sent_ids:
-                sent_ids.append(sid)
-            if (not is_ser) and title and title not in sent_titles:
-                sent_titles.append(title)
-            vo_txt = " ".join(str(s.get("voiceover", "")) for s in (sc.get("scenes") or []))
-            if vo_txt.strip():
-                fp = extract_story_fingerprint(vo_txt, pacing_map=sc.get("pacing_map"))
-                fingerprints.append({
-                    "title": title or "",
-                    "idea_id": sid or "",
-                    "series_id": sc.get("series_id", "") if is_ser else "",
-                    "is_series": is_ser,
-                    "date": wib_date_str,
-                    "fingerprint": fp,
-                })
-            cs = str(sc.get("character_sheet") or "").strip()
-            if cs:
-                vfp = extract_visual_fingerprint(cs, sc.get("character_profile"))
-                visual_fps.append({
-                    "title": title or "",
-                    "series_id": sc.get("series_id", "") if is_ser else "",
-                    "is_series": is_ser,
-                    "date": wib_date_str,
-                    "character_sheet": cs,
-                    "visual_fingerprint": vfp,
-                })
-            self.register_script_characters(sc, date_str=wib_date_str)
+            src_norm = str(sc.get("source") or "ai").strip().lower()
+            is_fb = src_norm == "fallback"
+
+            if not is_fb:
+                if sid and sid not in sent_ids:
+                    sent_ids.append(sid)
+                if (not is_ser) and title and title not in sent_titles:
+                    sent_titles.append(title)
+                vo_txt = " ".join(str(s.get("voiceover", "")) for s in (sc.get("scenes") or []))
+                if vo_txt.strip():
+                    fp = extract_story_fingerprint(vo_txt, pacing_map=sc.get("pacing_map"))
+                    fingerprints.append({
+                        "title": title or "",
+                        "idea_id": sid or "",
+                        "series_id": sc.get("series_id", "") if is_ser else "",
+                        "is_series": is_ser,
+                        "source": src_norm,
+                        "date": wib_date_str,
+                        "fingerprint": fp,
+                    })
+                cs = str(sc.get("character_sheet") or "").strip()
+                if cs:
+                    vfp = extract_visual_fingerprint(cs, sc.get("character_profile"))
+                    visual_fps.append({
+                        "title": title or "",
+                        "series_id": sc.get("series_id", "") if is_ser else "",
+                        "is_series": is_ser,
+                        "source": src_norm,
+                        "date": wib_date_str,
+                        "character_sheet": cs,
+                        "visual_fingerprint": vfp,
+                    })
+                self.register_script_characters(sc, date_str=wib_date_str)
+            else:
+                print(
+                    f"   🧹 [History]: Lewati pencatatan sidik jari/blacklist untuk '{title or sid}' (source=fallback).",
+                    flush=True,
+                )
         data["sent_ids"] = sent_ids[-MAX_HISTORY_RECORDS:]
         data["sent_titles"] = sent_titles[-MAX_HISTORY_RECORDS:]
         data["fingerprints"] = fingerprints[-MAX_HISTORY_RECORDS:]
@@ -1425,7 +1513,7 @@ class HistoryManager:
                     voice = "male_energetic"
                 try:
                     planned_p = max(5, min(7, int(res.get("total_planned_parts", 6))))
-                except Exception:
+                except (ValueError, TypeError):
                     planned_p = 6
                 print(f"✨ [HistoryManager]: Season baru otomatis dirancang AI: '{res['title']}' ({planned_p} Part)!", flush=True)
                 return {
@@ -1516,7 +1604,7 @@ class HistoryManager:
                             data["total_planned_parts"] = int(cat["total_planned_parts"])
                             break
                     return data
-            except Exception:
+            except (OSError, json.JSONDecodeError, ValueError, TypeError):
                 pass
         state = self._build_series_state(0)
         self.save_series_state(state)

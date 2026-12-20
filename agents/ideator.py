@@ -1,5 +1,6 @@
 import random
 import re
+import time
 import xml.etree.ElementTree as ET
 import requests
 from config import (
@@ -11,6 +12,7 @@ from config import (
 from agents.history_manager import (
     describe_recent_concept_blocks,
     extract_story_fingerprint,
+    filter_active_fingerprints,
     fingerprint_similarity,
     is_concept_duplicate,
     is_title_duplicate,
@@ -20,6 +22,8 @@ from agents.llm_client import LLMClient, find_text_glitches
 _LIVE_TREND_RSS_FEEDS = (
     ("Google Trends ID", "https://trends.google.com/trending/rss?geo=ID"),
     ("Berita Viral & Unik ID", "https://news.google.com/rss/search?q=viral+unik+misteri+fenomena+teknologi+Indonesia&hl=id&gl=ID&ceid=ID:id"),
+    ("Google News Sains & Tekno ID", "https://news.google.com/rss/search?q=penemuan+unik+teknologi+fenomena+alam+Indonesia&hl=id&gl=ID&ceid=ID:id"),
+    ("Antara News Top ID", "https://www.antaranews.com/rss/terkini.xml"),
 )
 
 _FRESH_HIGH_CONCEPT_ANGLES = (
@@ -366,7 +370,7 @@ class IdeatorAgent:
         self._cached_trends = None
 
     def fetch_live_trend_signals(self, max_items: int = 8) -> list:
-        """Ambil sinyal topik & fenomena viral terbaru Indonesia dari RSS publik (timeout cepat, aman offline)."""
+        """Ambil sinyal topik terbaru Indonesia dari RSS publik (timeout 12s, retry 2x + feed cadangan)."""
         if isinstance(self._cached_trends, list):
             return self._cached_trends
 
@@ -374,10 +378,20 @@ class IdeatorAgent:
         seen_low = set()
         headers = {"User-Agent": "AIStudioTrendBot/1.0 (+https://github.com)"}
         for source_name, url in _LIVE_TREND_RSS_FEEDS:
+            res = None
+            for attempt in range(2):
+                try:
+                    resp = requests.get(url, timeout=12.0, headers=headers)
+                    if resp.status_code == 200 and resp.text.strip():
+                        res = resp
+                        break
+                except requests.RequestException:
+                    if attempt == 0:
+                        time.sleep(1.5)
+                        continue
+            if res is None:
+                continue
             try:
-                res = requests.get(url, timeout=4.5, headers=headers)
-                if res.status_code != 200 or not res.text.strip():
-                    continue
                 root = ET.fromstring(res.text)
                 for item in root.findall(".//item")[:8]:
                     t_el = item.find("title")
@@ -391,7 +405,7 @@ class IdeatorAgent:
                     collected.append(f"[{source_name}] {clean_t}")
                     if len(collected) >= max_items:
                         break
-            except Exception:
+            except (ET.ParseError, ValueError):
                 continue
             if len(collected) >= max_items:
                 break
@@ -639,6 +653,7 @@ class IdeatorAgent:
     ) -> list:
         sent_set = set(sent_ids or [])
         seen_titles = list(sent_titles or [])
+        recent_fingerprints = filter_active_fingerprints(recent_fingerprints)
 
         if custom_topic and custom_topic.strip():
             clean = custom_topic.strip()

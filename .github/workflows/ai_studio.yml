@@ -8,6 +8,11 @@ on:
         description: 'Jumlah naskah + voice yang dibuat (default: 3 = 2 Standalone [POV + Narator] + 1 Series)'
         required: false
         default: '3'
+      force_rerun:
+        description: 'Batas-jadwal skip duplikat & jalankan penuh pada hari yang sama (dipercayai hanya untuk manual)'
+        type: boolean
+        required: false
+        default: false
       series_format:
         description: 'Format Naskah Series (mini_arc_3 = default arc tuntas 3 part + paket kompilasi long-form, per_part = bersambung tiap 2 hari, full_arc = cerita series panjang utuh sekaligus)'
         type: choice
@@ -69,8 +74,8 @@ jobs:
       - name: 🚀 Produksi 3 Naskah (QA Checked) & Voiceover -> Telegram
         env:
           PYTHONUNBUFFERED: "1"
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || '9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0' }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || '6690751848' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -79,25 +84,27 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ]; then
             SCHEDULE_FLAG="--scheduled"
           fi
+          FORCE_RERUN_ENV=""
+          if [ "${{ github.event.inputs.force_rerun }}" = "true" ]; then
+            FORCE_RERUN_ENV="--force-rerun"
+          fi
           python -u studio.py \
             --count "${{ github.event.inputs.count || '3' }}" \
             --series-format "${{ github.event.inputs.series_format || 'mini_arc_3' }}" \
             --topic "${{ github.event.inputs.topic }}" \
             --voice "${{ github.event.inputs.voice || 'auto' }}" \
-            $SCHEDULE_FLAG
+            $SCHEDULE_FLAG $FORCE_RERUN_ENV
 
-      - name: 💾 Simpan Histori & Output Harian ke GitHub
+      - name: 💾 Simpan Histori ke GitHub
+        id: run_date
         if: success()
         run: |
           RUN_DATE=$(TZ='Asia/Jakarta' date +%F)
+          echo "date=$RUN_DATE" >> "$GITHUB_OUTPUT"
           git config user.name "AI Studio Bot"
           git config user.email "ai-studio-bot@users.noreply.github.com"
-          if [ -d "output/$RUN_DATE" ]; then
-            git add history/ "output/$RUN_DATE/"
-          else
-            git add history/
-          fi
-          git diff --staged --quiet || (git commit -m "chore(studio): save history & output $RUN_DATE" && git pull --rebase && git push)
+          git add history/
+          git diff --staged --quiet || (git commit -m "chore(history): update sent scripts & series state ($RUN_DATE)" && git pull --rebase && git push)
 
       - name: 📤 Simpan Backup File Audio MP3 & Naskah MD (Artifact)
         if: always()
@@ -105,7 +112,7 @@ jobs:
         with:
           name: voiceovers-and-scripts-${{ github.run_id }}
           path: |
-            output/audio/*.mp3
-            output/scripts/*.md
+            output/${{ steps.run_date.outputs.date }}/*.mp3
+            output/${{ steps.run_date.outputs.date }}/*.md
           if-no-files-found: ignore
           retention-days: 14

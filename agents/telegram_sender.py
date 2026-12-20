@@ -19,13 +19,15 @@ class TelegramSenderAgent:
 
     def __init__(self, bot_token: str = None, chat_id: str = None):
         self.role = "Telegram Dispatcher"
-        self.bot_token = bot_token or os.getenv("TELEGRAM_BOT_TOKEN", "9296215540:AAFfdlw40Mxai-uAkzA944_Dqp4zoYTvkC0")
-        self.chat_id = str(chat_id or os.getenv("TELEGRAM_CHAT_ID", "6690751848"))
+        self.bot_token = str(bot_token if bot_token is not None else os.getenv("TELEGRAM_BOT_TOKEN", "")).strip()
+        self.chat_id = str(chat_id if chat_id is not None else os.getenv("TELEGRAM_CHAT_ID", "")).strip()
+
+    def _require_credentials(self) -> None:
+        if not self.bot_token or not self.chat_id:
+            raise EnvironmentError("TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID belum diset!")
 
     def send_html(self, html_text: str) -> bool:
-        if not self.bot_token:
-            print("⚠️ Telegram bot token kosong.", flush=True)
-            return False
+        self._require_credentials()
 
         url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
         chunks = self._split_text(html_text, limit=3800)
@@ -46,7 +48,7 @@ class TelegramSenderAgent:
                     if not res2.get("ok"):
                         print(f"⚠️ Gagal kirim pesan Telegram: {res2}", flush=True)
                         all_ok = False
-            except Exception as e:
+            except (requests.RequestException, ValueError) as e:
                 print(f"⚠️ Error kirim pesan Telegram: {e}", flush=True)
                 all_ok = False
             time.sleep(0.4)
@@ -155,6 +157,15 @@ class TelegramSenderAgent:
                 f"Visual `{bd.get('visual_pts', '-')}/25`, Director Acting `{bd.get('director_pts', '-')}/15`)"
             ),
         ])
+
+        qa_issues = (qa or {}).get("issues") or []
+        if qa_issues:
+            md_lines.extend([
+                "",
+                "### Catatan Audit QA",
+            ])
+            for _qa_issue in qa_issues[:5]:
+                md_lines.append(f"- {_qa_issue}")
 
         if exp_meta:
             md_lines.extend([
@@ -474,7 +485,8 @@ class TelegramSenderAgent:
         return "\n".join(md_lines)
 
     def send_document(self, file_path: str, caption: str = "") -> bool:
-        if not self.bot_token or not os.path.exists(file_path):
+        self._require_credentials()
+        if not os.path.exists(file_path):
             return False
 
         print(f"📄 [{self.role}]: Mengirim file lengkap '{os.path.basename(file_path)}' ke Telegram...", flush=True)
@@ -488,7 +500,7 @@ class TelegramSenderAgent:
                     print(f"   ✅ Dokumen '{os.path.basename(file_path)}' terkirim!", flush=True)
                     return True
                 print(f"⚠️ Gagal kirim dokumen ke Telegram: {res}", flush=True)
-        except Exception as e:
+        except (requests.RequestException, ValueError, OSError) as e:
             print(f"⚠️ Error kirim dokumen ke Telegram: {e}", flush=True)
         return False
 
@@ -709,8 +721,7 @@ class TelegramSenderAgent:
         return m_ok and d_ok
 
     def send_audio(self, audio_path: str, title: str, duration: int = 0, caption: str = "") -> bool:
-        if not self.bot_token:
-            return False
+        self._require_credentials()
 
         print(f"✈️ [{self.role}]: Mengirim audio '{title}' ke Telegram ({self.chat_id})...", flush=True)
         url = f"https://api.telegram.org/bot{self.bot_token}/sendAudio"
@@ -731,7 +742,7 @@ class TelegramSenderAgent:
                     print(f"   ✅ Audio '{title}' terkirim!", flush=True)
                     return True
                 print(f"⚠️ Gagal kirim audio ke Telegram: {res}", flush=True)
-        except Exception as e:
+        except (requests.RequestException, ValueError, OSError) as e:
             print(f"⚠️ Error kirim audio ke Telegram: {e}", flush=True)
         return False
 
