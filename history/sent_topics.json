@@ -73,7 +73,11 @@
     "season_16_sirkus_nebula_misteri_kegela_part_2",
     "season_16_sirkus_nebula_misteri_kegela_part_3",
     "ai_pov_first_pajak_keheningan_di_lobi_s",
-    "ai_narrator_third_teknisi_menara_dan_tantang"
+    "ai_narrator_third_teknisi_menara_dan_tantang",
+    "ai_pov_first_gue_jadi_chef_waktu_di_kon",
+    "ai_narrator_third_pegadaian_malam_kunci_wakt",
+    "season_17_labirin_kode_misteri_kota_ne_part_1",
+    "season_17_labirin_kode_misteri_kota_ne_part_2"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -145,7 +149,9 @@
     "Frekuensi Gagal Lolos CPNS",
     "Warung Kaki Lima: Sinyal Rahasia",
     "Denda Diam Skybar",
-    "Menara Sunyi"
+    "Menara Sunyi",
+    "Chef di Konser BTS",
+    "Kunci Malam Pegadaian"
   ],
   "fingerprints": [
     {
@@ -866,6 +872,70 @@
         "climax_mechanism": "penyelamatan",
         "climax_location": "umum",
         "beat_signature": "f07d3ccffe"
+      }
+    },
+    {
+      "title": "Chef di Konser BTS",
+      "idea_id": "ai_pov_first_gue_jadi_chef_waktu_di_kon",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-22",
+      "fingerprint": {
+        "setting": "konser",
+        "trigger": "jam_waktu",
+        "key_figure": "rekan",
+        "climax_mechanism": "resolusi",
+        "climax_location": "panggung_konser",
+        "beat_signature": "1d57b345e9"
+      }
+    },
+    {
+      "title": "Kunci Malam Pegadaian",
+      "idea_id": "ai_narrator_third_pegadaian_malam_kunci_wakt",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-22",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "segel_kakek",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "kamar_rumah",
+        "beat_signature": "a88147ab90"
+      }
+    },
+    {
+      "title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "idea_id": "season_17_labirin_kode_misteri_kota_ne_part_1",
+      "series_id": "season_17_labirin_kode_misteri_kota_ne",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-22",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "jam_waktu",
+        "key_figure": "mandiri",
+        "climax_mechanism": "pengorbanan_moral",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "925754bde0"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "idea_id": "season_17_labirin_kode_misteri_kota_ne_part_2",
+      "series_id": "season_17_labirin_kode_misteri_kota_ne",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-22",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "329b50b255"
       }
     }
   ],
@@ -1634,11 +1704,79 @@
         "physique": "tegap profesional, sorot tajam",
         "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
       }
+    },
+    {
+      "title": "Chef di Konser BTS",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-22",
+      "character_sheet": "Galih, 19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
+      "visual_fingerprint": {
+        "name": "galih",
+        "age_group": "remaja",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
+      }
+    },
+    {
+      "title": "Kunci Malam Pegadaian",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-22",
+      "character_sheet": "Dimas, 28-year-old Indonesian man, neat short dark hair with light trimmed stubble, weathered brown leather jacket and dark jeans, silver motorbike key clutched in hand, broad-shouldered calm build",
+      "visual_fingerprint": {
+        "name": "dimas",
+        "age_group": "pekerja_muda",
+        "hair": "rambut pendek rapi, janggut tipis",
+        "outfit": "jaket kulit cokelat, jeans gelap",
+        "accessory": "kunci motor selalu di tangan",
+        "physique": "bahu bidang tegap, tatapan tenang",
+        "personality_voice": "male|cuek, setia kawan|cowok dewasa, berat santai"
+      }
+    },
+    {
+      "title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "series_id": "season_17_labirin_kode_misteri_kota_ne",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-22",
+      "character_sheet": "Vega (23yo cyber hacker dengan bekas luka di mata kiri)",
+      "visual_fingerprint": {
+        "name": "vega (23yo cyber hacker dengan bekas luka di mata kiri)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
+    },
+    {
+      "title": "[MINI-ARC Part 2/3] Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "series_id": "season_17_labirin_kode_misteri_kota_ne",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-22",
+      "character_sheet": "Vega (23yo cyber hacker dengan bekas luka di mata kiri)",
+      "visual_fingerprint": {
+        "name": "vega (23yo cyber hacker dengan bekas luka di mata kiri)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
-  "last_sent_wib": "2026-12-20",
+  "last_sent_wib": "2026-12-22",
   "last_duration_variant": "B",
-  "last_motif_index": 1,
-  "last_promise_index": 61,
-  "standalone_counter": 26
+  "last_motif_index": 2,
+  "last_promise_index": 65,
+  "standalone_counter": 28
 }
