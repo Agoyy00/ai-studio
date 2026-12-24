@@ -77,7 +77,8 @@
     "ai_pov_first_gue_jadi_chef_waktu_di_kon",
     "ai_narrator_third_pegadaian_malam_kunci_wakt",
     "season_17_labirin_kode_misteri_kota_ne_part_1",
-    "season_17_labirin_kode_misteri_kota_ne_part_2"
+    "season_17_labirin_kode_misteri_kota_ne_part_2",
+    "ai_pov_first_gue_beli_rasa_cinta_di_war"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -151,7 +152,8 @@
     "Denda Diam Skybar",
     "Menara Sunyi",
     "Chef di Konser BTS",
-    "Kunci Malam Pegadaian"
+    "Kunci Malam Pegadaian",
+    "Beli Rasa Cinta di Warung Kaki Lima"
   ],
   "fingerprints": [
     {
@@ -936,6 +938,22 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "329b50b255"
+      }
+    },
+    {
+      "title": "Beli Rasa Cinta di Warung Kaki Lima",
+      "idea_id": "ai_pov_first_gue_beli_rasa_cinta_di_war",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-24",
+      "fingerprint": {
+        "setting": "warteg",
+        "trigger": "kuliner_nota",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "c0a325b578"
       }
     }
   ],
@@ -1772,11 +1790,28 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Beli Rasa Cinta di Warung Kaki Lima",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-24",
+      "character_sheet": "Maya, 24-year-old Indonesian young woman, dyed blonde shoulder-length hair with bangs, cheerful casual pastel dress and white sneakers, small gold hoop earrings, lively bright expression",
+      "visual_fingerprint": {
+        "name": "maya",
+        "age_group": "pekerja_muda",
+        "hair": "rambut pirang cat sebahu dengan poni",
+        "outfit": "dress santai motif polos, sneakers putih",
+        "accessory": "anting hoop kecil emas",
+        "physique": "lincah ceria, senyum ekspresif",
+        "personality_voice": "female|ceria, impulsif|cewek muda, ceria cepat"
+      }
     }
   ],
-  "last_sent_wib": "2026-12-22",
+  "last_sent_wib": "2026-12-24",
   "last_duration_variant": "B",
-  "last_motif_index": 2,
-  "last_promise_index": 65,
-  "standalone_counter": 28
+  "last_motif_index": 3,
+  "last_promise_index": 66,
+  "standalone_counter": 29
 }
