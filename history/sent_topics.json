@@ -78,7 +78,9 @@
     "ai_narrator_third_pegadaian_malam_kunci_wakt",
     "season_17_labirin_kode_misteri_kota_ne_part_1",
     "season_17_labirin_kode_misteri_kota_ne_part_2",
-    "ai_pov_first_gue_beli_rasa_cinta_di_war"
+    "ai_pov_first_gue_beli_rasa_cinta_di_war",
+    "ai_pov_first_gue_tukang_kunci_buka_jend",
+    "ai_narrator_third_kain_peringatan_tarian_bat"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -153,7 +155,9 @@
     "Menara Sunyi",
     "Chef di Konser BTS",
     "Kunci Malam Pegadaian",
-    "Beli Rasa Cinta di Warung Kaki Lima"
+    "Beli Rasa Cinta di Warung Kaki Lima",
+    "Jendela Waktu Tukang Kunci",
+    "Kain Peringatan: Tarian Batik Raka"
   ],
   "fingerprints": [
     {
@@ -954,6 +958,54 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "c0a325b578"
+      }
+    },
+    {
+      "title": "Jendela Waktu Tukang Kunci",
+      "idea_id": "ai_pov_first_gue_tukang_kunci_buka_jend",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-28",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "segel_kakek",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "598841bd78"
+      }
+    },
+    {
+      "title": "Kain Peringatan: Tarian Batik Raka",
+      "idea_id": "ai_narrator_third_kain_peringatan_tarian_bat",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-28",
+      "fingerprint": {
+        "setting": "konser",
+        "trigger": "sinyal_suara",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "resolusi",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "ee3cd46f11"
+      }
+    },
+    {
+      "title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Misteri Kota Neon",
+      "idea_id": "season_17_labirin_kode_misteri_kota_ne_part_1",
+      "series_id": "season_17_labirin_kode_misteri_kota_ne",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-28",
+      "fingerprint": {
+        "setting": "umum",
+        "trigger": "cermin_bayangan",
+        "key_figure": "tetangga_warga",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "kantor_plaza",
+        "beat_signature": "be1af8ff5c"
       }
     }
   ],
@@ -1807,11 +1859,62 @@
         "physique": "lincah ceria, senyum ekspresif",
         "personality_voice": "female|ceria, impulsif|cewek muda, ceria cepat"
       }
+    },
+    {
+      "title": "Jendela Waktu Tukang Kunci",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-28",
+      "character_sheet": "Sinta, 18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
+      "visual_fingerprint": {
+        "name": "sinta",
+        "age_group": "remaja",
+        "hair": "rambut bob sebahu hitam, jepit kuning",
+        "outfit": "sweater krem, celana cokelat",
+        "accessory": "tas selempang kecil",
+        "physique": "ramping ekspresif, tinggi sedang",
+        "personality_voice": "female|penasaran, gampang panik tapi cepat mikir|cewek muda, ekspresif"
+      }
+    },
+    {
+      "title": "Kain Peringatan: Tarian Batik Raka",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-28",
+      "character_sheet": "Rania, 26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
+      "visual_fingerprint": {
+        "name": "rania",
+        "age_group": "pekerja_muda",
+        "hair": "rambut panjang bergelombang cokelat diikat rendah",
+        "outfit": "blazer abu-abu, kemeja putih",
+        "accessory": "id card kantor di leher",
+        "physique": "tegap profesional, sorot tajam",
+        "personality_voice": "female|ambisius, skeptis|cewek dewasa, tegas"
+      }
+    },
+    {
+      "title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Misteri Kota Neon",
+      "series_id": "season_17_labirin_kode_misteri_kota_ne",
+      "is_series": true,
+      "source": "ai",
+      "date": "2026-12-28",
+      "character_sheet": "Vega (23yo cyber hacker dengan bekas luka di mata kiri)",
+      "visual_fingerprint": {
+        "name": "vega (23yo cyber hacker dengan bekas luka di mata kiri)",
+        "age_group": "pekerja_muda",
+        "hair": "umum",
+        "outfit": "umum",
+        "accessory": "umum",
+        "physique": "umum",
+        "personality_voice": "neutral"
+      }
     }
   ],
-  "last_sent_wib": "2026-12-24",
+  "last_sent_wib": "2026-12-28",
   "last_duration_variant": "B",
-  "last_motif_index": 3,
-  "last_promise_index": 66,
-  "standalone_counter": 29
+  "last_motif_index": -1,
+  "last_promise_index": 69,
+  "standalone_counter": 31
 }

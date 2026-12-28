@@ -224,11 +224,11 @@
       "name": "Rania",
       "first_name": "Rania",
       "series_id": "",
-      "series_title": "Menara Sunyi",
+      "series_title": "Kain Peringatan: Tarian Batik Raka",
       "role": "26-year-old Indonesian career woman, wavy brown hair tied low, sharp tailored gray blazer over crisp white blouse, office lanyard ID badge around neck, confident upright posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-20"
+      "last_used": "2026-12-28"
     },
     "dani": {
       "name": "Dani",
@@ -254,11 +254,11 @@
       "name": "Sinta",
       "first_name": "Sinta",
       "series_id": "",
-      "series_title": "Warung Bakso Pojok yang Cuma Muncul Setelah Hujan Reda",
+      "series_title": "Jendela Waktu Tukang Kunci",
       "role": "18-year-old Indonesian teenage girl, sleek shoulder-length black bob hair with bright yellow hairclip, cream knit sweater, brown trousers, small brown crossbody bag, slender alert posture",
       "is_series": false,
       "active_series": false,
-      "last_used": "2026-12-16"
+      "last_used": "2026-12-28"
     },
     "salsa": {
       "name": "Salsa",
@@ -574,51 +574,51 @@
       "name": "Vega",
       "first_name": "Vega",
       "series_id": "season_17_labirin_kode_misteri_kota_ne",
-      "series_title": "[MINI-ARC Part 2/3] Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "series_title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Misteri Kota Neon",
       "role": "23yo cyber hacker dengan bekas luka di mata kiri",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-22"
+      "last_used": "2026-12-28"
     },
     "roux": {
       "name": "Roux",
       "first_name": "Roux",
       "series_id": "season_17_labirin_kode_misteri_kota_ne",
-      "series_title": "[MINI-ARC Part 2/3] Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "series_title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Misteri Kota Neon",
       "role": "29yo mantan insinyur militer menjadi penukar barang",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-22"
+      "last_used": "2026-12-28"
     },
     "nix": {
       "name": "Nix",
       "first_name": "Nix",
       "series_id": "season_17_labirin_kode_misteri_kota_ne",
-      "series_title": "[MINI-ARC Part 2/3] Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "series_title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Misteri Kota Neon",
       "role": "17yo anak jalanan dengan implant neural",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-22"
+      "last_used": "2026-12-28"
     },
     "sable": {
       "name": "Sable",
       "first_name": "Sable",
       "series_id": "season_17_labirin_kode_misteri_kota_ne",
-      "series_title": "[MINI-ARC Part 2/3] Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "series_title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Misteri Kota Neon",
       "role": "31yo arkeolog data dengan kecenderungan teka-teki",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-22"
+      "last_used": "2026-12-28"
     },
     "quill": {
       "name": "Quill",
       "first_name": "Quill",
       "series_id": "season_17_labirin_kode_misteri_kota_ne",
-      "series_title": "[MINI-ARC Part 2/3] Labirin Kode: Misteri Kota Neon: Labirin Kode: Bayangan Neon",
+      "series_title": "Labirin Kode: Misteri Kota Neon: Labirin Kode: Misteri Kota Neon",
       "role": "28yo jurnalis dengan lidah perak",
       "is_series": true,
       "active_series": true,
-      "last_used": "2026-12-22"
+      "last_used": "2026-12-28"
     }
   },
   "series_casts": {
