@@ -80,7 +80,9 @@
     "season_17_labirin_kode_misteri_kota_ne_part_2",
     "ai_pov_first_gue_beli_rasa_cinta_di_war",
     "ai_pov_first_gue_tukang_kunci_buka_jend",
-    "ai_narrator_third_kain_peringatan_tarian_bat"
+    "ai_narrator_third_kain_peringatan_tarian_bat",
+    "ai_pov_first_gue_dan_kompor_yang_jadi_p",
+    "ai_narrator_third_kargo_hantu_di_laut_jawa"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -157,7 +159,9 @@
     "Kunci Malam Pegadaian",
     "Beli Rasa Cinta di Warung Kaki Lima",
     "Jendela Waktu Tukang Kunci",
-    "Kain Peringatan: Tarian Batik Raka"
+    "Kain Peringatan: Tarian Batik Raka",
+    "Kompor Curian Waktu",
+    "Kargo Hantu Laut Jawa"
   ],
   "fingerprints": [
     {
@@ -1006,6 +1010,38 @@
         "climax_mechanism": "alarm_sirene",
         "climax_location": "kantor_plaza",
         "beat_signature": "be1af8ff5c"
+      }
+    },
+    {
+      "title": "Kompor Curian Waktu",
+      "idea_id": "ai_pov_first_gue_dan_kompor_yang_jadi_p",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-30",
+      "fingerprint": {
+        "setting": "rumah",
+        "trigger": "aplikasi",
+        "key_figure": "mandiri",
+        "climax_mechanism": "alarm_sirene",
+        "climax_location": "umum",
+        "beat_signature": "06b459aed5"
+      }
+    },
+    {
+      "title": "Kargo Hantu Laut Jawa",
+      "idea_id": "ai_narrator_third_kargo_hantu_di_laut_jawa",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-30",
+      "fingerprint": {
+        "setting": "laut",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "b2fad5f3d4"
       }
     }
   ],
@@ -1910,11 +1946,45 @@
         "physique": "umum",
         "personality_voice": "neutral"
       }
+    },
+    {
+      "title": "Kompor Curian Waktu",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-30",
+      "character_sheet": "Galih, 19-year-old tan Indonesian young man, short curly black hair, open red-and-black flannel shirt over crisp white tee, woven rope wristband, casual relaxed athletic build",
+      "visual_fingerprint": {
+        "name": "galih",
+        "age_group": "remaja",
+        "hair": "rambut keriting pendek hitam",
+        "outfit": "kemeja flanel merah-hitam terbuka, kaos putih",
+        "accessory": "gelang tali di pergelangan",
+        "physique": "kulit sawo matang, atletis santai",
+        "personality_voice": "male|santai, sok berani, humoris|cowok muda, santai"
+      }
+    },
+    {
+      "title": "Kargo Hantu Laut Jawa",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2026-12-30",
+      "character_sheet": "Pak Haji Usman, 63-year-old dignified Indonesian elder man, crisp black velvet peci cap, neatly trimmed short white beard, clean white koko tunic and dark checkered sarong, carved wooden walking cane",
+      "visual_fingerprint": {
+        "name": "pak haji usman",
+        "age_group": "tua",
+        "hair": "peci hitam dan jenggot putih pendek",
+        "outfit": "baju koko putih bersih, sarung kotak gelap",
+        "accessory": "tongkat kayu berukir",
+        "physique": "kurus teguh, tatapan dalam",
+        "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
+      }
     }
   ],
-  "last_sent_wib": "2026-12-28",
+  "last_sent_wib": "2026-12-30",
   "last_duration_variant": "B",
-  "last_motif_index": -1,
-  "last_promise_index": 69,
-  "standalone_counter": 31
+  "last_motif_index": 1,
+  "last_promise_index": 71,
+  "standalone_counter": 33
 }
