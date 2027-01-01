@@ -82,7 +82,9 @@
     "ai_pov_first_gue_tukang_kunci_buka_jend",
     "ai_narrator_third_kain_peringatan_tarian_bat",
     "ai_pov_first_gue_dan_kompor_yang_jadi_p",
-    "ai_narrator_third_kargo_hantu_di_laut_jawa"
+    "ai_narrator_third_kargo_hantu_di_laut_jawa",
+    "ai_pov_first_gue_di_hutan_kabut_lomba_m",
+    "ai_narrator_third_penyetem_piano_di_lantai_8"
   ],
   "sent_titles": [
     "Nama Berharga",
@@ -161,7 +163,9 @@
     "Jendela Waktu Tukang Kunci",
     "Kain Peringatan: Tarian Batik Raka",
     "Kompor Curian Waktu",
-    "Kargo Hantu Laut Jawa"
+    "Kargo Hantu Laut Jawa",
+    "Di Hutan Kabut: Lomba Menangkap Bayangan",
+    "Nada Misteri Pesawat Lantai Delapan"
   ],
   "fingerprints": [
     {
@@ -1042,6 +1046,38 @@
         "climax_mechanism": "resolusi",
         "climax_location": "umum",
         "beat_signature": "b2fad5f3d4"
+      }
+    },
+    {
+      "title": "Di Hutan Kabut: Lomba Menangkap Bayangan",
+      "idea_id": "ai_pov_first_gue_di_hutan_kabut_lomba_m",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2027-01-01",
+      "fingerprint": {
+        "setting": "warteg",
+        "trigger": "umum",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "hutan_tanjakan",
+        "beat_signature": "7c17305f7c"
+      }
+    },
+    {
+      "title": "Nada Misteri Pesawat Lantai Delapan",
+      "idea_id": "ai_narrator_third_penyetem_piano_di_lantai_8",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2027-01-01",
+      "fingerprint": {
+        "setting": "konser",
+        "trigger": "sinyal_suara",
+        "key_figure": "mandiri",
+        "climax_mechanism": "resolusi",
+        "climax_location": "umum",
+        "beat_signature": "8425785592"
       }
     }
   ],
@@ -1980,11 +2016,45 @@
         "physique": "kurus teguh, tatapan dalam",
         "personality_voice": "male|tenang, misterius, sedikit bicara|cowok tua, pelan dalam"
       }
+    },
+    {
+      "title": "Di Hutan Kabut: Lomba Menangkap Bayangan",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2027-01-01",
+      "character_sheet": "Fajar, 17-year-old Indonesian high school boy, neat short buzzcut hair, olive army-green hoodie, oversized black digital wristwatch, stiff upright nervous posture",
+      "visual_fingerprint": {
+        "name": "fajar",
+        "age_group": "remaja",
+        "hair": "rambut cepak rapi hitam",
+        "outfit": "hoodie hijau army",
+        "accessory": "jam tangan digital besar",
+        "physique": "tegak kaku, wajah serius",
+        "personality_voice": "male|disiplin, kaku, gampang gugup kalau rencana berantakan|cowok remaja, agak tegang"
+      }
+    },
+    {
+      "title": "Nada Misteri Pesawat Lantai Delapan",
+      "series_id": "",
+      "is_series": false,
+      "source": "ai",
+      "date": "2027-01-01",
+      "character_sheet": "Alya, 20-year-old Indonesian college woman, neat pastel light-blue hijab, thin wire-framed glasses, modest navy tunic and cream culottes, poised slender observant posture",
+      "visual_fingerprint": {
+        "name": "alya",
+        "age_group": "mahasiswa",
+        "hair": "hijab biru muda pastel rapi",
+        "outfit": "tunik biru tua, celana kulot krem",
+        "accessory": "kacamata bingkai tipis",
+        "physique": "tinggi ramping, sikap tenang",
+        "personality_voice": "female|tenang, teliti, pengamat tajam|cewek muda, lembut tapi tegas"
+      }
     }
   ],
-  "last_sent_wib": "2026-12-30",
+  "last_sent_wib": "2027-01-01",
   "last_duration_variant": "B",
-  "last_motif_index": 1,
-  "last_promise_index": 71,
-  "standalone_counter": 33
+  "last_motif_index": -1,
+  "last_promise_index": 73,
+  "standalone_counter": 35
 }
